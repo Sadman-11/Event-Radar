@@ -1,6 +1,10 @@
 # EventRadar
 
-> High-density, low-latency aggregator and discovery engine for developer-centric technical gatherings: conferences, hackathons, capture-the-flag competitions (CTFs), and local engineering meetups.
+<p align="center">
+  <img src="public/brand/banner.jpg" alt="EventRadar Mockup Banner" width="100%" />
+</p>
+
+> High-density, low-latency aggregator and discovery engine for developer-centric technical gatherings, exams, hackathons, and local engineering meetups in Dhaka.
 
 Built for technical power users who prioritize speed, information density, sub-150ms perceived search latency, and keyboard velocity over marketing carousels.
 
