@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Dark Theme as Default */
+  --bg-canvas: #0B0C0E;
+  --bg-surface: #141619;
+  --bg-subtle: #1D2126;
+  --border-default: #282D34;
+  --border-muted: #1F2329;
+  --border-focus: #3B82F6;
+  --text-primary: #F1F3F5;
+  --text-secondary: #A6ACB5;
+  --text-muted: #6E7681;
+  --accent: #3B82F6;
+  --accent-hover: #60A5FA;
+  --danger: #EF4444;
+  --danger-surface: #2A1215;
+  --success: #10B981;
+  --success-surface: #0D241C;
+  --warning: #F59E0B;
+  --warning-surface: #261C08;
+
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+
+  --elevation-low: 0 1px 3px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.03);
+  --elevation-mid: 0 4px 16px -2px rgba(0, 0, 0, 0.50), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+  --elevation-high: 0 16px 36px -4px rgba(0, 0, 0, 0.70), 0 0 0 1px var(--border-default);
+}
+
+.light {
+  --bg-canvas: #F8F9FA;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1F3F5;
+  --border-default: #E2E4E8;
+  --border-muted: #EAECEF;
+  --border-focus: #2563EB;
+  --text-primary: #0F1419;
+  --text-secondary: #475467;
+  --text-muted: #667085;
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --danger: #DC2626;
+  --danger-surface: #FEE2E2;
+  --success: #059669;
+  --success-surface: #D1FAE5;
+  --warning: #D97706;
+  --warning-surface: #FEF3C7;
+
+  --elevation-low: 0 1px 3px 0 rgba(16, 24, 40, 0.06);
+  --elevation-mid: 0 6px 20px -3px rgba(16, 24, 40, 0.08);
+  --elevation-high: 0 20px 40px -4px rgba(16, 24, 40, 0.12), 0 0 0 1px var(--border-default);
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* High-Contrast Selection Highlighting across all modes */
+::selection {
+  background-color: #2563EB !important;
+  color: #FFFFFF !important;
+}
+
+::-moz-selection {
+  background-color: #2563EB !important;
+  color: #FFFFFF !important;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
