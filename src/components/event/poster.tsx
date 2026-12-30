@@ -33,7 +33,7 @@ export function EventPoster({ event, locale, heading: H = 'h1', morph = true }: 
         </div>
       ) : (
         <div className="grid min-h-[330px] content-end px-5.5 pt-22 pb-6 md:min-h-[520px] md:px-9 md:pb-9">
-          <H lang={event.titleLang} className={`tracking-[-0.025em]! [overflow-wrap:anywhere] hyphens-auto leading-[0.92] lang-bn:leading-[1.16]! lang-bn:tracking-normal! ${size[titleLength(event.title)]}`}>
+          <H lang={event.titleLang} className={`tracking-[-0.025em]! [overflow-wrap:anywhere] leading-[0.92] lang-bn:leading-[1.16]! lang-bn:tracking-normal! ${size[titleLength(event.title)]}`}>
             {event.title}
           </H>
         </div>

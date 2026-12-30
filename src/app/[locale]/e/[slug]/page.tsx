@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!event) return {};
   const t = getMessages(locale);
   const start = new Date(event.startsAt);
-  const description = `${formatDay(start, locale)}, ${event.allDay ? t.event.allDay : formatTime(start, locale)}. ${placeText(event, t)}.`;
+  const description = `${formatDay(start, locale)}, ${event.allDay ? t.event.allDay : formatTime(start, locale)}. ${placeText(event, t, locale)}.`;
   return {
     title: event.title,
     description,
@@ -104,8 +104,8 @@ export default async function EventPage({ params }: Props) {
             {event.online ? (
               <Fact icon={<VideoCameraIcon size={24} aria-hidden />} title={e.online}><p>{e.onlineLink}</p></Fact>
             ) : (
-              <Fact icon={<MapPinIcon size={24} aria-hidden />} title={<span lang={event.titleLang}>{event.venue ?? placeText(event, t)}</span>}>
-                {event.venue && <p>{placeText(event, t)}</p>}
+              <Fact icon={<MapPinIcon size={24} aria-hidden />} title={<span lang={event.titleLang}>{event.venue ?? placeText(event, t, locale)}</span>}>
+                {event.venue && <p>{placeText(event, t, locale)}</p>}
                 <a href={maps} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">{e.openMaps}</a>
               </Fact>
             )}

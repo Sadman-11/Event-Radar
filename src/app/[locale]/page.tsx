@@ -79,7 +79,7 @@ export default async function HomePage({ params, searchParams }: Props) {
           <div className="grid gap-10 px-5 pt-20 pb-5 md:px-11 md:pt-24 md:pb-10 lg:grid-cols-[1fr_auto] lg:items-end lg:pt-12">
             <div className="min-w-0">
               <h1 className={`leading-[0.9]! tracking-[-0.025em]! lang-bn:leading-[1.12]! lang-bn:tracking-normal! ${longCity ? 'text-[clamp(44px,6.4vw,84px)]' : 'text-[clamp(52px,8vw,104px)]'}`}>
-                {line1}
+                {line1}{' '}
                 <br />
                 {line2}
               </h1>
@@ -101,7 +101,7 @@ export default async function HomePage({ params, searchParams }: Props) {
           </div>
         </NotchCard>
 
-        <nav aria-label={t.filters.title} className="rail -mx-3.5 gap-2 px-3.5 py-4 md:-mx-10 md:gap-2.5 md:px-10 md:pt-6 md:pb-5">
+        <nav aria-label={t.filters.title} className="rail -mx-3.5 [scroll-padding-inline:14px] md:[scroll-padding-inline:40px] gap-2 px-3.5 py-4 md:-mx-10 md:gap-2.5 md:px-10 md:pt-6 md:pb-5">
           <Link scroll={false} href={href(locale, filterQuery(filters, { category: undefined }))} aria-current={!filters.category ? 'true' : undefined} className={chipClass(!filters.category)}>
             {t.categories.all}
           </Link>

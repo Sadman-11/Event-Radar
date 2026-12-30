@@ -8,7 +8,7 @@ export const bn: Messages = {
   },
   home: {
     thisWeekIn: '{city} এই সপ্তাহে', allPlaces: 'সারা দেশে',
-    searchPlaceholder: 'ইভেন্ট, আয়োজক বা জায়গা খুঁজুন', searchPlaceholderShort: 'ইভেন্ট খুঁজুন',
+    searchPlaceholder: 'ইভেন্ট, আয়োজক বা জায়গা',
     weekChart: 'প্রতিদিনের ইভেন্ট', dayLabel: '{day}, {count}',
     nextUp: 'আগামী সাত দিন', onDay: '{day}', results: '“{q}” খুঁজে যা পাওয়া গেল',
     weekend: 'এই সপ্তাহান্তে', cities: 'অন্য শহরে', later: 'এরপর',
@@ -64,4 +64,10 @@ export const bn: Messages = {
 export const bnInCity: Record<string, string> = {
   dhaka: 'ঢাকায়', chattogram: 'চট্টগ্রামে', rajshahi: 'রাজশাহীতে', khulna: 'খুলনায়', sylhet: 'সিলেটে', barishal: 'বরিশালে',
   rangpur: 'রংপুরে', mymensingh: 'ময়মনসিংহে', online: 'অনলাইনে',
+};
+
+/** Neighbourhood names. Anything not listed is shown the way the host typed it. */
+export const bnAreas: Record<string, string> = {
+  Aftabnagar: 'আফতাবনগর', Banani: 'বনানী', Dhanmondi: 'ধানমন্ডি', Mirpur: 'মিরপুর', Uttara: 'উত্তরা', 'Old Dhaka': 'পুরান ঢাকা',
+  Gulshan: 'গুলশান', Mohammadpur: 'মোহাম্মদপুর', Bashundhara: 'বসুন্ধরা', Agrabad: 'আগ্রাবাদ', Zindabazar: 'জিন্দাবাজার', Boyra: 'বয়রা',
 };

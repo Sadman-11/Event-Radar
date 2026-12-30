@@ -6,7 +6,7 @@ export const en = {
   },
   home: {
     thisWeekIn: 'This week in {city}', allPlaces: 'Bangladesh',
-    searchPlaceholder: 'Search events, hosts or places', searchPlaceholderShort: 'Search events',
+    searchPlaceholder: 'Events, hosts or places',
     weekChart: 'Events per day', dayLabel: '{day}, {count}',
     nextUp: 'Next seven days', onDay: '{day}', results: 'Results for “{q}”',
     weekend: 'This weekend', cities: 'Other cities', later: 'Later on',

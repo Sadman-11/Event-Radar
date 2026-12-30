@@ -80,7 +80,7 @@ function Everything({ locale }: { locale: Locale }) {
       <Part title="Type">
         <div className="grid gap-3 overflow-hidden">
           {TYPE.slice(0, 5).map((c) => (
-            <p key={c} className={`${c} max-w-full font-display leading-none font-extrabold tracking-[-0.025em] whitespace-nowrap lang-bn:leading-[1.2] lang-bn:tracking-normal`}>{t.home.weekend}</p>
+            <p key={c} className={`${c} max-w-full font-display leading-none font-extrabold tracking-[-0.025em] [overflow-wrap:anywhere] lang-bn:leading-[1.2] lang-bn:tracking-normal`}>{t.home.weekend}</p>
           ))}
           {TYPE.slice(5).map((c) => <p key={c} className={c}>{t.event.fullHint}</p>)}
           <p className="text-[22px] font-bold">{formatTaka(200, locale)} <span className="ml-4">{formatTaka(120000, locale)}</span></p>

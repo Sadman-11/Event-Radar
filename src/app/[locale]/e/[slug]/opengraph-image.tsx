@@ -17,9 +17,8 @@ export default async function Image({ params }: { params: Promise<{ locale: Loca
   const t = getMessages('en');
   return shareImage({
     title: event.title,
-    titleLang: event.titleLang,
     category: event.category,
     ...pillParts(start, 'en'),
-    lines: [`${formatDay(start, 'en')}, ${event.allDay ? 'all day' : formatTime(start, 'en')}`, placeText(event, t)],
+    lines: [`${formatDay(start, 'en')}, ${event.allDay ? 'all day' : formatTime(start, 'en')}`, placeText(event, t, 'en')],
   });
 }

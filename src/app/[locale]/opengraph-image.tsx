@@ -9,7 +9,6 @@ export const revalidate = 86400;
 export default async function Image() {
   return shareImage({
     title: 'Never miss a good thing near you',
-    titleLang: 'en',
     category: 'brand',
     ...pillParts(new Date(), 'en'),
     lines: ['Events across Bangladesh'],

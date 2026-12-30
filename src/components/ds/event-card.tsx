@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ViewTransition } from 'react';
+import { bnAreas } from '@/i18n/bn';
 import { fill, getMessages, href, type Locale, type Messages } from '@/i18n';
 import { eventState, type EventView } from '@/lib/events/types';
 import { formatNumber, formatTaka, formatTime, formatWeekday, pillParts } from '@/lib/format';
@@ -13,12 +14,13 @@ export function titleLength(title: string): 'short' | 'medium' | 'long' {
   return title.length > 30 || longestWord > 13 ? 'medium' : 'short';
 }
 
-export function placeText(event: EventView, t: Messages): string {
+export function placeText(event: EventView, t: Messages, locale: Locale): string {
   if (event.online || !event.city) return t.event.online;
   const city = t.cities[event.city];
   if (!event.area) return city;
   // "Old Dhaka" already says which city it is in.
-  return event.area.includes(city) ? event.area : `${event.area}, ${city}`;
+  const area = locale === 'bn' ? (bnAreas[event.area] ?? event.area) : event.area;
+  return area.includes(city) ? area : `${area}, ${city}`;
 }
 
 export function priceText(event: EventView, t: Messages, locale: Locale): string {
@@ -81,7 +83,7 @@ export function EventCard({ event, locale, now, big = false, cut, className = ''
             <span className={cancelled ? 'line-through' : ''}>{event.allDay ? t.event.allDay : formatTime(start, locale)}</span>
           </p>
           <Title event={event} locale={locale} big={big} className="mt-4 md:mt-5" />
-          <p className="mt-2.5 leading-[1.35] font-medium">{placeText(event, t)}</p>
+          <p className="mt-2.5 leading-[1.35] font-medium">{placeText(event, t, locale)}</p>
           <div className="mt-auto flex items-end justify-between gap-4 pt-5">
             <p className="flex flex-wrap gap-x-5 gap-y-1 pb-2.5 text-[16px] leading-tight font-semibold">
               {footText(event, t, locale, now).map((s) => <span key={s}>{s}</span>)}
@@ -109,7 +111,7 @@ export function TicketCard({ event, locale, now, className = '', morph = true }:
         <div className="@container flex min-w-0 flex-col border-l-3 border-dotted border-ink p-4.5 md:px-6.5 md:py-6">
           <Title event={event} locale={locale} />
           <p className="mt-2 leading-[1.35] font-medium">
-            {placeText(event, t)}
+            {placeText(event, t, locale)}
             <br />
             {formatWeekday(start, locale)}, {event.allDay ? t.event.allDay.toLocaleLowerCase() : formatTime(start, locale)}
           </p>
@@ -143,7 +145,7 @@ export function EventRow({ event, locale }: { event: EventView; locale: Locale }
         <p className="mt-1 text-[14px] leading-snug text-muted">
           {formatWeekday(start, locale)}, {event.allDay ? t.event.allDay.toLocaleLowerCase() : formatTime(start, locale)}
           <br />
-          {placeText(event, t)}
+          {placeText(event, t, locale)}
         </p>
       </div>
     </article>
