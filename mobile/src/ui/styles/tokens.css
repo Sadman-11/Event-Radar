@@ -19,6 +19,7 @@
   --rule: #d3dfee;
   --field-edge: #8491a6;
   --switch-off: #8790a0;
+  --track: #c4cdda;
   --button: var(--ink);
   --button-text: var(--paper);
   --bar: var(--ink);
@@ -79,6 +80,7 @@
   --rule: #30343e;
   --field-edge: #687082;
   --switch-off: #6f7788;
+  --track: #4a505e;
   --button: var(--paper);
   --button-text: var(--ink);
   --bar: #17191f;

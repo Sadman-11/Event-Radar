@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // Has to run before super.onCreate, which replaces the launch theme.
         SplashScreen.installSplashScreen(this);
+        registerPlugin(AppUpdatePlugin.class);
         registerPlugin(EventImportPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);

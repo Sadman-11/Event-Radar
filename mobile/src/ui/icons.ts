@@ -1,18 +1,23 @@
 /** Icons are imported one by one so the rest of the set stays out of the app. */
 export { ArrowLeftIcon } from '@phosphor-icons/react/dist/csr/ArrowLeft';
 export { ArrowSquareOutIcon } from '@phosphor-icons/react/dist/csr/ArrowSquareOut';
+export { ArrowsClockwiseIcon } from '@phosphor-icons/react/dist/csr/ArrowsClockwise';
 export { BellIcon } from '@phosphor-icons/react/dist/csr/Bell';
 export { BellSlashIcon } from '@phosphor-icons/react/dist/csr/BellSlash';
 export { BookmarkSimpleIcon } from '@phosphor-icons/react/dist/csr/BookmarkSimple';
 export { CalendarBlankIcon } from '@phosphor-icons/react/dist/csr/CalendarBlank';
 export { CaretDownIcon } from '@phosphor-icons/react/dist/csr/CaretDown';
+export { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight';
 export { CheckCircleIcon } from '@phosphor-icons/react/dist/csr/CheckCircle';
 export { ClockIcon } from '@phosphor-icons/react/dist/csr/Clock';
 export { ClockCountdownIcon } from '@phosphor-icons/react/dist/csr/ClockCountdown';
 export { CompassIcon } from '@phosphor-icons/react/dist/csr/Compass';
+export { DownloadSimpleIcon } from '@phosphor-icons/react/dist/csr/DownloadSimple';
 export { ExamIcon } from '@phosphor-icons/react/dist/csr/Exam';
 export { FileTextIcon } from '@phosphor-icons/react/dist/csr/FileText';
 export { GearSixIcon } from '@phosphor-icons/react/dist/csr/GearSix';
+export { GithubLogoIcon } from '@phosphor-icons/react/dist/csr/GithubLogo';
+export { InfoIcon } from '@phosphor-icons/react/dist/csr/Info';
 export { LockSimpleIcon } from '@phosphor-icons/react/dist/csr/LockSimple';
 export { MapPinIcon } from '@phosphor-icons/react/dist/csr/MapPin';
 export { MoonIcon } from '@phosphor-icons/react/dist/csr/Moon';

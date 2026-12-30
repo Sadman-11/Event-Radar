@@ -6,6 +6,7 @@ export { CalendarBlankIcon } from '@phosphor-icons/react/dist/ssr/CalendarBlank'
 export { CalendarPlusIcon } from '@phosphor-icons/react/dist/ssr/CalendarPlus';
 export { CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 export { ClockIcon } from '@phosphor-icons/react/dist/ssr/Clock';
+export { GithubLogoIcon } from '@phosphor-icons/react/dist/ssr/GithubLogo';
 export { InfoIcon } from '@phosphor-icons/react/dist/ssr/Info';
 export { MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
 export { MapPinIcon } from '@phosphor-icons/react/dist/ssr/MapPin';

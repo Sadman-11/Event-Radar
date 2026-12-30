@@ -180,6 +180,52 @@ export const en = {
     from: (price: string) => `From ${price}`,
   },
 
+  updates: {
+    title: 'App updates',
+    version: (v: string) => `This is version ${v}.`,
+    check: 'Check for updates',
+    checking: 'Checking',
+    current: 'You have the newest version.',
+    offline: 'Could not check. See if you are online, then try again.',
+    ready: (v: string) => `Version ${v} is ready`,
+    readyBody: 'Your dates and reminders stay as they are. Android asks you to confirm.',
+    install: 'Update',
+    downloading: (percent: string) => `Downloading, ${percent}%`,
+    downloadingLabel: 'Download progress',
+    permission: 'Allow installs from Event Radar on the page that opened, come back, and tap Update again.',
+    failed: 'The update did not work',
+    failedBody: 'Nothing has changed on your phone.',
+    auto: 'Look for updates',
+    autoHint: 'Once a day, on GitHub',
+  },
+
+  info: { heading: 'Event Radar', about: 'About', terms: 'Terms of use', github: 'See it on GitHub', ask: 'Ask on GitHub' },
+
+  about: {
+    title: 'About Event Radar',
+    lead: 'It keeps the events you and your teammates are taking part in, and reminds you in time.',
+    sections: [
+      ['Add a date in seconds', 'Paste a link from Luma or LinkedIn, or the text of any post, and check what was filled in. You can also type it yourself.'],
+      ['Reminders that work offline', 'Your phone sets the reminders itself, so they arrive without a connection.'],
+      ['Events belong to their hosts', 'Most events are run by someone else, such as a university club. Event Radar links to the official page, and you register there.'],
+      ['The code is public', 'You can read it on GitHub, report a problem or suggest something.'],
+    ] as [string, string][],
+  },
+
+  terms: {
+    title: 'Terms of use',
+    lead: 'Last changed on 31 December 2026. By using the app you agree to these terms.',
+    sections: [
+      ['What you get', 'Event Radar is free. It comes as it is, with no promise that it always works or has no mistakes.'],
+      ['Check what matters', 'Event details can be wrong or change, and a reminder can come late or not at all. For an exam, a deadline or a paid ticket, check with the host or your university too.'],
+      ['Events and hosts', 'Registration, payment, refunds and entry are between you and the host. Saving an event here does not register you.'],
+      ['Your dates', 'They stay on this phone and are never sent to Event Radar. If your phone backs up to Google, that backup can include them.'],
+      ['Links you add', 'When you paste or share a link, your phone opens that page once to read the event. That site sees the visit, as it would in a browser.'],
+      ['Updates', 'Once a day the app asks GitHub if there is a newer version. You can turn this off in Settings. Nothing installs until you confirm it.'],
+      ['Changes and questions', 'If these terms change, the date at the top changes too. You can ask questions on GitHub. Anyone can read them there, so leave out private details.'],
+    ] as [string, string][],
+  },
+
   settings: {
     title: 'Settings',
     reminders: 'Reminders',

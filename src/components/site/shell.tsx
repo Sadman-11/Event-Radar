@@ -4,6 +4,7 @@ import { ButtonLink } from '@/components/ds/button';
 import { CalendarBlankIcon, MagnifyingGlassIcon, PlusIcon, UserIcon, UsersIcon } from '@/components/ds/icons';
 import { Logo } from '@/components/ds/logo';
 import { getMessages, href, type Locale } from '@/i18n';
+import { GITHUB_URL } from '@/lib/site';
 import { ThemeToggle } from './theme-toggle';
 
 type Tab = 'discover' | 'team' | 'calendar' | 'create' | 'me';
@@ -77,13 +78,18 @@ function TabBar({ locale, active }: { locale: Locale; active?: Tab }) {
 function Footer({ locale, path, clear }: { locale: Locale; path: string; clear: string }) {
   const m = getMessages(locale);
   const t = m.footer;
+  const link = 'inline-flex min-h-11 items-center decoration-2 underline-offset-4 hover:underline';
   const group = (title: string, links: [string, string][]) => (
     <div>
       <p className="mb-1.5 font-bold">{title}</p>
       <ul>
         {links.map(([to, label]) => (
           <li key={to + label}>
-            <Link href={href(locale, to)} className="inline-flex min-h-11 items-center decoration-2 underline-offset-4 hover:underline">{label}</Link>
+            {to.startsWith('https:') ? (
+              <a href={to} target="_blank" rel="noreferrer" className={link}>{label}</a>
+            ) : (
+              <Link href={href(locale, to)} className={link}>{label}</Link>
+            )}
           </li>
         ))}
       </ul>
@@ -91,9 +97,10 @@ function Footer({ locale, path, clear }: { locale: Locale; path: string; clear: 
   );
   return (
     <footer className={`on-violet mt-18 overflow-hidden rounded-t-panel bg-violet px-5 pt-10 text-white md:px-10 md:pt-11 ${clear}`}>
-      <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-8 md:grid-cols-[2fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-8 md:grid-cols-[2fr_1fr_1fr_1fr]">
         <p className="col-span-2 max-w-[9em] font-display text-[32px] leading-none font-extrabold tracking-[-0.03em] text-balance md:col-span-1">{t.line}</p>
         {group(t.explore, [['/', m.nav.discover], ['/team', m.nav.team], ['/?range=weekend', m.home.weekend], ['/?city=all', m.filters.allCities]])}
+        {group(t.about, [['/about', t.aboutPage], ['/terms', t.terms], [GITHUB_URL, t.github]])}
         <div>
           <p className="mb-1.5 font-bold">{t.language}</p>
           <LanguageSwitch locale={locale} path={path} className="px-0!" />

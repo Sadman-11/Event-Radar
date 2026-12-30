@@ -53,7 +53,7 @@ export const en = {
     cta: 'Create an event',
   },
   footer: {
-    line: 'Never miss a good thing near you.', explore: 'Explore', hosts: 'Hosts', about: 'Event Radar', language: 'Language',
+    line: 'Never miss a good thing near you.', explore: 'Explore', hosts: 'Hosts', about: 'Event Radar', aboutPage: 'About', terms: 'Terms of use', github: 'GitHub', language: 'Language',
   },
   sample: 'Sample events and people, for design review only.',
   notFound: { title: 'This page is not here', body: 'The link may be old, or the event may have been removed.', cta: 'See this week' },

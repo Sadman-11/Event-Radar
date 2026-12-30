@@ -58,6 +58,9 @@
     <!-- Capacitor's WebView loads the bundled page from https://localhost. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Lets AppUpdatePlugin open Android's installer. The person still confirms every update. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- The plugin asks for this but none of its code uses it. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
 </manifest>

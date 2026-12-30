@@ -10,6 +10,8 @@ export interface Settings {
   askedAboutReminders: boolean;
   /** True once exact reminders were offered in a sheet. After that the offer stays on the date and in Settings. */
   askedAboutExact: boolean;
+  /** Ask GitHub once a day whether there is a newer version. */
+  autoUpdate: boolean;
 }
 
 const KEY = 'er.settings';
@@ -22,6 +24,7 @@ export function defaultSettings(): Settings {
     theme: 'light',
     askedAboutReminders: false,
     askedAboutExact: false,
+    autoUpdate: true,
   };
 }
 
@@ -36,6 +39,7 @@ export async function loadSettings(): Promise<Settings> {
       if (saved.theme === 'light' || saved.theme === 'dark') settings.theme = saved.theme;
       settings.askedAboutReminders = saved.askedAboutReminders === true;
       settings.askedAboutExact = saved.askedAboutExact === true;
+      settings.autoUpdate = saved.autoUpdate !== false;
     }
   } catch {
     // Settings are easy to choose again, so fall back to the defaults.

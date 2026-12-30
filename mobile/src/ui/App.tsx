@@ -14,13 +14,19 @@ import { FormScreen } from './screens/FormScreen';
 import { MyDatesScreen } from './screens/MyDatesScreen';
 import { ProblemScreen } from './screens/ProblemScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { InfoScreen } from './screens/InfoScreen';
 import { eventItemId, useStore } from './store';
+import { startUpdates } from './updates';
 
 type Layer = { key: number } & (
   | { type: 'item'; id: string }
   | { type: 'event'; event: PublicEvent }
   | { type: 'form'; id?: string; shared?: string }
+  | { type: 'info'; page: 'about' | 'terms' }
 );
+
+/** `Omit` on its own would merge the kinds into one. */
+type WithoutKey<T> = T extends unknown ? Omit<T, 'key'> : never;
 
 let nextKey = 1;
 
@@ -32,7 +38,7 @@ export function App() {
   const [ask, setAsk] = useState<SavedItem | null>(null);
   const [reveal, setReveal] = useState<{ id: string } | null>(null);
 
-  const push = (layer: Omit<Extract<Layer, { type: 'item' }>, 'key'> | Omit<Extract<Layer, { type: 'event' }>, 'key'> | Omit<Extract<Layer, { type: 'form' }>, 'key'>, morphId?: string) =>
+  const push = (layer: WithoutKey<Layer>, morphId?: string) =>
     changeScreen(
       () => setLayers((l) => [...l, { ...layer, key: nextKey++ }]),
       morphId ? { id: morphId, direction: 'open' } : undefined,
@@ -79,6 +85,11 @@ export function App() {
     });
   }, [ready, say, t]);
 
+  const autoUpdate = useRef(settings.autoUpdate);
+  useEffect(() => {
+    if (ready) void startUpdates(autoUpdate.current);
+  }, [ready]);
+
   // Something shared from another app opens a new date with it, on top of whatever is open.
   useEffect(() => {
     if (!ready) return;
@@ -121,7 +132,7 @@ export function App() {
           />
         </Pane>
         <Pane shown={tab === 'settings'}>
-          <SettingsScreen />
+          <SettingsScreen onInfo={(page) => push({ type: 'info', page })} />
         </Pane>
         <TabBar tab={tab} onTab={setTab} onAdd={() => openForm()} />
       </div>
@@ -145,6 +156,13 @@ export function App() {
                   afterSave(saved, t.toast.saved);
                 }}
               />
+            </Layer>
+          );
+        }
+        if (layer.type === 'info') {
+          return (
+            <Layer key={layer.key} top={top}>
+              <InfoScreen page={layer.page} onBack={() => pop()} />
             </Layer>
           );
         }

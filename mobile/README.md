@@ -89,6 +89,7 @@ missing, set the app's battery use to unrestricted.
 | `SCHEDULE_EXACT_ALARM` | Deliver a reminder at the exact minute |
 | `RECEIVE_BOOT_COMPLETED` | Put reminders back after the phone restarts |
 | `INTERNET` | Capacitor loads the bundled page through a local web address. Discover loads events, and a pasted or shared link is opened to read its details |
+| `REQUEST_INSTALL_PACKAGES` | Open Android's installer for an update the person asked for |
 
 The first three come from the notifications plugin. It also asks for `WAKE_LOCK`,
 which its code does not use, so `AndroidManifest.xml` removes it.
@@ -101,25 +102,41 @@ app and users never see it.
 it only for apps whose main purpose is an alarm clock or calendar. Do not add it
 without checking that policy.
 
-## Release build
+## Updates
 
-The debug APK is for testing and cannot go on Google Play. A release needs these
-from the owner:
+The app looks at this project's GitHub releases once a day, or when someone taps "Check
+for updates" in Settings. It offers the highest release tagged `app-v1.2.3` that is
+newer than itself. Nothing is downloaded until the person taps Update, and Android asks
+them to confirm the install. The first time, Android also asks them to allow installs
+from Event Radar.
 
-- **A signing key.** Create it once with `keytool`, back it up, and keep it and its
-  passwords out of this repository. Updates must be signed with the same key.
-- **A signing setup** in `android/app/build.gradle` that reads the key path and
-  passwords from environment variables.
-- **A higher `versionCode`** in `android/app/build.gradle` for every upload.
-- **A Google Play developer account** and a privacy policy, if it goes on Play.
+Before it opens the installer, the app checks that the file comes from this project's
+releases, matches the fingerprint GitHub lists for it, is the same app with a higher
+version, and is signed with the same key.
 
-Then run `./gradlew bundleRelease` in `android/` for Play, or `assembleRelease` for
-an APK. Release builds shrink the code, so test one on a phone before sharing it.
+Google Play does not allow apps that update themselves this way. A Play version would
+have to leave this out.
 
-## Not included
+### Publish an update
 
-- **Push from a server.** This needs the owner's own Firebase project, its
-  `google-services.json`, and a server to send the messages.
-- **Accounts and sync.** Dates stay on the phone. Android's own backup may copy them
-  to the user's Google account.
-- **iOS.**
+You need a signing key, once. `keytool` asks you to choose a password:
+
+```
+keytool -genkeypair -v -keystore event-radar.jks -alias event-radar -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Keep the key and its password somewhere safe, outside this repository, with a second
+copy. **If the key is lost, nobody who has the app can update it.** A phone that has a
+test build must uninstall it once before the first signed version, which deletes the
+dates in it.
+
+For each update:
+
+1. Raise `version` in `package.json`. The Android version code follows it.
+2. Set `EVENT_RADAR_KEYSTORE` to the path of the key and run
+   `bash scripts/build-apk.sh release`. It asks for the password.
+3. Install that APK on a phone and try it.
+4. Publish it as a GitHub release tagged `app-v` plus the version, such as `app-v0.3.0`,
+   with the APK attached.
+
+Going on Google Play also needs a developer account and a privacy policy.

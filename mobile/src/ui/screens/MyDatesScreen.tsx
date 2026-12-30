@@ -4,6 +4,7 @@ import type { SavedItem } from '../../data/items';
 import { Button, DatePill, Logo, NotchCard } from '../components/basics';
 import { ItemCard, toneOf } from '../components/DateCard';
 import { ReminderHealth } from '../components/RemindPanel';
+import { UpdateNotice } from '../components/UpdatePanel';
 import { useLanguage } from '../i18n';
 import { CaretDownIcon, PlusIcon } from '../icons';
 import { useStore } from '../store';
@@ -62,6 +63,8 @@ export function MyDatesScreen({ onOpen, onAdd, reveal }: Props) {
           {t.switchTo}
         </button>
       </header>
+
+      {phase !== 'loading' && <UpdateNotice />}
 
       {phase === 'loading' ? null : upcoming.length === 0 ? (
         <>

@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# Build a debug APK: web build, Capacitor sync, then Gradle.
+# Build the APK: web build, Capacitor sync, then Gradle.
 #
-#   bash scripts/build-apk.sh
+#   bash scripts/build-apk.sh            for testing
+#   bash scripts/build-apk.sh release    signed with your own key, to publish
+#
+# A release needs EVENT_RADAR_KEYSTORE, the path to the key. The password is asked for
+# and not stored.
 #
 # Every setting below lasts only as long as this script. To use other folders:
 #   ANDROID_HOME=D:/Android/Sdk EVENT_RADAR_JDK=D:/jdk-21 bash scripts/build-apk.sh
@@ -19,6 +23,7 @@ export CAP_TELEMETRY_DISABLED=1
 PLATFORM="android-37.0"
 BUILD_TOOLS="36.0.0"
 
+kind="${1:-debug}"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 fail() {
@@ -35,13 +40,26 @@ missing=()
 [ -d "$ANDROID_HOME/build-tools/$BUILD_TOOLS" ] || missing+=("build-tools;$BUILD_TOOLS")
 [ ${#missing[@]} -eq 0 ] || fail "the Android SDK at $ANDROID_HOME is missing: ${missing[*]}"
 
+case "$kind" in
+  debug) task=assembleDebug ;;
+  release)
+    task=assembleRelease
+    [ -f "${EVENT_RADAR_KEYSTORE:-}" ] || fail "set EVENT_RADAR_KEYSTORE to the path of your signing key" "see README.md, Publish an update"
+    if [ -z "${EVENT_RADAR_KEYSTORE_PASSWORD:-}" ]; then
+      read -rsp "Password of the signing key: " EVENT_RADAR_KEYSTORE_PASSWORD && echo
+      export EVENT_RADAR_KEYSTORE_PASSWORD
+    fi
+    ;;
+  *) fail "unknown kind of build: $kind" ;;
+esac
+
 [ -d node_modules ] || fail "dependencies are not installed" "run: corepack pnpm@9 install"
 
 corepack pnpm@9 run build
 corepack pnpm@9 exec cap sync android
-(cd android && ./gradlew assembleDebug)
+(cd android && ./gradlew "$task")
 
-apk="$PWD/android/app/build/outputs/apk/debug/app-debug.apk"
+apk="$PWD/android/app/build/outputs/apk/$kind/app-$kind.apk"
 [ -f "$apk" ] || fail "Gradle finished but there is no APK at $apk"
 if command -v cygpath >/dev/null; then apk="$(cygpath -m "$apk")"; fi
 printf '\nAPK: %s\n' "$apk"

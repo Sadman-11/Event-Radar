@@ -2,14 +2,16 @@ import { useState, type ReactNode } from 'react';
 import type { Icon } from '@phosphor-icons/react';
 import { readDamaged } from '../../data/items';
 import { Button, Notice } from '../components/basics';
+import { UpdatePanel } from '../components/UpdatePanel';
 import { ReminderHealth } from '../components/RemindPanel';
 import { useLanguage } from '../i18n';
-import { CheckCircleIcon, LockSimpleIcon, MoonIcon, SunIcon, WarningCircleIcon } from '../icons';
+import { GITHUB } from '../../data/updates';
+import { ArrowSquareOutIcon, CaretRightIcon, CheckCircleIcon, FileTextIcon, GithubLogoIcon, InfoIcon, LockSimpleIcon, MoonIcon, SunIcon, WarningCircleIcon } from '../icons';
 import { NotificationsNotAllowedError } from '../../reminders/service';
 import { reminders } from '../reminder-service';
 import { useStore } from '../store';
 
-export function SettingsScreen() {
+export function SettingsScreen({ onInfo }: { onInfo: (page: 'about' | 'terms') => void }) {
   const { t, locale } = useLanguage();
   const { settings, change, status, syncFailed, damaged, checkStatus } = useStore();
   const [test, setTest] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'blocked'>('idle');
@@ -92,6 +94,27 @@ export function SettingsScreen() {
           <strong>{t.settings.privacy}</strong>
           {t.settings.privacyBody}
         </div>
+      </section>
+
+      <UpdatePanel />
+
+      <section className="panel links">
+        <h2>{t.info.heading}</h2>
+        <button type="button" onClick={() => onInfo('about')}>
+          <InfoIcon size={24} aria-hidden />
+          <span>{t.info.about}</span>
+          <CaretRightIcon size={20} aria-hidden />
+        </button>
+        <button type="button" onClick={() => onInfo('terms')}>
+          <FileTextIcon size={24} aria-hidden />
+          <span>{t.info.terms}</span>
+          <CaretRightIcon size={20} aria-hidden />
+        </button>
+        <a href={GITHUB} target="_blank" rel="noopener noreferrer">
+          <GithubLogoIcon size={24} aria-hidden />
+          <span>GitHub</span>
+          <ArrowSquareOutIcon size={20} aria-hidden />
+        </a>
       </section>
     </div>
   );
