@@ -4,9 +4,9 @@ import { generateEventIcs } from '@/lib/calendar/ics';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const event = await EventRepository.getEventById(params.id);
+  const event = await EventRepository.getEventById((await params).id);
   if (!event) {
     return new NextResponse('Event not found', { status: 404 });
   }

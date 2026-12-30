@@ -1,0 +1,120 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { ButtonLink } from '@/components/ds/button';
+import { CalendarBlankIcon, MagnifyingGlassIcon, PlusIcon, UserIcon } from '@/components/ds/icons';
+import { Logo } from '@/components/ds/logo';
+import { getMessages, href, type Locale } from '@/i18n';
+import { ThemeToggle } from './theme-toggle';
+
+type Tab = 'discover' | 'calendar' | 'create' | 'me';
+
+interface ShellProps {
+  locale: Locale;
+  /** This page's address without a language prefix, so the language switch stays on the same page. */
+  path: string;
+  active?: Tab;
+  /** Pages with their own bottom action bar turn the tab bar off. */
+  tabBar?: boolean;
+  children: ReactNode;
+}
+
+function LanguageSwitch({ locale, path, className = '' }: { locale: Locale; path: string; className?: string }) {
+  const other: Locale = locale === 'en' ? 'bn' : 'en';
+  return (
+    <Link href={href(other, path)} hrefLang={other} lang={other} prefetch={false} aria-label={getMessages(locale).nav.switchLanguage} className={`inline-flex h-11 items-center px-2 font-semibold ${className}`}>
+      {other === 'bn' ? <span className="font-switch">বাংলা</span> : 'English'}
+    </Link>
+  );
+}
+
+function Header({ locale, path, active }: { locale: Locale; path: string; active?: Tab }) {
+  const t = getMessages(locale).nav;
+  const link = (tab: Tab, to: string, label: string) => (
+    <Link href={href(locale, to)} aria-current={active === tab ? 'page' : undefined} className={`inline-flex h-11 items-center px-2 font-semibold decoration-2 underline-offset-8 hover:underline ${active === tab ? 'underline' : ''}`}>
+      {label}
+    </Link>
+  );
+  return (
+    <header className="mx-auto flex max-w-[1440px] items-center gap-1 px-4 py-2 md:gap-4 md:px-10 md:py-4">
+      <Link href={href(locale, '/')} aria-label={t.home} className="mr-auto inline-flex h-11 items-center lg:mr-3">
+        <Logo />
+      </Link>
+      <nav aria-label={t.main} className="mr-auto hidden gap-2 lg:flex">
+        {link('discover', '/', t.discover)}
+        {link('calendar', '/calendar', t.calendar)}
+        {link('me', '/me', t.myDates)}
+      </nav>
+      <ThemeToggle lightLabel={t.light} darkLabel={t.dark} />
+      <LanguageSwitch locale={locale} path={path} />
+      <Link href={href(locale, '/sign-in')} className="hidden h-11 items-center px-2 font-semibold sm:inline-flex">{t.signIn}</Link>
+      <ButtonLink href={href(locale, '/create')} className="hidden! md:inline-flex!">{t.createEvent}</ButtonLink>
+    </header>
+  );
+}
+
+function TabBar({ locale, active }: { locale: Locale; active?: Tab }) {
+  const t = getMessages(locale).nav;
+  const tabs = [
+    { key: 'discover', to: '/', label: t.discover, Icon: MagnifyingGlassIcon },
+    { key: 'calendar', to: '/calendar', label: t.calendar, Icon: CalendarBlankIcon },
+    { key: 'create', to: '/create', label: t.create, Icon: PlusIcon },
+    { key: 'me', to: '/me', label: t.myDates, Icon: UserIcon },
+  ] as const;
+  return (
+    <nav aria-label={t.main} className="fixed inset-x-3.5 bottom-[max(14px,env(safe-area-inset-bottom))] z-30 grid h-16.5 grid-cols-4 items-stretch rounded-full bg-coal px-2.5 text-white md:hidden dark:bg-paper">
+      {tabs.map(({ key, to, label, Icon }) => (
+        <Link key={key} href={href(locale, to)} aria-current={active === key ? 'page' : undefined} className={`grid content-center justify-items-center gap-1 rounded-full text-[12px] leading-none font-semibold ${active === key ? '' : 'text-white/75'}`}>
+          <Icon size={22} weight={active === key ? 'fill' : 'regular'} aria-hidden />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function Footer({ locale, path, clear }: { locale: Locale; path: string; clear: string }) {
+  const m = getMessages(locale);
+  const t = m.footer;
+  const group = (title: string, links: [string, string][]) => (
+    <div>
+      <p className="mb-1.5 font-bold">{title}</p>
+      <ul>
+        {links.map(([to, label]) => (
+          <li key={to + label}>
+            <Link href={href(locale, to)} className="inline-flex min-h-11 items-center decoration-2 underline-offset-4 hover:underline">{label}</Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+  return (
+    <footer className={`on-violet mt-18 overflow-hidden rounded-t-panel bg-violet px-5 pt-10 text-white md:px-10 md:pt-11 ${clear}`}>
+      <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-8 md:grid-cols-[2fr_1fr_1fr]">
+        <p className="col-span-2 max-w-[9em] font-display text-[32px] leading-none font-extrabold tracking-[-0.03em] text-balance md:col-span-1">{t.line}</p>
+        {group(t.explore, [['/', m.nav.discover], ['/?range=weekend', m.home.weekend], ['/?city=all', m.filters.allCities]])}
+        <div>
+          <p className="mb-1.5 font-bold">{t.language}</p>
+          <LanguageSwitch locale={locale} path={path} className="px-0!" />
+        </div>
+      </div>
+      <p aria-hidden lang="en" className="mx-auto mt-8 -mb-[0.13em] -ml-[0.03em] max-w-[1400px] font-display text-[16.9vw] leading-[0.8] font-extrabold tracking-[-0.025em] whitespace-nowrap min-[1440px]:text-[248px]">
+        Event Radar
+      </p>
+    </footer>
+  );
+}
+
+export function Shell({ locale, path, active, tabBar = true, children }: ShellProps) {
+  return (
+    <>
+      <a href="#main" className="sr-only z-50 rounded-full bg-ink px-5 py-3 font-bold text-on-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+        {getMessages(locale).nav.skip}
+      </a>
+      <Header locale={locale} path={path} active={active} />
+      <main id="main">{children}</main>
+      {/* The footer sits above the fixed bar, so nothing is ever hidden behind it. */}
+      <Footer locale={locale} path={path} clear="pb-24 md:pb-0" />
+      {tabBar && <TabBar locale={locale} active={active} />}
+    </>
+  );
+}

@@ -1,0 +1,23 @@
+/* One import per icon, so a page only ships the icons it draws. */
+export { BellIcon } from '@phosphor-icons/react/dist/ssr/Bell';
+export { BookmarkSimpleIcon } from '@phosphor-icons/react/dist/ssr/BookmarkSimple';
+export { CalendarBlankIcon } from '@phosphor-icons/react/dist/ssr/CalendarBlank';
+export { CalendarPlusIcon } from '@phosphor-icons/react/dist/ssr/CalendarPlus';
+export { CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
+export { ClockIcon } from '@phosphor-icons/react/dist/ssr/Clock';
+export { InfoIcon } from '@phosphor-icons/react/dist/ssr/Info';
+export { MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
+export { MapPinIcon } from '@phosphor-icons/react/dist/ssr/MapPin';
+export { MoonIcon } from '@phosphor-icons/react/dist/ssr/Moon';
+export { PlusIcon } from '@phosphor-icons/react/dist/ssr/Plus';
+export { ProhibitIcon } from '@phosphor-icons/react/dist/ssr/Prohibit';
+export { SealCheckIcon } from '@phosphor-icons/react/dist/ssr/SealCheck';
+export { ShareNetworkIcon } from '@phosphor-icons/react/dist/ssr/ShareNetwork';
+export { SlidersHorizontalIcon } from '@phosphor-icons/react/dist/ssr/SlidersHorizontal';
+export { SunIcon } from '@phosphor-icons/react/dist/ssr/Sun';
+export { TicketIcon } from '@phosphor-icons/react/dist/ssr/Ticket';
+export { UserIcon } from '@phosphor-icons/react/dist/ssr/User';
+export { UsersIcon } from '@phosphor-icons/react/dist/ssr/Users';
+export { VideoCameraIcon } from '@phosphor-icons/react/dist/ssr/VideoCamera';
+export { WarningCircleIcon } from '@phosphor-icons/react/dist/ssr/WarningCircle';
+export { XIcon } from '@phosphor-icons/react/dist/ssr/X';

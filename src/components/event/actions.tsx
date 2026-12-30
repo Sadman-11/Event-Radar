@@ -1,0 +1,87 @@
+'use client';
+
+import { useState } from 'react';
+import { Button, buttonClass } from '@/components/ds/button';
+import { CalendarPlusIcon, CheckCircleIcon, ShareNetworkIcon } from '@/components/ds/icons';
+import { DEFAULT_REMINDERS, ReminderPanel } from '@/components/ds/reminder-panel';
+import { Sheet } from '@/components/ds/sheet';
+import type { Messages } from '@/i18n';
+import type { EventState } from '@/lib/events/types';
+
+interface EventActionsProps {
+  t: Messages['event'];
+  closeLabel: string;
+  state: EventState;
+  title: string;
+  url: string;
+  links: { google: string; outlook: string; ics: string };
+  moreHref: string;
+}
+
+const row = 'tear-x flex min-h-13 w-full items-center font-semibold';
+
+/** RSVP, reminders, calendar and share. On phones the main button stays in a bar at the bottom. */
+export function EventActions({ t, closeLabel, state, title, url, links, moreHref }: EventActionsProps) {
+  const [going, setGoing] = useState(false);
+  const [reminders, setReminders] = useState(DEFAULT_REMINDERS);
+  const [sheet, setSheet] = useState<'share' | 'calendar' | null>(null);
+  const [copied, setCopied] = useState(false);
+  const live = state === 'open' || state === 'full';
+
+  const share = async () => {
+    // Phones have their own share sheet, which already holds the person's apps.
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try {
+        await navigator.share({ title, url });
+      } catch {
+        // Closing the share sheet rejects the promise. Nothing went wrong.
+      }
+      return;
+    }
+    setCopied(false);
+    setSheet('share');
+  };
+
+  const u = encodeURIComponent(url);
+  return (
+    <div className="grid gap-4">
+      <div aria-live="polite">{going && live && <ReminderPanel value={reminders} onChange={setReminders} t={t} />}</div>
+      {live && (
+        <button type="button" onClick={() => setSheet('calendar')} className="flex min-h-11 items-center gap-3.5 px-1 font-semibold underline-offset-4 hover:underline">
+          <CalendarPlusIcon size={24} aria-hidden />
+          {t.addToCalendar}
+        </button>
+      )}
+      <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2.5 rounded-t-card bg-paper px-3.5 pt-3.5 pb-[max(14px,env(safe-area-inset-bottom))] md:static md:rounded-none md:bg-transparent md:p-0">
+        {state === 'open' ? (
+          <Button size="lg" variant={going ? 'primary' : 'brand'} aria-pressed={going} onClick={() => setGoing(!going)} className="min-w-0 flex-1">
+            {going && <CheckCircleIcon size={22} weight="fill" aria-hidden />}
+            {going ? t.going2 : t.imGoing}
+          </Button>
+        ) : state === 'full' ? (
+          <Button size="lg" disabled className="flex-1">{t.fullButton}</Button>
+        ) : (
+          <a href={moreHref} className={buttonClass({ size: 'lg' }, 'flex-1')}>{t.moreDates}</a>
+        )}
+        <Button size="lg" variant="line" onClick={share}>
+          <ShareNetworkIcon size={20} weight="bold" aria-hidden />
+          {t.share}
+        </Button>
+      </div>
+
+      <Sheet open={sheet === 'share'} onClose={() => setSheet(null)} title={t.share} closeLabel={closeLabel}>
+        <a className={row} target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`${title}\n${url}`)}`}>{t.whatsapp}</a>
+        <a className={row} target="_blank" rel="noreferrer" href={`https://www.facebook.com/sharer/sharer.php?u=${u}`}>{t.facebook}</a>
+        <a className={`${row} md:hidden`} href={`fb-messenger://share/?link=${u}`}>{t.messenger}</a>
+        <button type="button" className={row} onClick={async () => { await navigator.clipboard.writeText(url); setCopied(true); }}>
+          <span aria-live="polite">{copied ? t.copied : t.copyLink}</span>
+        </button>
+      </Sheet>
+      <Sheet open={sheet === 'calendar'} onClose={() => setSheet(null)} title={t.addToCalendar} closeLabel={closeLabel}>
+        <a className={row} target="_blank" rel="noreferrer" href={links.google}>{t.google}</a>
+        <a className={row} target="_blank" rel="noreferrer" href={links.outlook}>{t.outlook}</a>
+        <a className={row} href={links.ics} download>{t.ics}</a>
+      </Sheet>
+    </div>
+  );
+}

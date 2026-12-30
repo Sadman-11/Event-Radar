@@ -1,94 +1,178 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source("..");
+@import "./legacy.css";
 
-:root {
-  /* Dark Theme as Default */
-  --bg-canvas: #0B0C0E;
-  --bg-surface: #141619;
-  --bg-subtle: #1D2126;
-  --border-default: #282D34;
-  --border-muted: #1F2329;
-  --border-focus: #3B82F6;
-  --text-primary: #F1F3F5;
-  --text-secondary: #A6ACB5;
-  --text-muted: #6E7681;
-  --accent: #3B82F6;
-  --accent-hover: #60A5FA;
-  --danger: #EF4444;
-  --danger-surface: #2A1215;
-  --success: #10B981;
-  --success-surface: #0D241C;
-  --warning: #F59E0B;
-  --warning-surface: #261C08;
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant lang-bn (&:where(:lang(bn)));
 
-  --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-2xl: 24px;
+/* Event Radar tokens. This is the only place a colour value may appear. */
+@theme {
+  /* These five follow the theme. */
+  --color-sky: #e8f2fe;
+  --color-paper: #ffffff;
+  --color-ink: #000000;
+  --color-on-ink: #ffffff;
+  --color-muted: #565b66;
+  --color-line: #d3dfee;
+  --color-track: #c4cdda;
 
-  --elevation-low: 0 1px 3px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.03);
-  --elevation-mid: 0 4px 16px -2px rgba(0, 0, 0, 0.50), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
-  --elevation-high: 0 16px 36px -4px rgba(0, 0, 0, 0.70), 0 0 0 1px var(--border-default);
+  /* These never change. Text on every category colour is `coal`. */
+  --color-coal: #000000;
+  --color-white: #ffffff;
+  --color-violet: #654bfe;
+  --color-yellow: #fad606;
+  --color-green: #1aaa54;
+  --color-blue: #109bfd;
+  --color-pink: #f85cac;
+  --color-orange: #ff8a3d;
+  --color-lilac: #b9c0ff;
+
+  --font-display: var(--ff-bricolage), var(--ff-anek), var(--ff-taka), sans-serif;
+  --font-text: var(--ff-archivo), var(--ff-anek), var(--ff-taka), Arial, sans-serif;
+  --font-switch: var(--ff-switch), sans-serif;
+
+  --radius-panel: 36px;
+  --radius-card: 28px;
+  --radius-field: 14px;
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.light {
-  --bg-canvas: #F8F9FA;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #F1F3F5;
-  --border-default: #E2E4E8;
-  --border-muted: #EAECEF;
-  --border-focus: #2563EB;
-  --text-primary: #0F1419;
-  --text-secondary: #475467;
-  --text-muted: #667085;
-  --accent: #2563EB;
-  --accent-hover: #1D4ED8;
-  --danger: #DC2626;
-  --danger-surface: #FEE2E2;
-  --success: #059669;
-  --success-surface: #D1FAE5;
-  --warning: #D97706;
-  --warning-surface: #FEF3C7;
-
-  --elevation-low: 0 1px 3px 0 rgba(16, 24, 40, 0.06);
-  --elevation-mid: 0 6px 20px -3px rgba(16, 24, 40, 0.08);
-  --elevation-high: 0 20px 40px -4px rgba(16, 24, 40, 0.12), 0 0 0 1px var(--border-default);
+[data-theme="dark"] {
+  --color-sky: #000000;
+  --color-paper: #17191f;
+  --color-ink: #ffffff;
+  --color-on-ink: #000000;
+  --color-muted: #a9b0bd;
+  --color-line: #2c303a;
+  --color-track: #4a505e;
+  color-scheme: dark;
 }
 
-body {
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
-  font-family: Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* Colour means category. The pill colour is fixed per category. */
+[data-cat="hackathons"] { --card: var(--color-yellow); --pill: var(--color-pink); }
+[data-cat="meetups"] { --card: var(--color-green); --pill: var(--color-orange); }
+[data-cat="conferences"] { --card: var(--color-blue); --pill: var(--color-yellow); }
+[data-cat="workshops"] { --card: var(--color-pink); --pill: var(--color-blue); }
+[data-cat="fests"] { --card: var(--color-orange); --pill: var(--color-yellow); }
+[data-cat="private"] { --card: var(--color-lilac); --pill: var(--color-green); }
+[data-cat="brand"] { --card: var(--color-violet); --pill: var(--color-yellow); }
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  .er {
+    background: var(--color-sky);
+    color: var(--color-ink);
+    font: 400 16px/1.5 var(--font-text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .er :where(h1, h2, h3) {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+  /* Bangla: room for vowel signs, and never letter-spaced. */
+  .er :where(h1, h2, h3):lang(bn) { letter-spacing: 0; line-height: 1.16; }
+  .er :lang(bn) { letter-spacing: 0; }
+  .er button, .er [role="button"] { cursor: pointer; }
+  .er :focus-visible { outline: 3px solid var(--color-violet); outline-offset: 3px; }
+  .er .on-violet :focus-visible, .er .on-violet:focus-visible { outline-color: var(--color-white); }
+  ::selection { background: var(--color-violet); color: var(--color-white); }
 }
 
-/* High-Contrast Selection Highlighting across all modes */
-::selection {
-  background-color: #2563EB !important;
-  color: #FFFFFF !important;
+/* Date pill: the only element with an outline and a hard shadow. Both turn white on black. */
+@utility date-pill {
+  --edge: var(--color-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 52px;
+  padding: 0 18px;
+  border-radius: 99px;
+  border: 1.5px solid var(--edge);
+  box-shadow: 3px 4px 0 var(--edge);
+  background: var(--pill, var(--color-yellow));
+  color: var(--color-coal);
+  white-space: nowrap;
+  font-family: var(--font-text);
+  font-size: 27px;
+  line-height: 1;
+  & b { font-weight: 900; font-stretch: 125%; letter-spacing: -0.04em; font-variant-numeric: lining-nums; }
+  & i { font-style: normal; font-weight: 800; font-stretch: 62%; }
+  &[data-size="sm"] { height: 40px; padding: 0 14px; gap: 5px; font-size: 20px; box-shadow: 2px 3px 0 var(--edge); }
+  &:lang(bn) b { letter-spacing: 0; font-weight: 800; }
+  &:lang(bn) i { font-weight: 600; font-size: 0.86em; }
 }
 
-::-moz-selection {
-  background-color: #2563EB !important;
-  color: #FFFFFF !important;
+/* A corner cut out of a flat card, with rounded inner corners.
+   --cut must equal the colour directly behind the card. */
+@utility notch {
+  position: relative;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  & > .cut {
+    --n: 26px;
+    --hole: var(--cut, var(--color-sky));
+    position: absolute;
+    top: 0;
+    left: 0;
+    background: var(--hole);
+    padding: 0 14px 14px 0;
+    border-bottom-right-radius: var(--n);
+    line-height: 0;
+  }
+  & > .cut::before, & > .cut::after {
+    content: "";
+    position: absolute;
+    width: var(--n);
+    height: var(--n);
+    background: radial-gradient(circle at 100% 100%, transparent calc(var(--n) - 0.5px), var(--hole) var(--n));
+  }
+  & > .cut::before { top: -0.5px; left: calc(100% - 0.5px); }
+  & > .cut::after { left: -0.5px; top: calc(100% - 0.5px); }
+  &[data-corner="right"] > .cut { left: auto; right: 0; padding: 0 3px 14px 14px; border-radius: 0 0 0 var(--n); }
+  &[data-corner="right"] > .cut::before, &[data-corner="right"] > .cut::after {
+    background: radial-gradient(circle at 0 100%, transparent calc(var(--n) - 0.5px), var(--hole) var(--n));
+  }
+  &[data-corner="right"] > .cut::before { left: auto; right: calc(100% - 0.5px); }
+  &[data-corner="right"] > .cut::after { left: auto; right: -0.5px; }
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Title size follows the card's own width, then the title's length. */
+@utility card-title {
+  font-size: clamp(26px, 9.6cqi, 44px);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  /* Room for descenders, but not enough to show the top of a hidden fourth line. */
+  padding-bottom: 0.05em;
+  &[data-len="medium"] { font-size: clamp(24px, 7.6cqi, 32px); }
+  &[data-len="long"] { font-size: clamp(22px, 5.8cqi, 26px); line-height: 1.05; }
+  &[data-big="true"] { font-size: clamp(32px, 11.4cqi, 58px); letter-spacing: -0.03em; line-height: 0.96; }
+  &[data-big="true"][data-len="medium"] { font-size: clamp(28px, 9cqi, 44px); }
+  &[data-big="true"][data-len="long"] { font-size: clamp(24px, 6.6cqi, 32px); line-height: 1; }
+  &:lang(bn) { letter-spacing: 0; line-height: 1.2; padding-top: 0.06em; }
 }
-::-webkit-scrollbar-track {
-  background: var(--bg-canvas);
+
+@utility tear-x { border-top: 3px dotted var(--color-line); }
+
+@utility rail {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  &::-webkit-scrollbar { display: none; }
+  & > * { scroll-snap-align: start; flex: none; }
 }
-::-webkit-scrollbar-thumb {
-  background: var(--border-default);
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+
+/* A card's colour grows into its event page. */
+::view-transition-group(.morph) { animation-duration: 260ms; animation-timing-function: var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .er *, .er *::before, .er *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

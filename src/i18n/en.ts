@@ -1,0 +1,62 @@
+export const en = {
+  nav: {
+    discover: 'Discover', calendar: 'Calendar', myDates: 'My dates', create: 'Create', createEvent: 'Create event',
+    signIn: 'Sign in', search: 'Search', main: 'Main', skip: 'Skip to content', home: 'Event Radar home',
+    switchLanguage: 'Switch to Bangla', light: 'Use light theme', dark: 'Use dark theme',
+  },
+  home: {
+    thisWeekIn: 'This week in {city}', allPlaces: 'Bangladesh',
+    searchPlaceholder: 'Search events, hosts or places', searchPlaceholderShort: 'Search events',
+    weekChart: 'Events per day', dayLabel: '{day}, {count}',
+    nextUp: 'Next seven days', onDay: '{day}', results: 'Results for “{q}”',
+    weekend: 'This weekend', cities: 'Other cities', later: 'Later on',
+    clear: 'Clear', showAll: 'Show all events',
+  },
+  categories: {
+    all: 'All events', hackathons: 'Hackathons', meetups: 'Meetups', workshops: 'Workshops',
+    conferences: 'Conferences', fests: 'Campus fests', private: 'My dates',
+  },
+  category: {
+    hackathons: 'Hackathon', meetups: 'Meetup', workshops: 'Workshop', conferences: 'Conference', fests: 'Campus fest', private: 'My date',
+  },
+  filters: {
+    open: 'Filters', title: 'Filters', date: 'Date', city: 'City', price: 'Price', place: 'Where',
+    any: 'Any', anyDate: 'Next seven days', today: 'Today', weekend: 'This weekend', month: 'Next 30 days',
+    allCities: 'All cities', free: 'Free', paid: 'Paid', online: 'Online', inPerson: 'In person',
+    apply: 'Show events', reset: 'Reset', close: 'Close',
+  },
+  event: {
+    countOne: '1 event', countMany: '{count} events', cancelledShort: 'Cancelled', whatsapp: 'WhatsApp', facebook: 'Facebook', messenger: 'Messenger',
+    free: 'Free', from: 'From {price}', price: '{price}', online: 'Online', going: '{count} going', beFirst: 'Be the first to go',
+    save: 'Save {title}', saved: 'Saved. Remove {title}', allDay: 'All day', timeRange: '{start} to {end}',
+    openMaps: 'Open in Google Maps', onlineLink: 'The host shares the link with people who are going',
+    hostedBy: 'Hosted by {host}', verified: 'Verified host', about: 'About this event', whoIsGoing: 'Who is going',
+    similar: 'You may also like', entry: 'Entry', payNote: 'You pay on the host’s own page.', register: 'Go to the host’s page',
+    going2: 'You are going', imGoing: "I'm going", cantGo: "Can't go", share: 'Share', copyLink: 'Copy link', copied: 'Link copied',
+    addToCalendar: 'Add to calendar', google: 'Google Calendar', outlook: 'Outlook', ics: 'Calendar file (.ics)',
+    placesLeft: '{count} places left', full: 'This event is full', fullHint: 'Every place is taken. Save it, and check back in case someone drops out.',
+    fullButton: 'Full',
+    cancelled: 'This event is cancelled', cancelledHint: 'The host cancelled it. Nobody will be let in on the day.',
+    finished: 'This event has finished', finishedHint: 'See what else this host is planning.',
+    changed: 'New time', changedHint: 'It was {old}. Reminders follow the new time.',
+    remindMe: 'Remind me', dayBefore: '1 day before', twoHours: '2 hours before', atStart: 'When it starts',
+    remindHint: 'We send nothing between 11 PM and 7 AM.', moreDates: 'See more events',
+  },
+  empty: {
+    title: 'Nothing here yet', filtered: 'No events match these filters.', none: 'No events are listed for these days.',
+    cta: 'Create an event',
+  },
+  footer: {
+    line: 'Never miss a good thing near you.', explore: 'Explore', hosts: 'Hosts', about: 'Event Radar', language: 'Language',
+  },
+  sample: 'Sample events, for design review only.',
+  notFound: { title: 'This page is not here', body: 'The link may be old, or the event may have been removed.', cta: 'See this week' },
+  soon: { title: 'Not built yet', body: 'This page comes in a later phase of the redesign.', cta: 'Back to this week' },
+  cities: {
+    dhaka: 'Dhaka', chattogram: 'Chattogram', rajshahi: 'Rajshahi', khulna: 'Khulna', sylhet: 'Sylhet', barishal: 'Barishal',
+    rangpur: 'Rangpur', mymensingh: 'Mymensingh', online: 'Online',
+  },
+};
+
+type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
+export type Messages = Widen<typeof en>;

@@ -3,10 +3,10 @@ import { EventRepository } from '@/lib/data/event-repository';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const event = await EventRepository.getEventById(params.id);
+    const event = await EventRepository.getEventById((await params).id);
     if (!event) {
       return NextResponse.json(
         { error: { code: 'EVENT_NOT_FOUND', message: 'The requested event does not exist.' } },

@@ -1,0 +1,62 @@
+export const PUBLIC_CATEGORIES = ['hackathons', 'meetups', 'workshops', 'conferences', 'fests'] as const;
+export type PublicCategory = (typeof PUBLIC_CATEGORIES)[number];
+export type CategoryKey = PublicCategory | 'private';
+
+export const CITIES = ['dhaka', 'chattogram', 'rajshahi', 'khulna', 'sylhet', 'barishal', 'rangpur', 'mymensingh'] as const;
+export type CityKey = (typeof CITIES)[number];
+
+export interface EventHost {
+  slug: string;
+  name: string;
+  verified: boolean;
+}
+
+/** What a public page needs to draw an event. */
+export interface EventView {
+  id: string;
+  slug: string;
+  title: string;
+  /** Language the host wrote in, so the page can set `lang` correctly. */
+  titleLang: 'en' | 'bn';
+  description: string;
+  category: PublicCategory;
+  startsAt: string;
+  endsAt: string;
+  allDay: boolean;
+  online: boolean;
+  city: CityKey | null;
+  area: string | null;
+  venue: string | null;
+  /** Whole taka. 0 means free. */
+  priceMin: number;
+  priceMax: number;
+  registrationUrl: string | null;
+  going: number;
+  capacity: number | null;
+  host: EventHost;
+  cancelled: boolean;
+  /** Set when the host moved the event. */
+  previousStartsAt: string | null;
+  featured: boolean;
+  imageUrl: string | null;
+}
+
+export type EventState = 'open' | 'full' | 'cancelled' | 'finished';
+
+export function eventState(event: EventView, now: Date): EventState {
+  if (event.cancelled) return 'cancelled';
+  if (new Date(event.endsAt) < now) return 'finished';
+  if (event.capacity !== null && event.going >= event.capacity) return 'full';
+  return 'open';
+}
+
+export interface EventFilters {
+  category?: PublicCategory;
+  city?: CityKey | 'all';
+  /** A single day, "2027-01-02", on the Dhaka calendar. */
+  day?: string;
+  range?: 'today' | 'weekend' | 'month';
+  price?: 'free' | 'paid';
+  place?: 'online' | 'in-person';
+  q?: string;
+}
