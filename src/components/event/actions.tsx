@@ -3,13 +3,19 @@
 import { useState } from 'react';
 import { Button, buttonClass } from '@/components/ds/button';
 import { CalendarPlusIcon, CheckCircleIcon, ShareNetworkIcon } from '@/components/ds/icons';
+import { PeopleNames } from '@/components/ds/people';
 import { DEFAULT_REMINDERS, ReminderPanel } from '@/components/ds/reminder-panel';
 import { Sheet } from '@/components/ds/sheet';
 import type { Messages } from '@/i18n';
-import type { EventState } from '@/lib/events/types';
+import type { EventState, Teammate } from '@/lib/events/types';
 
 interface EventActionsProps {
   t: Messages['event'];
+  teamText: Messages['team'];
+  /** The whole team, or empty when nobody is signed in. */
+  team: Teammate[];
+  /** Ids of teammates already going. */
+  teamGoing: string[];
   closeLabel: string;
   state: EventState;
   title: string;
@@ -21,8 +27,8 @@ interface EventActionsProps {
 const row = 'tear-x flex min-h-13 w-full items-center font-semibold';
 
 /** RSVP, reminders, calendar and share. On phones the main button stays in a bar at the bottom. */
-export function EventActions({ t, closeLabel, state, title, url, links, moreHref }: EventActionsProps) {
-  const [going, setGoing] = useState(false);
+export function EventActions({ t, teamText, team, teamGoing, closeLabel, state, title, url, links, moreHref }: EventActionsProps) {
+  const [going, setGoing] = useState(() => team.some((p) => p.me && teamGoing.includes(p.id)));
   const [reminders, setReminders] = useState(DEFAULT_REMINDERS);
   const [sheet, setSheet] = useState<'share' | 'calendar' | null>(null);
   const [copied, setCopied] = useState(false);
@@ -43,8 +49,15 @@ export function EventActions({ t, closeLabel, state, title, url, links, moreHref
   };
 
   const u = encodeURIComponent(url);
+  const mates = team.filter((p) => (p.me ? going : teamGoing.includes(p.id)));
   return (
     <div className="grid gap-4">
+      {team.length > 0 && (
+        <section className="rounded-card bg-paper p-5">
+          <h2 className="mb-3 text-[22px]">{teamText.from}</h2>
+          <div aria-live="polite">{mates.length > 0 ? <PeopleNames people={mates} t={teamText} /> : <p>{teamText.nobody}</p>}</div>
+        </section>
+      )}
       <div aria-live="polite">{going && live && <ReminderPanel value={reminders} onChange={setReminders} t={t} />}</div>
       {live && (
         <button type="button" onClick={() => setSheet('calendar')} className="flex min-h-11 items-center gap-3.5 px-1 font-semibold underline-offset-4 hover:underline">

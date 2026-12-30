@@ -9,7 +9,7 @@ import { EventPoster } from '@/components/event/poster';
 import { Shell } from '@/components/site/shell';
 import { fill, getMessages, href, type Locale } from '@/i18n';
 import { googleCalendarUrl, outlookCalendarUrl, venueText } from '@/lib/calendar/links';
-import { getEvent, similarEvents } from '@/lib/events/query';
+import { getEvent, getTeam, similarEvents } from '@/lib/events/query';
 import { sampleEventsEnabled } from '@/lib/events/sample';
 import { eventState, type EventView } from '@/lib/events/types';
 import { formatDay, formatNumber, formatTime } from '@/lib/format';
@@ -79,6 +79,7 @@ export default async function EventPage({ params }: Props) {
   const city = event.city ? t.cities[event.city] : null;
   const url = siteUrl() + href(locale, `/e/${slug}`);
   const similar = await similarEvents(event, now);
+  const team = await getTeam();
   const left = event.capacity === null ? null : event.capacity - event.going;
   const maps = `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: venueText(event, city) })}`;
 
@@ -118,6 +119,9 @@ export default async function EventPage({ params }: Props) {
           </ul>
           <EventActions
             t={e}
+            teamText={t.team}
+            team={team}
+            teamGoing={event.team.map((p) => p.id)}
             closeLabel={t.filters.close}
             state={state}
             title={event.title}

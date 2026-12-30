@@ -2,6 +2,18 @@
 
 Phase 1. What we take from the samples, and where we leave the reference board.
 
+## Who it is for
+
+Added 31 December 2026, after the brief was written. Event Radar is not a full Luma, where organisers publish events and strangers sign up. It is in between: the owner and their teammates use it to see the upcoming events they are taking part in.
+
+What that changes:
+
+- **The team comes first.** The home page opens with what the team is going to. `/team` lists the next 30 days with names, and can be narrowed to one person. Cards and event pages show which teammates are going.
+- **"I'm going" tells the team.** It still sets reminders and still counts towards a public event.
+- **Phase 3 (data)** adds teams, members and invite links. A person sees who is going only for their own team. Row Level Security has to prove that someone outside the team, or signed out, cannot read it.
+- **Phase 4 (pages)** lets any teammate add an event, usually one that somebody else runs, with a link to its own page.
+- **Later, and only if wanted:** following hosts, follower counts, guest list export and verified hosts. These serve public organisers. Ask before building them.
+
 ## Where the app stands today
 
 Screenshots of commit `d3dc8ba`, taken at 390 and 1440 px:

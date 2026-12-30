@@ -69,3 +69,8 @@ export function formatTime(date: Date, locale: Locale): string {
   const hour = digits(h % 12 || 12, false);
   return m === 0 ? `${part} ${hour}টা` : `${part} ${hour}:${digits(m, true)}`;
 }
+
+/** "Rafi, Nadia and Tanvir" */
+export function formatList(items: string[], locale: Locale): string {
+  return new Intl.ListFormat(locale === 'bn' ? 'bn-BD' : 'en-GB', { type: 'conjunction' }).format(items);
+}

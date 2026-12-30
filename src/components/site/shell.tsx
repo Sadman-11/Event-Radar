@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/ds/button';
-import { CalendarBlankIcon, MagnifyingGlassIcon, PlusIcon, UserIcon } from '@/components/ds/icons';
+import { CalendarBlankIcon, MagnifyingGlassIcon, PlusIcon, UserIcon, UsersIcon } from '@/components/ds/icons';
 import { Logo } from '@/components/ds/logo';
 import { getMessages, href, type Locale } from '@/i18n';
 import { ThemeToggle } from './theme-toggle';
 
-type Tab = 'discover' | 'calendar' | 'create' | 'me';
+type Tab = 'discover' | 'team' | 'calendar' | 'create' | 'me';
 
 interface ShellProps {
   locale: Locale;
@@ -41,6 +41,7 @@ function Header({ locale, path, active }: { locale: Locale; path: string; active
       </Link>
       <nav aria-label={t.main} className="mr-auto hidden gap-2 lg:flex">
         {link('discover', '/', t.discover)}
+        {link('team', '/team', t.team)}
         {link('calendar', '/calendar', t.calendar)}
         {link('me', '/me', t.myDates)}
       </nav>
@@ -56,14 +57,15 @@ function TabBar({ locale, active }: { locale: Locale; active?: Tab }) {
   const t = getMessages(locale).nav;
   const tabs = [
     { key: 'discover', to: '/', label: t.discover, Icon: MagnifyingGlassIcon },
-    { key: 'calendar', to: '/calendar', label: t.calendar, Icon: CalendarBlankIcon },
+    { key: 'team', to: '/team', label: t.team, Icon: UsersIcon },
     { key: 'create', to: '/create', label: t.create, Icon: PlusIcon },
+    { key: 'calendar', to: '/calendar', label: t.calendar, Icon: CalendarBlankIcon },
     { key: 'me', to: '/me', label: t.myDates, Icon: UserIcon },
   ] as const;
   return (
-    <nav aria-label={t.main} className="fixed inset-x-3.5 bottom-[max(14px,env(safe-area-inset-bottom))] z-30 grid h-16.5 grid-cols-4 items-stretch rounded-full bg-coal px-2.5 text-white md:hidden dark:bg-paper">
+    <nav aria-label={t.main} className="fixed inset-x-3.5 bottom-[max(14px,env(safe-area-inset-bottom))] z-30 grid h-16.5 grid-cols-[repeat(5,auto)] items-stretch rounded-full bg-coal px-2.5 text-white md:hidden dark:bg-paper">
       {tabs.map(({ key, to, label, Icon }) => (
-        <Link key={key} href={href(locale, to)} aria-current={active === key ? 'page' : undefined} className={`grid content-center justify-items-center gap-1 rounded-full text-[12px] leading-none font-semibold ${active === key ? '' : 'text-white/75'}`}>
+        <Link key={key} href={href(locale, to)} aria-current={active === key ? 'page' : undefined} className={`grid content-center justify-items-center gap-1 rounded-full px-1 text-[12px] leading-none whitespace-nowrap font-semibold ${active === key ? '' : 'text-white/75'}`}>
           <Icon size={22} weight={active === key ? 'fill' : 'regular'} aria-hidden />
           {label}
         </Link>
@@ -91,7 +93,7 @@ function Footer({ locale, path, clear }: { locale: Locale; path: string; clear: 
     <footer className={`on-violet mt-18 overflow-hidden rounded-t-panel bg-violet px-5 pt-10 text-white md:px-10 md:pt-11 ${clear}`}>
       <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-8 md:grid-cols-[2fr_1fr_1fr]">
         <p className="col-span-2 max-w-[9em] font-display text-[32px] leading-none font-extrabold tracking-[-0.03em] text-balance md:col-span-1">{t.line}</p>
-        {group(t.explore, [['/', m.nav.discover], ['/?range=weekend', m.home.weekend], ['/?city=all', m.filters.allCities]])}
+        {group(t.explore, [['/', m.nav.discover], ['/team', m.nav.team], ['/?range=weekend', m.home.weekend], ['/?city=all', m.filters.allCities]])}
         <div>
           <p className="mb-1.5 font-bold">{t.language}</p>
           <LanguageSwitch locale={locale} path={path} className="px-0!" />

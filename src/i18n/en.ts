@@ -1,6 +1,6 @@
 export const en = {
   nav: {
-    discover: 'Discover', calendar: 'Calendar', myDates: 'My dates', create: 'Create', createEvent: 'Create event',
+    discover: 'Discover', team: 'Team', calendar: 'Calendar', myDates: 'My dates', create: 'Create', createEvent: 'Create event',
     signIn: 'Sign in', search: 'Search', main: 'Main', skip: 'Skip to content', home: 'Event Radar home',
     switchLanguage: 'Switch to Bangla', light: 'Use light theme', dark: 'Use dark theme',
   },
@@ -42,6 +42,12 @@ export const en = {
     remindMe: 'Remind me', dayBefore: '1 day before', twoHours: '2 hours before', atStart: 'When it starts',
     remindHint: 'We send nothing between 11 PM and 7 AM.', moreDates: 'See more events',
   },
+  team: {
+    title: 'Where your team is going', count: '{events} in the next 30 days.', filter: 'Choose a teammate', everyone: 'Everyone', you: 'You',
+    home: 'Your team is going', all: 'See all', from: 'From your team', nobody: 'Nobody from your team is going yet.', going: '{names} going', more: '+{count}',
+    emptyTitle: 'Nothing planned yet', emptyBody: "When someone on your team taps “I'm going”, the event shows up here.",
+    emptyWho: '{name} is not going to anything yet.', emptyYou: 'You are not going to anything yet.', find: 'Find events',
+  },
   empty: {
     title: 'Nothing here yet', filtered: 'No events match these filters.', none: 'No events are listed for these days.',
     cta: 'Create an event',
@@ -49,7 +55,7 @@ export const en = {
   footer: {
     line: 'Never miss a good thing near you.', explore: 'Explore', hosts: 'Hosts', about: 'Event Radar', language: 'Language',
   },
-  sample: 'Sample events, for design review only.',
+  sample: 'Sample events and people, for design review only.',
   notFound: { title: 'This page is not here', body: 'The link may be old, or the event may have been removed.', cta: 'See this week' },
   soon: { title: 'Not built yet', body: 'This page comes in a later phase of the redesign.', cta: 'Back to this week' },
   cities: {

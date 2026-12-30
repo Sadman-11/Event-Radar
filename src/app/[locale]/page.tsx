@@ -11,7 +11,7 @@ import { Shell } from '@/components/site/shell';
 import { bnInCity } from '@/i18n/bn';
 import { fill, getMessages, href, type Locale } from '@/i18n';
 import { placeEvents } from '@/lib/events/layout';
-import { filterQuery, homeData, parseFilters } from '@/lib/events/query';
+import { filterQuery, homeData, parseFilters, teamEvents } from '@/lib/events/query';
 import { sampleEventsEnabled } from '@/lib/events/sample';
 import { PUBLIC_CATEGORIES } from '@/lib/events/types';
 import { dayStart, formatDay, formatNumber, isWeekend } from '@/lib/format';
@@ -43,6 +43,7 @@ export default async function HomePage({ params, searchParams }: Props) {
   const filters = parseFilters(await searchParams);
   const { week, events, otherCities } = await homeData(filters, now);
   const placed = placeEvents(events);
+  const team = (await teamEvents(now)).filter((e) => !e.cancelled).slice(0, 3);
   const filtered = Boolean(filters.category || filters.day || filters.range || filters.price || filters.place || filters.q);
   const weekend = filtered ? [] : week.filter((d) => isWeekend(d.key)).flatMap((d) => d.events);
   const [line1, line2] = headline(filters.city ?? 'dhaka', locale);
@@ -78,7 +79,7 @@ export default async function HomePage({ params, searchParams }: Props) {
         >
           <div className="grid gap-10 px-5 pt-20 pb-5 md:px-11 md:pt-24 md:pb-10 lg:grid-cols-[1fr_auto] lg:items-end lg:pt-12">
             <div className="min-w-0">
-              <h1 className={`leading-[0.9]! tracking-[-0.025em]! lang-bn:leading-[1.12]! lang-bn:tracking-normal! ${longCity ? 'text-[clamp(44px,6.4vw,84px)]' : 'text-[clamp(52px,8vw,104px)]'}`}>
+              <h1 className={`leading-[0.92]! tracking-[-0.012em]! lang-bn:leading-[1.12]! lang-bn:tracking-normal! ${longCity ? 'text-[clamp(44px,6.4vw,84px)]' : 'text-[clamp(52px,8vw,104px)]'}`}>
                 {line1}{' '}
                 <br />
                 {line2}
@@ -100,6 +101,19 @@ export default async function HomePage({ params, searchParams }: Props) {
             </div>
           </div>
         </NotchCard>
+
+        {!filtered && team.length > 0 && (
+          <section aria-labelledby="team-title" className="mt-8 mb-6 md:mt-12 md:mb-8">
+            <div className="mb-4 flex items-center justify-between gap-4 px-1.5 md:mb-5 md:px-0">
+              <h2 id="team-title" className="text-[32px] md:text-[44px]">{t.team.home}</h2>
+              <ButtonLink variant="line" size="sm" href={href(locale, '/team')} className="hidden! md:inline-flex!">{t.team.all}</ButtonLink>
+            </div>
+            <div className="grid gap-3 lg:grid-cols-3">
+              {team.map((e) => <EventRow key={e.id} event={e} locale={locale} team="stacked" />)}
+            </div>
+            <ButtonLink variant="line" href={href(locale, '/team')} className="mt-3 w-full md:hidden!">{t.team.all}</ButtonLink>
+          </section>
+        )}
 
         <nav aria-label={t.filters.title} className="rail -mx-3.5 [scroll-padding-inline:14px] md:[scroll-padding-inline:40px] gap-2 px-3.5 py-4 md:-mx-10 md:gap-2.5 md:px-10 md:pt-6 md:pb-5">
           <Link scroll={false} href={href(locale, filterQuery(filters, { category: undefined }))} aria-current={!filters.category ? 'true' : undefined} className={chipClass(!filters.category)}>

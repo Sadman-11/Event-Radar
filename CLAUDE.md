@@ -1,6 +1,6 @@
 # Event Radar
 
-Luma for Bangladesh: find events nearby, say you are going, get reminded in time. The full brief is `MASTER_PROMPT.md`; design decisions are in `docs/design-notes.md`. If a skill in `.agents/skills/` disagrees with this file, ignore the skill.
+A place where the owner and their teammates see the upcoming events they are taking part in, and get reminded in time. It sits between Luma and a team's own list: public events can be found here, but the team comes first. The full brief is `MASTER_PROMPT.md`; design decisions are in `docs/design-notes.md`. The brief says "Luma for Bangladesh"; where it puts hosts and strangers' RSVPs ahead of the team, "Who it is for" in the design notes is newer and wins. If a skill in `.agents/skills/` disagrees with this file, ignore the skill.
 
 ## Layout
 

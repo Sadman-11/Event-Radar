@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addDays, dayKey, dayStart, formatDay, formatTaka, formatTime, isWeekend, pillParts } from '../src/lib/format.ts';
+import { addDays, dayKey, dayStart, formatDay, formatList, formatTaka, formatTime, isWeekend, pillParts } from '../src/lib/format.ts';
 
 test('days follow the Dhaka calendar, not UTC', () => {
   assert.equal(dayKey(new Date('2027-01-01T17:59:00Z')), '2027-01-01');
@@ -30,4 +30,10 @@ test('times and dates read naturally', () => {
   assert.equal(formatDay(at('2027-01-02T03:00:00Z'), 'en'), 'Saturday 2 January');
   assert.equal(formatDay(at('2027-01-02T03:00:00Z'), 'bn'), 'শনিবার ২ জানুয়ারি');
   assert.deepEqual(pillParts(at('2027-09-02T03:00:00Z'), 'en'), { day: '02', month: 'SEP' });
+});
+
+test('names join the way each language does', () => {
+  assert.equal(formatList(['You'], 'en'), 'You');
+  assert.equal(formatList(['You', 'Rafi', 'Nadia'], 'en'), 'You, Rafi and Nadia');
+  assert.equal(formatList(['আপনি', 'রাফি'], 'bn'), 'আপনি এবং রাফি');
 });

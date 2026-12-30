@@ -11,6 +11,14 @@ export interface EventHost {
   verified: boolean;
 }
 
+/** Someone on the viewer's own team. */
+export interface Teammate {
+  id: string;
+  name: string;
+  /** The person looking at the page. */
+  me?: boolean;
+}
+
 /** What a public page needs to draw an event. */
 export interface EventView {
   id: string;
@@ -32,6 +40,8 @@ export interface EventView {
   priceMax: number;
   registrationUrl: string | null;
   going: number;
+  /** Teammates who are going. Only ever filled for the viewer's own team. */
+  team: Teammate[];
   capacity: number | null;
   host: EventHost;
   cancelled: boolean;

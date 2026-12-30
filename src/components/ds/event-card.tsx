@@ -6,6 +6,7 @@ import { eventState, type EventView } from '@/lib/events/types';
 import { formatNumber, formatTaka, formatTime, formatWeekday, pillParts } from '@/lib/format';
 import { DatePill } from './date-pill';
 import { NotchCard } from './notch-card';
+import { PeopleDots, PeopleNames } from './people';
 import { SaveButton } from './save-button';
 
 export function titleLength(title: string): 'short' | 'medium' | 'long' {
@@ -83,7 +84,8 @@ export function EventCard({ event, locale, now, big = false, cut, className = ''
             <span className={cancelled ? 'line-through' : ''}>{event.allDay ? t.event.allDay : formatTime(start, locale)}</span>
           </p>
           <Title event={event} locale={locale} big={big} className="mt-4 md:mt-5" />
-          <p className="mt-2.5 leading-[1.35] font-medium">{placeText(event, t, locale)}</p>
+          <p className="mt-2.5 mb-3 leading-[1.35] font-medium">{placeText(event, t, locale)}</p>
+          <PeopleDots people={event.team} t={t.team} locale={locale} onCard />
           <div className="mt-auto flex items-end justify-between gap-4 pt-5">
             <p className="flex flex-wrap gap-x-5 gap-y-1 pb-2.5 text-[16px] leading-tight font-semibold">
               {footText(event, t, locale, now).map((s) => <span key={s}>{s}</span>)}
@@ -115,6 +117,7 @@ export function TicketCard({ event, locale, now, className = '', morph = true }:
             <br />
             {formatWeekday(start, locale)}, {event.allDay ? t.event.allDay.toLocaleLowerCase() : formatTime(start, locale)}
           </p>
+          <div className="pt-3"><PeopleDots people={event.team} t={t.team} locale={locale} /></div>
           <div className="mt-auto flex items-end justify-between gap-3 pt-4">
             <p className="flex flex-wrap gap-x-5 gap-y-1 pb-2.5 leading-tight font-semibold">
               {footText(event, t, locale, now).map((s) => <span key={s}>{s}</span>)}
@@ -127,27 +130,33 @@ export function TicketCard({ event, locale, now, className = '', morph = true }:
   );
 }
 
-/** A quiet row for short lists. */
-export function EventRow({ event, locale }: { event: EventView; locale: Locale }) {
+/** A quiet row for short lists. `team` spells out which teammates are going. */
+export function EventRow({ event, locale, team }: { event: EventView; locale: Locale; team?: 'stacked' | 'wide' }) {
   const t = getMessages(locale);
   const start = new Date(event.startsAt);
   const { day, month } = pillParts(start, locale);
   return (
-    <article className="relative flex items-center gap-4 rounded-card bg-paper p-3.5 pr-5">
-      <div data-cat={event.category} lang={locale} className="grid h-17 w-16 flex-none place-content-center rounded-field bg-(--card) text-center text-coal">
-        <span className="text-[22px] leading-none font-black [font-stretch:112%]">{day}</span>
-        <span className="text-[18px] leading-[1.1] font-extrabold [font-stretch:62%]">{month}</span>
+    <article className={`relative rounded-card bg-paper p-3.5 pr-5 ${team ? 'grid content-start items-center gap-x-6 gap-y-3.5' : ''} ${team === 'wide' ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : ''}`}>
+      <div className="flex items-center gap-4">
+        <div data-cat={event.category} lang={locale} className="grid h-17 w-16 flex-none place-content-center rounded-field bg-(--card) text-center text-coal">
+          <span className="text-[22px] leading-none font-black [font-stretch:112%]">{day}</span>
+          <span className="text-[18px] leading-[1.1] font-extrabold [font-stretch:62%]">{month}</span>
+        </div>
+        <div className="min-w-0">
+          <h3 lang={event.titleLang} className="line-clamp-2 text-[18px] leading-[1.15] tracking-[-0.02em] [overflow-wrap:anywhere]">
+            <Link href={href(locale, `/e/${event.slug}`)} className="after:absolute after:inset-0 after:rounded-card">{event.title}</Link>
+          </h3>
+          <p className="mt-1 text-[14px] leading-snug text-muted">
+            <span className={event.cancelled ? 'line-through' : ''}>
+              {formatWeekday(start, locale)}, {event.allDay ? t.event.allDay.toLocaleLowerCase() : formatTime(start, locale)}
+            </span>
+            {event.cancelled && <strong className="ml-2 text-ink">{t.event.cancelledShort}</strong>}
+            <br />
+            {placeText(event, t, locale)}
+          </p>
+        </div>
       </div>
-      <div className="min-w-0">
-        <h3 lang={event.titleLang} className="line-clamp-2 text-[18px] leading-[1.15] tracking-[-0.02em] [overflow-wrap:anywhere]">
-          <Link href={href(locale, `/e/${event.slug}`)} className="after:absolute after:inset-0 after:rounded-card">{event.title}</Link>
-        </h3>
-        <p className="mt-1 text-[14px] leading-snug text-muted">
-          {formatWeekday(start, locale)}, {event.allDay ? t.event.allDay.toLocaleLowerCase() : formatTime(start, locale)}
-          <br />
-          {placeText(event, t, locale)}
-        </p>
-      </div>
+      {team && <PeopleNames people={event.team} t={t.team} />}
     </article>
   );
 }

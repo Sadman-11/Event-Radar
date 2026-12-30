@@ -1,0 +1,85 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ButtonLink, chipClass } from '@/components/ds/button';
+import { DatePill } from '@/components/ds/date-pill';
+import { EventRow } from '@/components/ds/event-card';
+import { NotchCard } from '@/components/ds/notch-card';
+import { personName } from '@/components/ds/people';
+import { Shell } from '@/components/site/shell';
+import { fill, getMessages, href, type Locale } from '@/i18n';
+import { getTeam, teamEvents } from '@/lib/events/query';
+import { sampleEventsEnabled } from '@/lib/events/sample';
+import { addDays, dayKey, formatNumber } from '@/lib/format';
+
+type Props = {
+  params: Promise<{ locale: Locale }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  // Who is going where is the team's own business, so search engines stay out.
+  return { title: getMessages(locale).team.title, robots: { index: false } };
+}
+
+export default async function TeamPage({ params, searchParams }: Props) {
+  const { locale } = await params;
+  const { who } = await searchParams;
+  const m = getMessages(locale);
+  const t = m.team;
+  const now = new Date();
+  const team = await getTeam();
+  const person = team.find((p) => p.id === who);
+  const events = await teamEvents(now, person?.id);
+  const live = events.filter((e) => !e.cancelled).length;
+  const nextWeek = addDays(dayKey(now), 7);
+  const isSoon = (startsAt: string) => dayKey(new Date(startsAt)) < nextWeek;
+  const groups = [
+    { id: 'soon', title: m.home.nextUp, events: events.filter((e) => isSoon(e.startsAt)) },
+    { id: 'later', title: m.home.later, events: events.filter((e) => !isSoon(e.startsAt)) },
+  ].filter((g) => g.events.length > 0);
+  const count = live === 1 ? m.event.countOne : fill(m.event.countMany, { count: formatNumber(live, locale) });
+  const emptyBody = !person ? t.emptyBody : person.me ? t.emptyYou : fill(t.emptyWho, { name: person.name });
+
+  return (
+    <Shell locale={locale} path={person ? `/team?who=${person.id}` : '/team'} active="team">
+      <div className="mx-auto max-w-[1440px] px-3.5 md:px-10">
+        <NotchCard as="section" color="brand" corner="right" className="rounded-[30px]! md:rounded-panel!" pill={<DatePill date={now} locale={locale} />}>
+          <div className="px-5 pt-20 pb-6 md:px-11 md:pt-24 md:pb-10 lg:pt-14">
+            <h1 className="max-w-[9em] text-[clamp(44px,7vw,92px)] leading-[0.95]! tracking-[-0.012em]! lang-bn:leading-[1.15]! lang-bn:tracking-normal!">{t.title}</h1>
+            {live > 0 && <p className="mt-5 text-[18px] font-medium">{fill(t.count, { events: count })}</p>}
+          </div>
+        </NotchCard>
+
+        {team.length > 0 && (
+          <nav aria-label={t.filter} className="rail -mx-3.5 gap-2 px-3.5 py-4 [scroll-padding-inline:14px] md:-mx-10 md:gap-2.5 md:px-10 md:pt-6 md:pb-5 md:[scroll-padding-inline:40px]">
+            <Link scroll={false} href={href(locale, '/team')} aria-current={person ? undefined : 'true'} className={chipClass(!person)}>{t.everyone}</Link>
+            {team.map((p) => (
+              <Link key={p.id} scroll={false} href={href(locale, `/team?who=${p.id}`)} aria-current={person?.id === p.id ? 'true' : undefined} className={chipClass(person?.id === p.id)}>
+                {personName(p, t)}
+              </Link>
+            ))}
+          </nav>
+        )}
+
+        {groups.length === 0 ? (
+          <div className="mt-4 grid justify-items-start gap-4 rounded-panel bg-paper px-6 py-10 md:px-11 md:py-14">
+            <h2 className="text-[44px]">{t.emptyTitle}</h2>
+            <p className="max-w-[32em] text-[18px]">{emptyBody}</p>
+            <ButtonLink variant="brand" href={href(locale, '/')}>{t.find}</ButtonLink>
+          </div>
+        ) : (
+          groups.map((g, i) => (
+            <section key={g.id} aria-labelledby={`team-${g.id}`} className={i > 0 ? 'mt-10 md:mt-14' : 'mt-2'}>
+              <h2 id={`team-${g.id}`} className="mb-4 px-1.5 text-[32px] md:mb-5 md:px-0 md:text-[44px]">{g.title}</h2>
+              <div className="grid gap-3">
+                {g.events.map((e) => <EventRow key={e.id} event={e} locale={locale} team="wide" />)}
+              </div>
+            </section>
+          ))
+        )}
+        {groups.length > 0 && sampleEventsEnabled() && <p className="mt-4 text-[14px] text-muted">{m.sample}</p>}
+      </div>
+    </Shell>
+  );
+}
