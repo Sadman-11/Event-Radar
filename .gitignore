@@ -26,3 +26,15 @@ yarn-error.log*
 pnpm-debug.log*
 .vscode/
 .idea/
+
+# Third-party design samples and the kit archive stay local
+/design-samples/
+/event-radar-kit.zip
+
+# Mobile build output
+/mobile/node_modules/
+/mobile/dist/
+*.apk
+*.aab
+*.keystore
+*.jks

@@ -1,0 +1,45 @@
+# Design notes
+
+Phase 1. What we take from the samples, and where we leave the reference board.
+
+## Where the app stands today
+
+Screenshots of commit `d3dc8ba`, taken at 390 and 1440 px:
+
+- On a 390 px phone the logo covers the search bar, the message and the buttons. The page is 820 px wide.
+- Text is small monospace. Ten filter controls sit above an empty list.
+- Admin links and a raw API route sit in the public footer. Emoji stand in for icons.
+
+## What we take
+
+| Sample | What it gives us |
+|---|---|
+| 01 weekly schedule | The whole idea: flat colour card, corner cut out, date pill in the cut. The number is wide and heavy, the month is narrow, and the contrast between the two makes the date readable from across a room |
+| 02 mall opening | Cards of different sizes that still share edges. The big card earns its size by being the main event, not by chance |
+| 03 app tiles | One colour per card and one action per card. Generous radius |
+| 04 event program | Bricolage Grotesque at full weight, and the ticket with a dotted tear line. We use the ticket once in a while, never as the default |
+| 05 app screens | One idea per phone screen, with the main button low where a thumb reaches it |
+| 06 table packages | Price large enough to compare without reading |
+
+The other Pinterest folder (campus posters, lanyards, recap layouts) is mostly dark and textured, so it does not set the style. It does show what hosts here will upload: tall posters full of small text. Cards must therefore never depend on the poster being readable, and a poster is never cropped on the event page.
+
+## What we do differently from the board
+
+1. **The week chart starts today.** The board starts on Friday. A Saturday to Friday week would show mostly finished days by Wednesday, so the home page shows the next seven days. The month calendar still starts on Saturday.
+2. **A range can cross two months.** "31 Dec to 6 Jan" does not fit the board's pill, so the pill has a two-month form.
+3. **The pill stays inside the cut.** On the board its shadow sticks out past the card edge. Here the shadow ends exactly on the edge, so cards line up with the headings above them.
+4. **Title size follows title length.** The board only shows short titles. Long titles step down in size before they clamp at three lines, and one very long word breaks instead of overflowing.
+5. **Dark theme is designed, not inverted.** On black, the pill's outline and shadow turn white, and the main button turns white with black text. Event cards keep their colours.
+6. **The Bangla pill has its own weights.** Anek Bangla has no width axis, so the contrast between number and month comes from weight.
+7. **The tab bar never hides content.** On the board it covers a card. Here the page ends with enough space to scroll clear of it.
+
+## Fixed colour pairs
+
+| Category | Card | Pill |
+|---|---|---|
+| Hackathons | yellow | pink |
+| Meetups | green | orange |
+| Conferences | blue | yellow |
+| Workshops | pink | blue |
+| Campus fests and culture | orange | yellow |
+| My dates | lilac | green |
