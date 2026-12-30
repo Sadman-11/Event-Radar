@@ -1,13 +1,14 @@
 import { addDays, dayKey, dayStart } from '@/lib/format';
+import { supabaseEnv } from '@/lib/supabase/env';
 import type { CityKey, EventView, PublicCategory, Teammate } from './types';
 
 /**
  * Made-up events for design review. They are never served in production unless
- * SAMPLE_EVENTS=1 is set by hand, and pages that show them say so.
- * Phase 3 replaces this file with the database.
+ * SAMPLE_EVENTS=1 is set by hand, and pages that show them say so. Without that,
+ * they only appear in development while no database is connected.
  */
 export function sampleEventsEnabled(): boolean {
-  return process.env.SAMPLE_EVENTS === '1' || process.env.NODE_ENV === 'development';
+  return process.env.SAMPLE_EVENTS === '1' || (process.env.NODE_ENV === 'development' && !supabaseEnv());
 }
 
 /** Made-up teammates. One name is in Bangla so its initial and font get checked too. */
@@ -90,9 +91,12 @@ export function sampleEvents(now: Date): EventView[] {
       venue: d.venue ?? null,
       priceMin: d.price?.[0] ?? 0,
       priceMax: d.price?.[1] ?? 0,
+      websiteUrl: null,
       registrationUrl: d.register ?? null,
       going: d.going,
       team: TEAM.filter((p) => d.team?.includes(p.id)),
+      saved: false,
+      teamOnly: false,
       capacity: d.capacity ?? null,
       host: { slug: d.host[0], name: d.host[1], verified: d.host[2] },
       cancelled: d.cancelled ?? false,

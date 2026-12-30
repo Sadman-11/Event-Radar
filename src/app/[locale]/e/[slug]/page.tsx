@@ -2,14 +2,15 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { EventCard, placeText, priceText } from '@/components/ds/event-card';
-import { CalendarBlankIcon, MapPinIcon, SealCheckIcon, TicketIcon, UsersIcon, VideoCameraIcon } from '@/components/ds/icons';
+import { CalendarBlankIcon, LockSimpleIcon, MapPinIcon, SealCheckIcon, TicketIcon, UsersIcon, VideoCameraIcon } from '@/components/ds/icons';
 import { Notice } from '@/components/ds/notice';
 import { EventActions } from '@/components/event/actions';
 import { EventPoster } from '@/components/event/poster';
 import { Shell } from '@/components/site/shell';
 import { fill, getMessages, href, type Locale } from '@/i18n';
 import { googleCalendarUrl, outlookCalendarUrl, venueText } from '@/lib/calendar/links';
-import { getEvent, getTeam, similarEvents } from '@/lib/events/query';
+import { getEvent, similarEvents } from '@/lib/events/query';
+import { getTeam } from '@/lib/events/source';
 import { sampleEventsEnabled } from '@/lib/events/sample';
 import { eventState, type EventView } from '@/lib/events/types';
 import { formatDay, formatNumber, formatTime } from '@/lib/format';
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: href(locale, `/e/${slug}`), languages: { en: `/e/${slug}`, bn: `/bn/e/${slug}` } },
     openGraph: { title: event.title, description, url: href(locale, `/e/${slug}`) },
-    robots: event.id.startsWith('sample-') ? { index: false } : undefined,
+    robots: event.id.startsWith('sample-') || event.teamOnly ? { index: false } : undefined,
   };
 }
 
@@ -48,7 +49,7 @@ function structuredData(event: EventView, url: string, city: string | null) {
     location: event.online
       ? { '@type': 'VirtualLocation', url }
       : { '@type': 'Place', name: event.venue ?? event.area ?? city, address: { '@type': 'PostalAddress', addressLocality: city, addressCountry: 'BD' } },
-    organizer: { '@type': 'Organization', name: event.host.name },
+    ...(event.host ? { organizer: { '@type': 'Organization', name: event.host.name } } : {}),
     offers: { '@type': 'Offer', price: event.priceMin, priceCurrency: 'BDT', url: event.registrationUrl ?? url },
   };
 }
@@ -85,7 +86,7 @@ export default async function EventPage({ params }: Props) {
 
   return (
     <Shell locale={locale} path={`/e/${slug}`} tabBar={false}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(event, url, city)).replace(/</g, '\\u003c') }} />
+      {!event.teamOnly && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(event, url, city)).replace(/</g, '\\u003c') }} />}
       <div className="mx-auto grid max-w-[1440px] gap-x-12 gap-y-6 px-3.5 md:px-10 lg:grid-cols-[minmax(0,7fr)_minmax(340px,5fr)] lg:gap-y-10">
         <EventPoster event={event} locale={locale} />
 
@@ -116,8 +117,10 @@ export default async function EventPage({ params }: Props) {
             <Fact icon={<UsersIcon size={24} aria-hidden />} title={event.going > 0 ? fill(e.going, { count: formatNumber(event.going, locale) }) : e.beFirst}>
               {state === 'open' && left !== null && <p>{fill(e.placesLeft, { count: formatNumber(left, locale) })}</p>}
             </Fact>
+            {event.teamOnly && <Fact icon={<LockSimpleIcon size={24} aria-hidden />} title={e.teamOnly}><p>{e.teamOnlyHint}</p></Fact>}
           </ul>
           <EventActions
+            eventId={event.id}
             t={e}
             teamText={t.team}
             team={team}
@@ -127,21 +130,26 @@ export default async function EventPage({ params }: Props) {
             title={event.title}
             url={url}
             registerUrl={event.registrationUrl}
+            pageUrl={event.websiteUrl}
             moreHref={href(locale, '/')}
             links={{ google: googleCalendarUrl(event, url, city), outlook: outlookCalendarUrl(event, url, city), ics: href(locale, `/e/${slug}/calendar.ics`) }}
           />
         </div>
 
         <section className="px-1.5 pt-2 lg:px-0">
-          <h2 className="mb-4 text-[32px]">{e.about}</h2>
-          <div lang={event.titleLang} className="max-w-[62ch] text-[18px] leading-[1.55] whitespace-pre-line lang-bn:leading-[1.7]">{event.description}</div>
+          {event.description && (
+            <>
+              <h2 className="mb-4 text-[32px]">{e.about}</h2>
+              <div lang={event.titleLang} className="max-w-[62ch] text-[18px] leading-[1.55] whitespace-pre-line [overflow-wrap:anywhere] lang-bn:leading-[1.7]">{event.description}</div>
+            </>
+          )}
         </section>
-        <section className="px-1.5 pt-2 lg:px-0">
+        {event.host && <section className="px-1.5 pt-2 lg:px-0">
           <h2 className="mb-4 text-[22px]">{fill(e.hostedBy, { host: event.host.name })}</h2>
           {event.host.verified && (
             <p className="flex items-center gap-2 font-semibold"><SealCheckIcon size={22} weight="fill" className="text-violet dark:text-lilac" aria-hidden />{e.verified}</p>
           )}
-        </section>
+        </section>}
       </div>
 
       {similar.length > 0 && (

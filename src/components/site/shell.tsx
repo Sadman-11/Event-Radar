@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { AccountLink } from '@/components/account/account-link';
 import { ButtonLink } from '@/components/ds/button';
 import { CalendarBlankIcon, MagnifyingGlassIcon, PlusIcon, UserIcon, UsersIcon } from '@/components/ds/icons';
 import { Logo } from '@/components/ds/logo';
@@ -48,7 +49,7 @@ function Header({ locale, path, active }: { locale: Locale; path: string; active
       </nav>
       <ThemeToggle lightLabel={t.light} darkLabel={t.dark} />
       <LanguageSwitch locale={locale} path={path} />
-      <Link href={href(locale, '/sign-in')} className="hidden h-11 items-center px-2 font-semibold sm:inline-flex">{t.signIn}</Link>
+      <AccountLink locale={locale} />
       <ButtonLink href={href(locale, '/create')} className="hidden! md:inline-flex!">{t.createEvent}</ButtonLink>
     </header>
   );

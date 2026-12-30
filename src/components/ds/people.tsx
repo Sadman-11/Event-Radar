@@ -9,12 +9,12 @@ function initial(name: string): string {
 }
 
 export function personName(person: Teammate, t: Messages['team']): string {
-  return person.me ? t.you : person.name;
+  return person.me ? t.you : person.name || t.unnamed;
 }
 
 const isBangla = (s: string) => /[\u0980-\u09FF]/.test(s);
 
-function Initial({ name, onCard }: { name: string; onCard?: boolean }) {
+export function Initial({ name, onCard }: { name: string; onCard?: boolean }) {
   return (
     <span aria-hidden lang={isBangla(name) ? 'bn' : undefined} className={`grid size-8 flex-none place-content-center rounded-full text-[14px] leading-none font-bold ${onCard ? 'bg-coal text-white' : 'bg-ink text-on-ink'}`}>
       {initial(name)}

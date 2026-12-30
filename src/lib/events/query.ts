@@ -1,34 +1,23 @@
 import { addDays, dayKey, isWeekend } from '@/lib/format';
-import { sampleEvents, sampleEventsEnabled, sampleTeam } from './sample';
-import { CITIES, PUBLIC_CATEGORIES, type EventFilters, type EventView, type Teammate } from './types';
+import { eventBySlug, upcomingEvents } from './source';
+import { CITIES, PUBLIC_CATEGORIES, type EventFilters, type EventView } from './types';
 
-/** Phase 3 swaps the body of this function for a Supabase query. Nothing else reads the source. */
-async function allEvents(now: Date): Promise<EventView[]> {
-  return sampleEventsEnabled() ? sampleEvents(now) : [];
-}
-
+/** The page and its title both ask, so the time is rounded to let them share one answer. */
 export async function getEvent(slug: string, now: Date): Promise<EventView | null> {
-  return (await allEvents(now)).find((e) => e.slug === slug) ?? null;
+  return eventBySlug(slug, Math.floor(now.getTime() / 60_000) * 60_000);
 }
 
 export async function similarEvents(event: EventView, now: Date, limit = 3): Promise<EventView[]> {
-  const upcoming = (await allEvents(now)).filter(
-    (e) => e.id !== event.id && !e.cancelled && new Date(e.endsAt) >= now,
-  );
+  const upcoming = (await upcomingEvents(now)).filter((e) => e.id !== event.id && !e.cancelled && new Date(e.endsAt) >= now);
   const score = (e: EventView) =>
-    (e.category === event.category ? 2 : 0) + (e.city === event.city ? 1 : 0) + (e.host.slug === event.host.slug ? 1 : 0);
+    (e.category === event.category ? 2 : 0) + (e.city === event.city ? 1 : 0) + (e.host && e.host.name === event.host?.name ? 1 : 0);
   return upcoming.sort((a, b) => score(b) - score(a) || a.startsAt.localeCompare(b.startsAt)).slice(0, limit);
-}
-
-/** Phase 3 reads this from the signed-in person's team. With nobody signed in it is empty. */
-export async function getTeam(): Promise<Teammate[]> {
-  return sampleTeam();
 }
 
 /** What the team is going to in the next 30 days, soonest first. Cancelled events stay, so nobody turns up. */
 export async function teamEvents(now: Date, who?: string): Promise<EventView[]> {
   const last = addDays(dayKey(now), 29);
-  return (await allEvents(now)).filter(
+  return (await upcomingEvents(now)).filter(
     (e) => new Date(e.endsAt) >= now && dayKey(new Date(e.startsAt)) <= last && e.team.some((p) => !who || p.id === who),
   );
 }
@@ -42,7 +31,7 @@ export interface HomeData {
 
 export async function homeData(filters: EventFilters, now: Date): Promise<HomeData> {
   const today = dayKey(now);
-  const upcoming = (await allEvents(now)).filter((e) => new Date(e.endsAt) >= now);
+  const upcoming = (await upcomingEvents(now)).filter((e) => new Date(e.endsAt) >= now);
   const city = filters.city ?? 'dhaka';
   const q = filters.q?.trim().toLocaleLowerCase();
 
@@ -54,7 +43,7 @@ export async function homeData(filters: EventFilters, now: Date): Promise<HomeDa
       (!filters.category || e.category === filters.category) &&
       (!filters.price || (filters.price === 'free' ? e.priceMin === 0 : e.priceMin > 0)) &&
       (!filters.place || (filters.place === 'online') === e.online) &&
-      (!q || [e.title, e.host.name, e.area, e.venue, e.city].some((s) => s?.toLocaleLowerCase().includes(q))),
+      (!q || [e.title, e.host?.name, e.area, e.venue, e.city].some((s) => s?.toLocaleLowerCase().includes(q))),
   );
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));

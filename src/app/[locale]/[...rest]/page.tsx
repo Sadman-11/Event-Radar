@@ -4,7 +4,7 @@ import { Shell } from '@/components/site/shell';
 import { getMessages, href, type Locale } from '@/i18n';
 
 /** Pages the navigation already points to, which later phases build. Each one leaves this list when it exists. */
-const PLANNED: Record<string, 'calendar' | 'me' | 'create' | undefined> = { calendar: 'calendar', me: 'me', create: 'create', 'sign-in': undefined };
+const PLANNED: Record<string, 'calendar' | 'me' | 'create' | undefined> = { calendar: 'calendar', me: 'me', create: 'create' };
 
 export default async function RestPage({ params }: { params: Promise<{ locale: Locale; rest: string[] }> }) {
   const { locale, rest } = await params;

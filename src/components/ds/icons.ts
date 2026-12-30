@@ -8,6 +8,8 @@ export { CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 export { ClockIcon } from '@phosphor-icons/react/dist/ssr/Clock';
 export { GithubLogoIcon } from '@phosphor-icons/react/dist/ssr/GithubLogo';
 export { InfoIcon } from '@phosphor-icons/react/dist/ssr/Info';
+export { LockSimpleIcon } from '@phosphor-icons/react/dist/ssr/LockSimple';
+export { GoogleLogoIcon } from '@phosphor-icons/react/dist/ssr/GoogleLogo';
 export { MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
 export { MapPinIcon } from '@phosphor-icons/react/dist/ssr/MapPin';
 export { MoonIcon } from '@phosphor-icons/react/dist/ssr/Moon';

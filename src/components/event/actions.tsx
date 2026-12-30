@@ -1,8 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
+import { setGoing as store, type GoingAnswer } from '@/app/actions';
+import { useSignIn } from '@/components/account/use-sign-in';
 import { Button, buttonClass } from '@/components/ds/button';
 import { ArrowSquareOutIcon, CalendarPlusIcon, CheckCircleIcon, ShareNetworkIcon } from '@/components/ds/icons';
+import { Notice } from '@/components/ds/notice';
 import { PeopleNames } from '@/components/ds/people';
 import { DEFAULT_REMINDERS, ReminderPanel } from '@/components/ds/reminder-panel';
 import { Sheet } from '@/components/ds/sheet';
@@ -10,6 +13,7 @@ import { fill, type Messages } from '@/i18n';
 import type { EventState, Teammate } from '@/lib/events/types';
 
 interface EventActionsProps {
+  eventId: string;
   t: Messages['event'];
   teamText: Messages['team'];
   /** The whole team, or empty when nobody is signed in. */
@@ -21,6 +25,8 @@ interface EventActionsProps {
   title: string;
   url: string;
   registerUrl: string | null;
+  /** The event's own page somewhere else. */
+  pageUrl: string | null;
   links: { google: string; outlook: string; ics: string };
   moreHref: string;
 }
@@ -28,12 +34,32 @@ interface EventActionsProps {
 const row = 'tear-x flex min-h-13 w-full items-center font-semibold';
 
 /** RSVP, reminders, calendar and share. On phones the main button stays in a bar at the bottom. */
-export function EventActions({ t, teamText, team, teamGoing, closeLabel, state, title, url, registerUrl, links, moreHref }: EventActionsProps) {
+export function EventActions({ eventId, t, teamText, team, teamGoing, closeLabel, state, title, url, registerUrl, pageUrl, links, moreHref }: EventActionsProps) {
   const [going, setGoing] = useState(() => team.some((p) => p.me && teamGoing.includes(p.id)));
   const [reminders, setReminders] = useState(DEFAULT_REMINDERS);
   const [sheet, setSheet] = useState<'share' | 'calendar' | null>(null);
   const [copied, setCopied] = useState(false);
+  const [answer, setAnswer] = useState<GoingAnswer | null>(null);
+  const [busy, startSaving] = useTransition();
+  const goToSignIn = useSignIn();
+  // Sample events only change on screen. Reminders on the website come with Phase 5.
+  const sample = eventId.startsWith('sample-');
   const live = state === 'open' || state === 'full';
+
+  const toggleGoing = () => {
+    const next = !going;
+    setGoing(next);
+    setAnswer(null);
+    if (sample) return;
+    startSaving(async () => {
+      const result = await store(eventId, next).catch(() => 'failed' as const);
+      if (result === 'signIn') goToSignIn();
+      if (result !== (next ? 'on' : 'off')) {
+        setGoing(!next);
+        setAnswer(result);
+      }
+    });
+  };
 
   const share = async () => {
     // Phones have their own share sheet, which already holds the person's apps.
@@ -68,20 +94,27 @@ export function EventActions({ t, teamText, team, teamGoing, closeLabel, state, 
           <div aria-live="polite">{mates.length > 0 ? <PeopleNames people={mates} t={teamText} /> : <p>{teamText.nobody}</p>}</div>
         </section>
       )}
-      <div aria-live="polite">{going && live && <ReminderPanel value={reminders} onChange={setReminders} t={t} />}</div>
+      <div aria-live="polite">{answer && answer !== 'signIn' && <Notice kind="error" title={answer === 'full' ? t.full : answer === 'closed' ? t.closed : t.goingFailed} />}
+        {sample && going && live && <ReminderPanel value={reminders} onChange={setReminders} t={t} />}</div>
       {live && (
         <button type="button" onClick={() => setSheet('calendar')} className="flex min-h-11 items-center gap-3.5 px-1 font-semibold underline-offset-4 hover:underline">
           <CalendarPlusIcon size={24} aria-hidden />
           {t.addToCalendar}
         </button>
       )}
+      {pageUrl && pageUrl !== registerUrl && (
+        <a href={pageUrl} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-3.5 px-1 font-semibold underline-offset-4 hover:underline">
+          <ArrowSquareOutIcon size={24} aria-hidden />
+          {t.eventPage}
+        </a>
+      )}
       <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2.5 rounded-t-card bg-paper px-3.5 pt-3.5 pb-[max(14px,env(safe-area-inset-bottom))] md:static md:rounded-none md:bg-transparent md:p-0">
-        {state === 'open' ? (
-          <Button size="lg" variant={going ? 'primary' : 'brand'} aria-pressed={going} onClick={() => setGoing(!going)} className="min-w-0 flex-1">
+        {state === 'open' || (state === 'full' && going) ? (
+          <Button size="lg" variant={going ? 'primary' : 'brand'} aria-pressed={going} aria-busy={busy} onClick={busy ? undefined : toggleGoing} className="min-w-0 flex-1">
             {going && <CheckCircleIcon size={22} weight="fill" aria-hidden />}
             {going ? t.going2 : t.imGoing}
           </Button>
-        ) : state === 'full' ? (
+        ) : state === 'full' && !going ? (
           <Button size="lg" disabled className="flex-1">{t.fullButton}</Button>
         ) : (
           <a href={moreHref} className={buttonClass({ size: 'lg' }, 'flex-1')}>{t.moreDates}</a>

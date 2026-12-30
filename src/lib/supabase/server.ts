@@ -1,32 +1,39 @@
-import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import 'server-only';
+import { createServerClient } from '@supabase/ssr';
+import { createClient } from '@supabase/supabase-js';
+import { cookies } from 'next/headers';
+import { patience, supabaseEnv } from './env';
 
-export function createAdminClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey =
-    process.env.SUPABASE_SECRET_KEY ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!supabaseUrl || !serviceKey) {
-    return null;
-  }
-
-  return createSupabaseClient(supabaseUrl, serviceKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
+/** Acts as the person who is signed in, so the access rules in the database apply to them. Make one per request. */
+export async function sessionClient() {
+  // First, so that no page is ever built once and then shown to everyone as signed out.
+  const store = await cookies();
+  const env = supabaseEnv();
+  if (!env) return null;
+  return createServerClient(env.url, env.key, {
+    ...patience,
+    cookies: {
+      getAll: () => store.getAll(),
+      setAll: (list) => {
+        try {
+          for (const { name, value, options } of list) store.set(name, value, options);
+        } catch {
+          // Pages cannot set cookies. src/proxy.ts has already refreshed them by then.
+        }
+      },
     },
   });
 }
 
-export function createServerClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+export const EVENTS_TAG = 'events';
 
-  if (!supabaseUrl || !anonKey) {
-    return null;
-  }
-
-  return createSupabaseClient(supabaseUrl, anonKey);
+/** Acts as a visitor. What it reads is the same for everyone, so it is shared for a minute. */
+export function publicClient() {
+  const env = supabaseEnv();
+  if (!env) return null;
+  return createClient(env.url, env.key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    db: patience.db,
+    global: { fetch: (input, init) => patience.global.fetch(input, { ...init, next: { revalidate: 60, tags: [EVENTS_TAG] } }) },
+  });
 }

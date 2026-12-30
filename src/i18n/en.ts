@@ -27,6 +27,7 @@ export const en = {
   },
   event: {
     countOne: '1 event', countMany: '{count} events', cancelledShort: 'Cancelled', whatsapp: 'WhatsApp', facebook: 'Facebook', messenger: 'Messenger',
+    teamOnly: 'Your team only', teamOnlyHint: 'Nobody outside your team can open this page.', placeSoon: 'Place to be announced', eventPage: 'Event page', goingFailed: 'That did not work. Please try again.', closed: 'This event is no longer open.',
     free: 'Free', from: 'From {price}', price: '{price}', online: 'Online', going: '{count} going', beFirst: 'Be the first to go',
     save: 'Save {title}', saved: 'Saved. Remove {title}', allDay: 'All day', timeRange: '{start} to {end}',
     openMaps: 'Open in Google Maps', onlineLink: 'The host shares the link with people who are going',
@@ -43,10 +44,40 @@ export const en = {
     remindHint: 'We send nothing between 11 PM and 7 AM.', moreDates: 'See more events',
   },
   team: {
-    title: 'Where your team is going', count: '{events} in the next 30 days.', filter: 'Choose a teammate', everyone: 'Everyone', you: 'You',
+    title: 'Where your team is going', count: '{events} in the next 30 days.', filter: 'Choose a teammate', everyone: 'Everyone', you: 'You', unnamed: 'New teammate', manage: 'People and invites',
+    outTitle: 'See where your team is going', outBody: 'Sign in, start a team, and send your teammates a link. Then everyone sees who is going to what.', signIn: 'Sign in',
+    startTitle: 'Start your team', startBody: 'You get a link to invite your teammates. If someone has started a team already, ask them for their link instead.', start: 'Start team',
+    teamName: 'Team name', yourName: 'Your name', yourNameHint: 'This is what your teammates see.',
     home: 'Your team is going', all: 'See all', from: 'From your team', nobody: 'Nobody from your team is going yet.', going: '{names} going', more: '+{count}',
     emptyTitle: 'Nothing planned yet', emptyBody: "When someone on your team taps “I'm going”, the event shows up here.",
     emptyWho: '{name} is not going to anything yet.', emptyYou: 'You are not going to anything yet.', find: 'Find events',
+  },
+  signIn: {
+    title: 'Sign in', lead: 'You need this to join a team or say you are going. Looking around works without it.',
+    email: 'Email', emailHint: 'We send you a link. There is no password.', send: 'Send me a link', google: 'Continue with Google', or: 'or',
+    off: 'Signing in is not set up yet.', terms: 'By signing in you agree to the terms of use.', already: 'You are signed in',
+  },
+  join: {
+    title: 'Join {team}', body: 'Your teammates will see your name and the events you are going to.', one: '1 person is in this team.', many: '{count} people are in this team.',
+    button: 'Join team', signIn: 'Sign in to join', already: 'You are in this team already.', open: 'See where the team is going',
+    badTitle: 'This link does not work', badBody: 'It may be old. Ask your teammate for a new one.',
+  },
+  manage: {
+    title: 'People and invites', back: 'Back to the team', invite: 'Invite link', inviteBody: 'Anyone who has it can join and see who is going where. It works until {date}.', share: 'Share link', copied: 'Link copied',
+    message: 'Join {team} on Event Radar', fresh: 'Make a new link', freshBody: 'The old link stops working.', stop: 'Turn the link off', stopBody: 'Nobody can join with it any more. People who have joined stay.',
+    none: 'There is no working link. Make one to invite people.', askOwner: 'There is no working link. Someone who runs the team can make one.',
+    people: 'People', owner: 'Runs the team', remove: 'Remove', removeLabel: 'Remove {name}', removeTitle: 'Remove {name}?', removeBody: 'They can no longer see the team or its events. The invite link stops working too.',
+    leave: 'Leave team', leaveTitle: 'Leave {team}?', leaveBody: 'You can no longer see the team or its events. If you are the last one, the team and its events are deleted.',
+    rename: 'Rename', another: 'Start another team',
+  },
+  account: {
+    title: 'Your account', signedIn: 'Signed in as {email}', save: 'Save name', signOut: 'Sign out', delete: 'Delete account', deleteTitle: 'Delete your account?',
+    deleteBody: 'Your name, private dates and saved events are deleted for good, and you leave your teams. Events you added for a team stay with it.', deleteConfirm: 'Delete my account',
+  },
+  answers: {
+    failed: 'Something went wrong. Please try again.', tooMany: 'Too many tries. Wait a few minutes.', badEmail: 'That is not an email address.', off: 'Signing in is not set up yet.',
+    sent: 'We sent you a link. Open it in this browser.', link: 'That link is old or was used already. Ask for a new one.', signIn: 'Sign in first.', saved: 'Saved',
+    needName: 'Write your name, up to 60 letters.', needTeam: 'Write a name for the team, up to 60 letters.', oldLink: 'This link no longer works. Ask your teammate for a new one.', full: 'This team is full.',
   },
   empty: {
     title: 'Nothing here yet', filtered: 'No events match these filters.', none: 'No events are listed for these days.',

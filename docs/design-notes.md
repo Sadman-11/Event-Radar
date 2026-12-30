@@ -10,7 +10,10 @@ What that changes:
 
 - **The team comes first.** The home page opens with what the team is going to. `/team` lists the next 30 days with names, and can be narrowed to one person. Cards and event pages show which teammates are going.
 - **"I'm going" tells the team.** It still sets reminders and still counts towards a public event.
-- **Phase 3 (data)** adds teams, members and invite links. A person sees who is going only for their own team. Row Level Security has to prove that someone outside the team, or signed out, cannot read it.
+- **Phase 3 (data, done)** adds teams, members and invite links. A person sees who is going only for their own team. Everyone else gets a number: hosts, moderators and admins included. Row Level Security enforces it and `tests/db/access.test.mjs` proves it.
+  - A team's event is private to the team. Any teammate can fix a detail. Only the person who added it, or whoever runs the team, can delete it.
+  - An invite link lasts 14 days and stops when somebody leaves or is removed. If the person who runs a team leaves, the longest-standing member takes over. An empty team is deleted.
+  - Following hosts, host accounts with several people, and guest lists are not in the database. They serve public organisers, see below.
 - **Phase 4 (pages)** lets any teammate add an event, usually one that somebody else runs, with a link to its own page. It starts from a pasted link or post, as the app already does: `mobile/src/import` reads a Luma or other event page, a public LinkedIn post, or pasted text in English or Bangla, and the person checks it before saving. On the website the server opens the link, so a site that is blocked on someone's own connection still works. Facebook often shows a sign-in page instead of the event; then the text has to be pasted.
 - **Registration** at an official page, such as a hackathon's own site, is a separate link with its own "Register" button. "I'm going" does not register anybody there.
 - **Later, and only if wanted:** following hosts, follower counts, guest list export and verified hosts. These serve public organisers. Ask before building them.

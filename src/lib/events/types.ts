@@ -6,7 +6,8 @@ export const CITIES = ['dhaka', 'chattogram', 'rajshahi', 'khulna', 'sylhet', 'b
 export type CityKey = (typeof CITIES)[number];
 
 export interface EventHost {
-  slug: string;
+  /** Empty when the host is not on Event Radar and only their name is known. */
+  slug: string | null;
   name: string;
   verified: boolean;
 }
@@ -38,13 +39,19 @@ export interface EventView {
   /** Whole taka. 0 means free. */
   priceMin: number;
   priceMax: number;
+  /** The event's own page somewhere else, such as Luma or Facebook. */
+  websiteUrl: string | null;
   /** The host's official sign-up page. */
   registrationUrl: string | null;
   going: number;
   /** Teammates who are going. Only ever filled for the viewer's own team. */
   team: Teammate[];
+  /** The viewer saved it. */
+  saved: boolean;
+  /** Only the viewer's team can open it. */
+  teamOnly: boolean;
   capacity: number | null;
-  host: EventHost;
+  host: EventHost | null;
   cancelled: boolean;
   /** Set when the host moved the event. */
   previousStartsAt: string | null;

@@ -16,7 +16,8 @@ export function titleLength(title: string): 'short' | 'medium' | 'long' {
 }
 
 export function placeText(event: EventView, t: Messages, locale: Locale): string {
-  if (event.online || !event.city) return t.event.online;
+  if (event.online) return t.event.online;
+  if (!event.city) return event.area ?? event.venue ?? t.event.placeSoon;
   const city = t.cities[event.city];
   if (!event.area) return city;
   // "Old Dhaka" already says which city it is in.
@@ -35,6 +36,7 @@ function footText(event: EventView, t: Messages, locale: Locale, now: Date): str
   if (state === 'cancelled') return [t.event.cancelledShort];
   if (state === 'full') return [t.event.fullButton];
   const out = [priceText(event, t, locale)];
+  if (event.teamOnly) return [...out, t.event.teamOnly];
   if (event.going > 0) out.push(fill(t.event.going, { count: formatNumber(event.going, locale) }));
   return out;
 }
@@ -90,7 +92,7 @@ export function EventCard({ event, locale, now, big = false, cut, className = ''
             <p className="flex flex-wrap gap-x-5 gap-y-1 pb-2.5 text-[16px] leading-tight font-semibold">
               {footText(event, t, locale, now).map((s) => <span key={s}>{s}</span>)}
             </p>
-            <SaveButton saveLabel={fill(t.event.save, { title: event.title })} savedLabel={fill(t.event.saved, { title: event.title })} />
+            <SaveButton eventId={event.id} initial={event.saved} saveLabel={fill(t.event.save, { title: event.title })} savedLabel={fill(t.event.saved, { title: event.title })} />
           </div>
         </div>
       </NotchCard>
@@ -122,7 +124,7 @@ export function TicketCard({ event, locale, now, className = '', morph = true }:
             <p className="flex flex-wrap gap-x-5 gap-y-1 pb-2.5 leading-tight font-semibold">
               {footText(event, t, locale, now).map((s) => <span key={s}>{s}</span>)}
             </p>
-            <SaveButton onPaper saveLabel={fill(t.event.save, { title: event.title })} savedLabel={fill(t.event.saved, { title: event.title })} />
+            <SaveButton eventId={event.id} initial={event.saved} onPaper saveLabel={fill(t.event.save, { title: event.title })} savedLabel={fill(t.event.saved, { title: event.title })} />
           </div>
         </div>
       </article>
