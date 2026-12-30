@@ -1,0 +1,467 @@
+/* Date pill: the only thing in the app with an outline and a hard shadow */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-full);
+  background: var(--pill, var(--yellow));
+  color: var(--ink);
+  box-shadow: 3px 4px 0 var(--pill-shadow);
+  white-space: nowrap;
+}
+.pill b,
+.pill i {
+  font-family: var(--body);
+  font-size: 27px;
+  line-height: 1;
+}
+.pill b {
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: -0.04em;
+}
+.pill i {
+  font-style: normal;
+  font-weight: 800;
+  font-stretch: 62%;
+}
+.pill:lang(bn) b,
+.pill:lang(bn) i {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+.pill[data-size='sm'] {
+  min-height: 40px;
+  padding: 0 14px;
+  gap: 5px;
+  box-shadow: 2px 3px 0 var(--pill-shadow);
+}
+.pill[data-size='sm'] b,
+.pill[data-size='sm'] i {
+  font-size: 20px;
+}
+.pill-empty {
+  background: var(--paper);
+}
+
+/* Cut corner. The cut is painted in the page colour, so it follows the theme. */
+.notch {
+  --n: 26px;
+  --focus: var(--ink);
+  position: relative;
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--ink);
+}
+/*
+ * The cut reaches 1px past the card, and its rounded inner corners overlap it by 1px. Phones with
+ * fractional pixel densities show a hairline of card colour along any edge that only touches.
+ */
+.cut {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  padding: 1px 14px 14px 1px;
+  background: var(--bg);
+  border-bottom-right-radius: var(--n);
+}
+.cut::before,
+.cut::after {
+  content: '';
+  position: absolute;
+  width: calc(var(--n) + 1px);
+  height: calc(var(--n) + 1px);
+  background: radial-gradient(circle at 100% 100%, transparent calc(var(--n) - 0.5px), var(--bg) var(--n));
+}
+.cut::before {
+  top: 0;
+  left: calc(100% - 1px);
+}
+.cut::after {
+  left: 0;
+  top: calc(100% - 1px);
+}
+.notch[data-corner='right'] > .cut {
+  left: auto;
+  right: -1px;
+  padding: 1px 1px 14px 14px;
+  border-radius: 0 0 0 var(--n);
+}
+.notch[data-corner='right'] > .cut::before,
+.notch[data-corner='right'] > .cut::after {
+  left: auto;
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--n) - 0.5px), var(--bg) var(--n));
+}
+.notch[data-corner='right'] > .cut::before {
+  right: calc(100% - 1px);
+}
+.notch[data-corner='right'] > .cut::after {
+  right: 0;
+}
+
+/* Dated card */
+.card {
+  /* Keeps the save button's layer inside its own card. */
+  isolation: isolate;
+  scroll-margin: 56px 0 130px;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px 16px;
+  transition: transform var(--fast) var(--ease);
+}
+.card:has(.card-open:active) {
+  transform: scale(0.985);
+}
+.card-when {
+  align-self: flex-end;
+  max-width: 55%;
+  min-height: 40px;
+  font-weight: 600;
+  font-size: var(--t-small);
+  line-height: 1.3;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.card h3 {
+  margin-top: 14px;
+  font-size: var(--t-h3);
+  line-height: 1.05;
+}
+.card[data-size='lg'] {
+  padding: 18px 20px;
+}
+.card[data-size='lg'] .card-when {
+  min-height: 52px;
+  font-size: var(--t-body);
+}
+.card[data-size='lg'] h3 {
+  font-size: var(--t-h2);
+  line-height: 1;
+}
+.card-open {
+  display: block;
+  width: 100%;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-card);
+}
+.card-open:focus-visible {
+  outline: none;
+}
+.card-open:focus-visible::after {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+.card-title {
+  display: block;
+}
+.card-title:lang(en) {
+  line-height: 1.04;
+}
+.card-title:lang(bn) {
+  line-height: 1.3;
+}
+.card-place,
+.card-bell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.card-place {
+  margin-top: 10px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  min-height: 24px;
+  font-weight: 600;
+  font-size: var(--t-small);
+}
+.card-bell {
+  text-align: right;
+}
+.save {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-full);
+  background: var(--paper);
+  color: var(--ink);
+}
+.save[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 22px;
+  border-radius: var(--r-full);
+  border: 1.5px solid transparent;
+  background: var(--button);
+  color: var(--button-text);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition: transform var(--fast) var(--ease), opacity var(--fast);
+}
+.btn[data-look='main'] {
+  background: var(--violet);
+  color: var(--paper);
+}
+.btn[data-look='line'] {
+  background: transparent;
+  border-color: currentColor;
+  color: var(--text);
+}
+.btn[data-look='plain'] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.btn[data-wide] {
+  flex: 1;
+  width: 100%;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.6;
+}
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-full);
+}
+
+/* Panels, switches, notices */
+.panel {
+  margin: 0 var(--gutter);
+  padding: 18px 20px;
+  border-radius: var(--r-card);
+  background: var(--panel);
+}
+.panel h2 {
+  font-size: var(--t-h3);
+}
+.remind {
+  padding-bottom: 6px;
+}
+.remind h2 {
+  margin-bottom: 10px;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-top: 3px dotted var(--rule);
+  font-weight: 600;
+}
+.switch-text small {
+  display: block;
+  color: var(--text-soft);
+  font-weight: 500;
+  font-size: var(--t-small);
+}
+.switch-row input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  border-radius: var(--r-full);
+  background: var(--switch-off);
+}
+.switch-row input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--paper);
+  transition: transform var(--fast) var(--ease);
+}
+.switch-row input:checked {
+  background: var(--violet);
+}
+.switch-row input:checked::after {
+  transform: translateX(22px);
+}
+.switch-row[data-disabled] > .switch-text > span {
+  color: var(--text-soft);
+}
+.switch-row[data-disabled] input {
+  opacity: 0.5;
+}
+.notice {
+  display: flex;
+  gap: 12px;
+  margin: 0 var(--gutter);
+  padding: 16px 18px;
+  border-radius: var(--r-card);
+  background: var(--panel);
+}
+.notice > div {
+  flex: 1;
+  min-width: 0;
+}
+.notice strong {
+  display: block;
+}
+.notice .btn {
+  margin-top: 12px;
+}
+.panel .notice {
+  margin: 14px 0 0;
+  padding: 0;
+  border-radius: 0;
+}
+
+/* Bottom sheet */
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90%;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-panel) var(--r-panel) 0 0;
+  background: var(--panel);
+  color: var(--text);
+  overflow-y: auto;
+  animation: rise var(--slow) var(--ease);
+}
+.sheet::backdrop {
+  background: var(--scrim);
+  animation: appear var(--slow);
+}
+.sheet-body {
+  display: grid;
+  gap: 12px;
+  padding: 28px 22px calc(20px + var(--safe-bottom));
+}
+.sheet h2 {
+  font-size: var(--t-h2);
+}
+.sheet-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+@keyframes rise {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Tab bar. The one-colour fade behind it keeps card text from showing underneath. */
+.tabdock {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 8px var(--gutter) calc(12px + var(--safe-bottom));
+  background: linear-gradient(to top, var(--bg) calc(var(--safe-bottom) + 46px), transparent calc(var(--safe-bottom) + 72px));
+  pointer-events: none;
+}
+.tabbar {
+  --focus: var(--paper);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  max-width: 480px;
+  min-height: 66px;
+  margin: 0 auto;
+  padding: 0 8px;
+  border: 1px solid var(--bar-edge);
+  border-radius: var(--r-full);
+  background: var(--bar);
+  color: var(--paper);
+  pointer-events: auto;
+}
+.tabbar button {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  border-radius: var(--r-full);
+  font-size: var(--t-tab);
+  font-weight: 600;
+  line-height: 1.3;
+  opacity: 0.76;
+}
+.tabbar button[aria-current],
+.tabbar .tab-add {
+  opacity: 1;
+}
+.tab-add svg {
+  width: 40px;
+  height: 26px;
+  padding: 3px 0;
+  border-radius: var(--r-full);
+  background: var(--violet);
+}
+
+.toast-area {
+  position: absolute;
+  inset: auto var(--gutter) calc(104px + var(--safe-bottom));
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.toast {
+  padding: 12px 20px;
+  border-radius: var(--r-full);
+  background: var(--button);
+  color: var(--button-text);
+  font-weight: 600;
+  text-align: center;
+  animation: rise var(--slow) var(--ease);
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 800 var(--t-h3) / 1 var(--display);
+  letter-spacing: -0.04em;
+}
+.logo-card {
+  fill: var(--violet);
+}
+.logo-dot {
+  fill: var(--yellow);
+}

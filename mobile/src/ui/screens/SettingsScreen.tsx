@@ -1,0 +1,150 @@
+import { useState, type ReactNode } from 'react';
+import type { Icon } from '@phosphor-icons/react';
+import { readDamaged } from '../../data/items';
+import { Button, Notice } from '../components/basics';
+import { ReminderHealth } from '../components/RemindPanel';
+import { useLanguage } from '../i18n';
+import { CheckCircleIcon, LockSimpleIcon, MoonIcon, SunIcon, WarningCircleIcon } from '../icons';
+import { NotificationsNotAllowedError } from '../../reminders/service';
+import { reminders } from '../reminder-service';
+import { useStore } from '../store';
+
+export function SettingsScreen() {
+  const { t, locale } = useLanguage();
+  const { settings, change, status, syncFailed, damaged, checkStatus } = useStore();
+  const [test, setTest] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'blocked'>('idle');
+  const on = status?.notifications === 'granted';
+
+  const sendTest = async () => {
+    setTest('sending');
+    try {
+      await reminders.sendTest(locale);
+      setTest('sent');
+    } catch (error) {
+      // Notifications can be switched off while this page is open.
+      const blocked = error instanceof NotificationsNotAllowedError;
+      setTest(blocked ? 'blocked' : 'failed');
+      if (blocked) await checkStatus();
+    }
+  };
+
+  return (
+    <div className="scroll">
+      <header className="pagetitle">
+        <h1>{t.settings.title}</h1>
+      </header>
+
+      <section className="panel">
+        <h2>{t.settings.reminders}</h2>
+        {!status && !syncFailed && <p>{t.settings.checking}</p>}
+        {on && (
+          <div className="fact">
+            <CheckCircleIcon size={24} weight="fill" aria-hidden />
+            <div>
+              <strong>{t.settings.on}</strong>
+              {t.settings.onBody}
+            </div>
+          </div>
+        )}
+        <ReminderHealth />
+        {on && (
+          <div className="test">
+            <Button look="line" onClick={() => void sendTest()} disabled={test === 'sending'} wide>
+              {t.settings.test}
+            </Button>
+          </div>
+        )}
+        <p className="after" role="status">
+          {on && test === 'sent' && t.settings.testSent}
+          {on && test === 'failed' && t.settings.testFailed}
+          {!on && test === 'blocked' && t.settings.testBlocked}
+        </p>
+      </section>
+
+      {damaged && <DamagedNotice />}
+
+      <section className="panel">
+        <Choice
+          legend={t.settings.language}
+          name="locale"
+          value={settings.locale}
+          onChange={(value) => change({ locale: value })}
+          options={[
+            { value: 'en', label: <span lang="en">English</span> },
+            { value: 'bn', label: <span lang="bn">বাংলা</span> },
+          ]}
+        />
+        <Choice
+          legend={t.settings.theme}
+          name="theme"
+          value={settings.theme}
+          onChange={(value) => change({ theme: value })}
+          options={[
+            { value: 'light', label: t.settings.light, icon: SunIcon },
+            { value: 'dark', label: t.settings.dark, icon: MoonIcon },
+          ]}
+        />
+      </section>
+
+      <section className="panel fact">
+        <LockSimpleIcon size={24} aria-hidden />
+        <div>
+          <strong>{t.settings.privacy}</strong>
+          {t.settings.privacyBody}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+interface ChoiceProps<T extends string> {
+  legend: string;
+  name: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: { value: T; label: ReactNode; icon?: Icon }[];
+}
+
+function Choice<T extends string>({ legend, name, value, onChange, options }: ChoiceProps<T>) {
+  return (
+    <fieldset className="choice">
+      <legend>{legend}</legend>
+      {options.map(({ value: option, label, icon: Glyph }) => (
+        <label key={option}>
+          <input type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)} />
+          <span>
+            {Glyph && <Glyph size={20} weight={value === option ? 'fill' : 'regular'} aria-hidden />}
+            {label}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Never lose something quietly: say that it happened, and hand over the raw copy. */
+export function DamagedNotice() {
+  const { t } = useLanguage();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(await readDamaged());
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <Notice
+      icon={WarningCircleIcon}
+      title={t.settings.damagedTitle}
+      action={
+        <Button look="line" onClick={() => void copy()} wide>
+          {copied ? t.settings.copied : t.settings.copy}
+        </Button>
+      }
+    >
+      {t.settings.damagedBody}
+    </Notice>
+  );
+}

@@ -1,0 +1,123 @@
+/* Every colour, size and radius in the app. Components use these names, never raw values. */
+:root {
+  /* Fixed colours: the same in both themes */
+  --ink: #000;
+  --paper: #fff;
+  --violet: #654bfe;
+  --yellow: #fad606;
+  --green: #1aaa54;
+  --blue: #109bfd;
+  --pink: #f85cac;
+  --orange: #ff8a3d;
+  --lilac: #b9c0ff;
+
+  /* Roles: these change with the theme */
+  --bg: #e8f2fe;
+  --panel: var(--paper);
+  --text: var(--ink);
+  --text-soft: #565b66;
+  --rule: #d3dfee;
+  --field-edge: #8491a6;
+  --switch-off: #8790a0;
+  --button: var(--ink);
+  --button-text: var(--paper);
+  --bar: var(--ink);
+  --bar-edge: transparent;
+  --focus: var(--ink);
+  --scrim: rgb(0 0 0 / 0.5);
+  /* The pill keeps its black outline in both themes. Only the hard shadow changes. */
+  --pill-shadow: var(--ink);
+
+  /* Shape */
+  --r-panel: 36px;
+  --r-card: 28px;
+  --r-field: 14px;
+  --r-full: 99px;
+
+  /* Space */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 72px;
+  --gutter: 14px;
+
+  /* Type */
+  --display: 'Bricolage Grotesque', 'Anek Bangla', 'Taka', sans-serif;
+  --body: 'Archivo', 'Anek Bangla', 'Taka', Arial, sans-serif;
+  --t-tab: 12px;
+  --t-small: 14px;
+  --t-body: 16px;
+  --t-lead: 18px;
+  --t-h3: 22px;
+  --t-h2: 32px;
+  --t-h1: 44px;
+  --t-poster: clamp(44px, 14vw, 58px);
+
+  /* Motion */
+  --fast: 160ms;
+  --slow: 240ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Phone edges. Capacitor may set the first name; the browser sets the second. */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #000;
+  --panel: #17191f;
+  --text: var(--paper);
+  --text-soft: #aab1bf;
+  --rule: #30343e;
+  --field-edge: #687082;
+  --switch-off: #6f7788;
+  --button: var(--paper);
+  --button-text: var(--ink);
+  --bar: #17191f;
+  --bar-edge: #30343e;
+  --focus: var(--paper);
+  --scrim: rgb(0 0 0 / 0.72);
+  /* On black, a black shadow is invisible. A white one keeps the pill's lift. */
+  --pill-shadow: var(--paper);
+
+  color-scheme: dark;
+}
+
+/* Colour means kind. One fixed card and pill pair for each. Text on all of them is black. */
+[data-tone='mine'] {
+  --card: var(--lilac);
+  --pill: var(--green);
+}
+[data-tone='hackathon'] {
+  --card: var(--yellow);
+  --pill: var(--pink);
+}
+[data-tone='meetup'] {
+  --card: var(--green);
+  --pill: var(--orange);
+}
+[data-tone='conference'] {
+  --card: var(--blue);
+  --pill: var(--yellow);
+}
+[data-tone='workshop'] {
+  --card: var(--pink);
+  --pill: var(--blue);
+}
+[data-tone='fest'] {
+  --card: var(--orange);
+  --pill: var(--yellow);
+}
+/* A public event whose kind we do not know. Neutral, so it never claims a category. */
+[data-tone='other'] {
+  --card: var(--paper);
+  --pill: var(--yellow);
+}
