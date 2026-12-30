@@ -2,11 +2,11 @@
 
 import { useState } from 'react';
 import { Button, buttonClass } from '@/components/ds/button';
-import { CalendarPlusIcon, CheckCircleIcon, ShareNetworkIcon } from '@/components/ds/icons';
+import { ArrowSquareOutIcon, CalendarPlusIcon, CheckCircleIcon, ShareNetworkIcon } from '@/components/ds/icons';
 import { PeopleNames } from '@/components/ds/people';
 import { DEFAULT_REMINDERS, ReminderPanel } from '@/components/ds/reminder-panel';
 import { Sheet } from '@/components/ds/sheet';
-import type { Messages } from '@/i18n';
+import { fill, type Messages } from '@/i18n';
 import type { EventState, Teammate } from '@/lib/events/types';
 
 interface EventActionsProps {
@@ -20,6 +20,7 @@ interface EventActionsProps {
   state: EventState;
   title: string;
   url: string;
+  registerUrl: string | null;
   links: { google: string; outlook: string; ics: string };
   moreHref: string;
 }
@@ -27,7 +28,7 @@ interface EventActionsProps {
 const row = 'tear-x flex min-h-13 w-full items-center font-semibold';
 
 /** RSVP, reminders, calendar and share. On phones the main button stays in a bar at the bottom. */
-export function EventActions({ t, teamText, team, teamGoing, closeLabel, state, title, url, links, moreHref }: EventActionsProps) {
+export function EventActions({ t, teamText, team, teamGoing, closeLabel, state, title, url, registerUrl, links, moreHref }: EventActionsProps) {
   const [going, setGoing] = useState(() => team.some((p) => p.me && teamGoing.includes(p.id)));
   const [reminders, setReminders] = useState(DEFAULT_REMINDERS);
   const [sheet, setSheet] = useState<'share' | 'calendar' | null>(null);
@@ -52,6 +53,15 @@ export function EventActions({ t, teamText, team, teamGoing, closeLabel, state, 
   const mates = team.filter((p) => (p.me ? going : teamGoing.includes(p.id)));
   return (
     <div className="grid gap-4">
+      {live && registerUrl && (
+        <div>
+          <a href={registerUrl} target="_blank" rel="noreferrer" className={buttonClass({ size: 'lg' }, 'w-full')}>
+            {t.register}
+            <ArrowSquareOutIcon size={20} weight="bold" aria-hidden />
+          </a>
+          <p className="mt-2 text-center text-[14px] text-muted [overflow-wrap:anywhere]">{fill(t.registerHint, { site: new URL(registerUrl).hostname.replace(/^www\./, '') })}</p>
+        </div>
+      )}
       {team.length > 0 && (
         <section className="rounded-card bg-paper p-5">
           <h2 className="mb-3 text-[22px]">{teamText.from}</h2>

@@ -4,12 +4,16 @@ People keep their exam, quiz and event dates in the app, and the phone reminds
 them on time. Reminders are scheduled on the phone itself, so they work offline.
 There is no server and no account.
 
+A date can also be filled in from a Luma, LinkedIn or Facebook link, or from the text
+of a post. Paste it on "Add a date", or share it to Event Radar from another app.
+
 The app is a React page in a Capacitor 9 shell. It is separate from the website in
 the repository root and has its own dependencies.
 
 | Path | What it holds |
 | --- | --- |
 | `src/`, `index.html` | The app |
+| `src/import/` | Reads event details from a link or a post |
 | `capacitor.config.ts` | App ID, name, colours, notification icon |
 | `android/` | The Android project |
 | `resources/logo-mark.svg` | Source of every icon |
@@ -66,6 +70,17 @@ To get reminders on time, allow two things:
 Some phones also stop apps in the background to save battery. If reminders go
 missing, set the app's battery use to unrestricted.
 
+## Links and posts
+
+- The phone opens the link itself, once, when the person pastes or shares it. It reads
+  at most the first 600 KB and sends nothing about the person.
+- Nothing is saved until the person has checked the form and pressed "Save date".
+- Event pages with schema.org details, such as Luma, fill in the most. A LinkedIn post
+  is read as text. Facebook usually shows a sign-in page instead of the event, so its
+  text has to be pasted.
+- Dates without a day, such as "tomorrow", are left empty on purpose.
+- Some connections block Luma. The app then asks for the text instead.
+
 ## Permissions
 
 | Permission | Why |
@@ -73,7 +88,7 @@ missing, set the app's battery use to unrestricted.
 | `POST_NOTIFICATIONS` | Show reminders on Android 13 and later |
 | `SCHEDULE_EXACT_ALARM` | Deliver a reminder at the exact minute |
 | `RECEIVE_BOOT_COMPLETED` | Put reminders back after the phone restarts |
-| `INTERNET` | Capacitor loads the bundled page through a local web address |
+| `INTERNET` | Capacitor loads the bundled page through a local web address. Discover loads events, and a pasted or shared link is opened to read its details |
 
 The first three come from the notifications plugin. It also asks for `WAKE_LOCK`,
 which its code does not use, so `AndroidManifest.xml` removes it.

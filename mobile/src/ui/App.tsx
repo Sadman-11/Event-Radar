@@ -2,6 +2,7 @@ import { App as NativeApp } from '@capacitor/app';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { PublicEvent } from '../data/events';
 import type { SavedItem } from '../data/items';
+import { whenShared } from '../native/event-import';
 import { AskSheet, ExactSheet } from './components/AskSheet';
 import { TabBar, type Tab } from './components/TabBar';
 import { useLanguage } from './i18n';
@@ -18,7 +19,7 @@ import { eventItemId, useStore } from './store';
 type Layer = { key: number } & (
   | { type: 'item'; id: string }
   | { type: 'event'; event: PublicEvent }
-  | { type: 'form'; id?: string }
+  | { type: 'form'; id?: string; shared?: string }
 );
 
 let nextKey = 1;
@@ -78,6 +79,12 @@ export function App() {
     });
   }, [ready, say, t]);
 
+  // Something shared from another app opens a new date with it, on top of whatever is open.
+  useEffect(() => {
+    if (!ready) return;
+    return whenShared((shared) => setLayers((open) => [...open, { type: 'form', shared, key: nextKey++ }]));
+  }, [ready]);
+
   /** After a save: ask about notifications once, and only if this date wants them. */
   const afterSave = useCallback(
     (item: SavedItem, words: string) => {
@@ -127,6 +134,7 @@ export function App() {
             <Layer key={layer.key} top={top}>
               <FormScreen
                 item={item}
+                shared={layer.shared}
                 onClose={() => pop()}
                 onSaved={(saved) => {
                   if (!item) {

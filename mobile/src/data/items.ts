@@ -17,6 +17,8 @@ export interface SavedItem extends PlannerItem {
   category?: Category;
   /** Id of the public event it came from. */
   sourceId?: string;
+  /** The official sign-up page. */
+  registerUrl?: string;
 }
 
 export type LoadResult =
@@ -54,10 +56,12 @@ export function parseItem(raw: unknown): SavedItem | null {
   const note = text(raw.note);
   const url = text(raw.url);
   const sourceId = text(raw.sourceId);
+  const registerUrl = text(raw.registerUrl);
   if (endsAt) item.endsAt = endsAt;
   if (place) item.place = place;
   if (note) item.note = note;
   if (url && /^https?:\/\//i.test(url)) item.url = url;
+  if (registerUrl && /^https:\/\//i.test(registerUrl)) item.registerUrl = registerUrl;
   if (raw.cancelled === true) item.cancelled = true;
   if (isCategory(raw.category)) item.category = raw.category;
   if (sourceId) item.sourceId = sourceId;

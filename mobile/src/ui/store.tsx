@@ -73,6 +73,7 @@ function fromEvent(event: PublicEvent, previous?: SavedItem): SavedItem {
   if (event.endsAt) item.endsAt = event.endsAt;
   if (event.place) item.place = event.place;
   if (event.url) item.url = event.url;
+  if (event.registerUrl) item.registerUrl = event.registerUrl;
   if (event.cancelled) item.cancelled = true;
   if (previous?.note) item.note = previous.note;
   return item;
@@ -80,7 +81,7 @@ function fromEvent(event: PublicEvent, previous?: SavedItem): SavedItem {
 
 /** What the host can change. If any of it moved, the saved copy follows, and so do its reminders. */
 const hostPart = (i: SavedItem) =>
-  JSON.stringify([i.title, i.startsAt, i.endsAt, i.place, i.url, i.cancelled ?? false, i.category]);
+  JSON.stringify([i.title, i.startsAt, i.endsAt, i.place, i.url, i.registerUrl, i.cancelled ?? false, i.category]);
 
 export function StoreProvider({ initial, children }: { initial: Settings; children: ReactNode }) {
   const [now, setNow] = useState(() => Date.now());

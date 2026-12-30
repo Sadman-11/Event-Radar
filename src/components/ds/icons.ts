@@ -1,4 +1,5 @@
 /* One import per icon, so a page only ships the icons it draws. */
+export { ArrowSquareOutIcon } from '@phosphor-icons/react/dist/ssr/ArrowSquareOut';
 export { BellIcon } from '@phosphor-icons/react/dist/ssr/Bell';
 export { BookmarkSimpleIcon } from '@phosphor-icons/react/dist/ssr/BookmarkSimple';
 export { CalendarBlankIcon } from '@phosphor-icons/react/dist/ssr/CalendarBlank';

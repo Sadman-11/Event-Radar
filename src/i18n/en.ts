@@ -31,7 +31,7 @@ export const en = {
     save: 'Save {title}', saved: 'Saved. Remove {title}', allDay: 'All day', timeRange: '{start} to {end}',
     openMaps: 'Open in Google Maps', onlineLink: 'The host shares the link with people who are going',
     hostedBy: 'Hosted by {host}', verified: 'Verified host', about: 'About this event', whoIsGoing: 'Who is going',
-    similar: 'You may also like', entry: 'Entry', payNote: 'You pay on the host’s own page.', register: 'Go to the host’s page',
+    similar: 'You may also like', entry: 'Entry', payNote: 'You pay on the host’s own page.', register: 'Register', registerHint: 'Opens {site}',
     going2: 'You are going', imGoing: "I'm going", cantGo: "Can't go", share: 'Share', copyLink: 'Copy link', copied: 'Link copied',
     addToCalendar: 'Add to calendar', google: 'Google Calendar', outlook: 'Outlook', ics: 'Calendar file (.ics)',
     placesLeft: '{count} places left', full: 'This event is full', fullHint: 'Every place is taken. Save it, and check back in case someone drops out.',

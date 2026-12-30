@@ -33,7 +33,7 @@ export const bn: Messages = {
     save: '{title} সেভ করুন', saved: 'সেভ করা আছে। {title} সরান', allDay: 'সারা দিন', timeRange: '{start} থেকে {end}',
     openMaps: 'গুগল ম্যাপে দেখুন', onlineLink: 'যাঁরা যাচ্ছেন, আয়োজক তাঁদের লিংক দেবেন',
     hostedBy: 'আয়োজনে {host}', verified: 'যাচাই করা আয়োজক', about: 'ইভেন্ট সম্পর্কে', whoIsGoing: 'কারা যাচ্ছেন',
-    similar: 'এগুলোও দেখতে পারেন', entry: 'প্রবেশ', payNote: 'টাকা দেবেন আয়োজকের নিজের পেজে।', register: 'আয়োজকের পেজে যান',
+    similar: 'এগুলোও দেখতে পারেন', entry: 'প্রবেশ', payNote: 'টাকা দেবেন আয়োজকের নিজের পেজে।', register: 'রেজিস্ট্রেশন করুন', registerHint: '{site} খুলবে',
     going2: 'আপনি যাচ্ছেন', imGoing: 'আমি যাচ্ছি', cantGo: 'যেতে পারছি না', share: 'শেয়ার', copyLink: 'লিংক কপি করুন', copied: 'লিংক কপি হয়েছে',
     addToCalendar: 'ক্যালেন্ডারে যোগ করুন', google: 'গুগল ক্যালেন্ডার', outlook: 'আউটলুক', ics: 'ক্যালেন্ডার ফাইল (.ics)',
     placesLeft: 'আর {count}টি জায়গা বাকি', full: 'সব জায়গা ভরে গেছে', fullHint: 'সেভ করে রাখুন। কেউ না গেলে জায়গা খালি হতে পারে।',

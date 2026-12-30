@@ -38,6 +38,7 @@ export interface EventView {
   /** Whole taka. 0 means free. */
   priceMin: number;
   priceMax: number;
+  /** The host's official sign-up page. */
   registrationUrl: string | null;
   going: number;
   /** Teammates who are going. Only ever filled for the viewer's own team. */

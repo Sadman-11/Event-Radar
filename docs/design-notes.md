@@ -11,7 +11,8 @@ What that changes:
 - **The team comes first.** The home page opens with what the team is going to. `/team` lists the next 30 days with names, and can be narrowed to one person. Cards and event pages show which teammates are going.
 - **"I'm going" tells the team.** It still sets reminders and still counts towards a public event.
 - **Phase 3 (data)** adds teams, members and invite links. A person sees who is going only for their own team. Row Level Security has to prove that someone outside the team, or signed out, cannot read it.
-- **Phase 4 (pages)** lets any teammate add an event, usually one that somebody else runs, with a link to its own page.
+- **Phase 4 (pages)** lets any teammate add an event, usually one that somebody else runs, with a link to its own page. It starts from a pasted link or post, as the app already does: `mobile/src/import` reads a Luma or other event page, a public LinkedIn post, or pasted text in English or Bangla, and the person checks it before saving. On the website the server opens the link, so a site that is blocked on someone's own connection still works. Facebook often shows a sign-in page instead of the event; then the text has to be pasted.
+- **Registration** at an official page, such as a hackathon's own site, is a separate link with its own "Register" button. "I'm going" does not register anybody there.
 - **Later, and only if wanted:** following hosts, follower counts, guest list export and verified hosts. These serve public organisers. Ask before building them.
 
 ## Where the app stands today

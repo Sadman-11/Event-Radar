@@ -1,16 +1,21 @@
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { toCategory, type Category } from '../../data/categories';
 import { fromInputs, toInputs } from '../../data/dhaka';
 import { newId, type SavedItem } from '../../data/items';
+import type { Found } from '../../import';
+import { cleanLink } from '../../import/read-text';
 import { DEFAULT_OFFSETS, type ItemKind } from '../../types';
 import { Button, DatePill, IconButton, NotchCard, Sheet } from '../components/basics';
+import { ImportPanel } from '../components/ImportPanel';
 import { RemindPanel } from '../components/RemindPanel';
 import { isBangla, useLanguage } from '../i18n';
-import { CalendarBlankIcon, ClockIcon, ExamIcon, FileTextIcon, QuestionIcon, UserIcon, WarningCircleIcon, XIcon } from '../icons';
+import { CalendarBlankIcon, ClockIcon, ExamIcon, FileTextIcon, QuestionIcon, TicketIcon, UserIcon, WarningCircleIcon, XIcon } from '../icons';
 import { useBack } from '../lib/navigation';
 import { useStore } from '../store';
 
 const KINDS = [
+  { kind: 'event', icon: TicketIcon },
   { kind: 'exam', icon: ExamIcon },
   { kind: 'quiz', icon: QuestionIcon },
   { kind: 'assignment', icon: FileTextIcon },
@@ -21,13 +26,15 @@ const MAX_TITLE = 140;
 
 interface Props {
   item: SavedItem | undefined;
+  /** What another app shared with Event Radar: a link, a post, or both. */
+  shared?: string | undefined;
   onClose: () => void;
   onSaved: (item: SavedItem) => void;
 }
 
-type Problem = 'title' | 'date' | 'time' | 'past';
+type Problem = 'title' | 'date' | 'time' | 'past' | 'register';
 
-export function FormScreen({ item, onClose, onSaved }: Props) {
+export function FormScreen({ item, shared, onClose, onSaved }: Props) {
   const { t, f } = useLanguage();
   const { now, putItem } = useStore();
   const [first] = useState(() => ({
@@ -37,9 +44,11 @@ export function FormScreen({ item, onClose, onSaved }: Props) {
     time: item ? toInputs(item.startsAt).time : '',
     place: item?.place ?? '',
     note: item?.note ?? '',
+    register: item?.registerUrl ?? '',
     offsets: item?.offsets ?? [...DEFAULT_OFFSETS],
   }));
   const [draft, setDraft] = useState(first);
+  const [source, setSource] = useState<{ url?: string; category: Category; startsAt: string | null; endsAt?: string } | null>(null);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -51,12 +60,32 @@ export function FormScreen({ item, onClose, onSaved }: Props) {
   const startsAt = fromInputs(draft.date, draft.time);
   const moved = draft.date !== first.date || draft.time !== first.time;
 
+  /** Fills in what was found and leaves the rest as the person had it. */
+  const fillIn = (found: Found) => {
+    const patch: Partial<typeof draft> = { kind: 'event' };
+    if (found.title) patch.title = found.title;
+    if (found.date) patch.date = found.date;
+    if (found.time) patch.time = found.time;
+    if (found.note) patch.note = found.note;
+    if (found.registerUrl) patch.register = found.registerUrl;
+    if (found.place ?? found.online) patch.place = found.place ?? t.detail.online;
+    set(patch);
+    setSource({
+      category: toCategory(`${found.title ?? ''} ${found.note ?? ''}`),
+      startsAt: fromInputs(found.date ?? '', found.time ?? ''),
+      ...(found.url ? { url: found.url } : {}),
+      ...(found.endsAt ? { endsAt: found.endsAt } : {}),
+    });
+  };
+
   const problems: Problem[] = [];
   if (!draft.title.trim()) problems.push('title');
   if (!draft.date) problems.push('date');
   if (!draft.time) problems.push('time');
   // An old date may still get a new note. Only a new time has to be in the future.
   if (startsAt && moved && Date.parse(startsAt) <= now) problems.push('past');
+  const register = draft.kind === 'event' && draft.register.trim() ? cleanLink(draft.register) : undefined;
+  if (draft.kind === 'event' && draft.register.trim() && !register) problems.push('register');
   const show = (p: Problem) => problems.includes(p) && (tried || p === 'past');
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(first);
@@ -79,7 +108,8 @@ export function FormScreen({ item, onClose, onSaved }: Props) {
     setSaving(true);
     setFailed(false);
     const stamp = new Date().toISOString();
-    const { endsAt: _end, place: _place, note: _note, ...rest } = item ?? { id: newId(), createdAt: stamp };
+    const { endsAt, place: _place, note: _note, url, category, registerUrl: _register, ...rest }: Partial<SavedItem> & Pick<SavedItem, 'id' | 'createdAt'> =
+      item ?? { id: newId(), createdAt: stamp };
     const saved: SavedItem = {
       ...rest,
       kind: draft.kind,
@@ -90,6 +120,15 @@ export function FormScreen({ item, onClose, onSaved }: Props) {
     };
     if (draft.place.trim()) saved.place = draft.place.trim();
     if (draft.note.trim()) saved.note = draft.note.trim();
+    // An end time only holds while the start is the one it came with.
+    const end = source?.startsAt === startsAt ? source.endsAt : moved ? undefined : endsAt;
+    if (end) saved.endsAt = end;
+    if (draft.kind === 'event') {
+      saved.category = source?.category ?? category ?? toCategory(saved.title);
+      const page = source?.url ?? url;
+      if (page) saved.url = page;
+      if (register) saved.registerUrl = register;
+    }
     try {
       await putItem(saved);
       onSaved(saved);
@@ -107,6 +146,8 @@ export function FormScreen({ item, onClose, onSaved }: Props) {
       </header>
 
       <div className="scroll">
+        {!item && <ImportPanel shared={shared} onFound={fillIn} />}
+
         {/* The person writes straight onto the card they are making. */}
         <NotchCard
           className="title-card"
@@ -186,6 +227,32 @@ export function FormScreen({ item, onClose, onSaved }: Props) {
             />
           )}
         </Field>
+
+        {draft.kind === 'event' && (
+          <Field label={t.form.register} optional={t.form.optional}>
+            {(id) => (
+              <>
+                <input
+                  id={id}
+                  name="register"
+                  type="url"
+                  inputMode="url"
+                  maxLength={600}
+                  placeholder={t.form.registerHint}
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  enterKeyHint="next"
+                  aria-invalid={show('register') || undefined}
+                  aria-describedby={show('register') ? 'register-bad' : undefined}
+                  value={draft.register}
+                  onChange={(e) => set({ register: e.target.value })}
+                />
+                {show('register') && <Mistake id="register-bad">{t.form.badRegister}</Mistake>}
+              </>
+            )}
+          </Field>
+        )}
 
         <Field label={t.form.note} optional={t.form.optional}>
           {(id) => (

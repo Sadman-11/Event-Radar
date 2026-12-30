@@ -77,6 +77,9 @@ export const en = {
     timeHint: 'Choose a time',
     room: 'Room or place',
     roomHint: 'Room 402',
+    register: 'Registration link',
+    registerHint: 'https://',
+    badRegister: 'That is not a web address. Paste the whole link.',
     note: 'Note',
     noteHint: 'Chapters 3 to 6, bring a calculator',
     optional: 'optional',
@@ -92,6 +95,20 @@ export const en = {
     discardBody: 'What you wrote here will be lost.',
     discard: 'Leave',
     keep: 'Keep writing',
+  },
+
+  import: {
+    label: 'Fill in from a link or post',
+    hint: 'Paste a Luma, LinkedIn or Facebook link, or the text of a post',
+    button: 'Fill in',
+    busy: 'Reading',
+    done: 'Filled in. Check it before you save.',
+    parts: { date: 'the date', time: 'the time', place: 'the place' },
+    missing: (list: string) => `Could not find ${list}. Add it below.`,
+    cancelled: 'The host has cancelled this event.',
+    closed: 'That page does not share its details with apps. Copy the text of the post and paste it here.',
+    unreachable: 'That page did not open. It may be blocked on your connection. Copy the text of the event and paste it here.',
+    nothing: 'No event found in that text. Fill in the details below.',
   },
 
   remind: {
@@ -133,6 +150,7 @@ export const en = {
     delete: 'Delete',
     remove: 'Remove',
     page: 'Event page',
+    register: 'Register',
     cancelled: 'Cancelled by the host',
     deleteTitle: (name: string) => `Delete “${name}”?`,
     deleteBody: 'Its reminders go too. This cannot be undone.',

@@ -42,6 +42,7 @@ interface Draft {
   capacity?: number;
   host: [string, string, boolean];
   description?: string;
+  register?: string;
   featured?: boolean;
   cancelled?: boolean;
   movedFromHour?: number;
@@ -51,7 +52,7 @@ const ABOUT =
   'Bring a laptop and a charger. Doors open thirty minutes early, and there is tea in the break. Beginners are welcome, and you can come on your own.\n\nIf you need step-free access or a quiet place to sit, tell the host when you register.';
 
 const DRAFTS: Draft[] = [
-  { slug: 'intra-campus-code-sprint', title: 'Intra-campus code sprint', category: 'hackathons', day: 1, hour: 9, hours: 9, city: 'dhaka', area: 'Aftabnagar', venue: 'Main campus, ground floor lab', going: 84, team: ['rafi', 'nadia', 'tanvir'], capacity: 120, host: ['sample-programming-club', 'Sample Programming Club', true], featured: true },
+  { slug: 'intra-campus-code-sprint', title: 'Intra-campus code sprint', category: 'hackathons', day: 1, hour: 9, hours: 9, city: 'dhaka', area: 'Aftabnagar', venue: 'Main campus, ground floor lab', going: 84, team: ['rafi', 'nadia', 'tanvir'], capacity: 120, host: ['sample-programming-club', 'Sample Programming Club', true], register: 'https://example.com/register', featured: true },
   { slug: 'bangla-on-the-web-meetup', title: 'Bangla on the web meetup', category: 'meetups', day: 1, hour: 17, minutes: 30, hours: 2.5, city: 'dhaka', area: 'Banani', venue: 'Road 11 community room', going: 32, team: ['me', 'mim'], host: ['sample-web-group', 'Sample Web Group', false] },
   { slug: 'open-source-night', title: 'Open source night', category: 'conferences', day: 2, hour: 18, hours: 2, going: 41, host: ['sample-web-group', 'Sample Web Group', false] },
   { slug: 'robotics-fest-at-the-university-field', title: 'Robotics fest at the university field', category: 'fests', day: 2, hour: 9, hours: 9, allDay: true, city: 'dhaka', area: 'Mirpur', venue: 'University field', price: [200, 200], going: 210, team: ['tanvir'], host: ['sample-robotics-society', 'Sample Robotics Society', true] },
@@ -89,7 +90,7 @@ export function sampleEvents(now: Date): EventView[] {
       venue: d.venue ?? null,
       priceMin: d.price?.[0] ?? 0,
       priceMax: d.price?.[1] ?? 0,
-      registrationUrl: null,
+      registrationUrl: d.register ?? null,
       going: d.going,
       team: TEAM.filter((p) => d.team?.includes(p.id)),
       capacity: d.capacity ?? null,

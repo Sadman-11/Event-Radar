@@ -349,8 +349,32 @@
 .act .btn[data-wide] {
   width: auto;
 }
+.act .btn[data-full] {
+  flex-basis: 100%;
+}
 
 /* Add or edit */
+.import > label {
+  display: block;
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+.import textarea {
+  display: block;
+  width: 100%;
+  min-height: 78px;
+  max-height: 168px;
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--field-edge);
+  border-radius: var(--r-field);
+  background: transparent;
+  resize: none;
+}
+.import textarea::placeholder {
+  color: var(--text-soft);
+  opacity: 1;
+}
 .title-card {
   padding: 18px 20px 20px;
 }
@@ -424,6 +448,10 @@ legend,
 }
 .choice + .choice {
   margin-top: 20px;
+}
+/* Five kinds: the event takes a full row, so the grid has no hole. */
+.kinds label:first-of-type {
+  grid-column: 1 / -1;
 }
 :is(.kinds, .choice) label {
   position: relative;

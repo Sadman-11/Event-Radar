@@ -19,6 +19,8 @@ export interface PublicEvent {
   /** Undefined when the website does not say. */
   price?: { free: true } | { free: false; amount: number; currency: string; more: boolean };
   url?: string;
+  /** The official sign-up page. */
+  registerUrl?: string;
   cancelled: boolean;
 }
 
@@ -92,8 +94,10 @@ export function parseEvent(raw: unknown): PublicEvent | null {
   if (host) event.host = host;
   const price = readPrice(raw);
   if (price) event.price = price;
-  const url = link(raw.registration_url) ?? link(raw.website_url);
-  if (url) event.url = url;
+  const url = link(raw.website_url);
+  const registerUrl = link(raw.registration_url);
+  if (url && url !== registerUrl) event.url = url;
+  if (registerUrl) event.registerUrl = registerUrl;
   return event;
 }
 

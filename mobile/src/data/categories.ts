@@ -3,7 +3,7 @@ export const CATEGORIES = ['hackathon', 'meetup', 'conference', 'workshop', 'fes
 export type Category = (typeof CATEGORIES)[number] | 'other';
 
 const PATTERNS: readonly [RegExp, Category][] = [
-  [/hack|ideathon|datathon|contest|code.?sprint/, 'hackathon'],
+  [/hack|\bctf\b|capture the flag|ideathon|datathon|contest|code.?sprint/, 'hackathon'],
   [/meet.?up|community|networking/, 'meetup'],
   [/conf|summit|symposium/, 'conference'],
   [/workshop|training|bootcamp|webinar|seminar/, 'workshop'],

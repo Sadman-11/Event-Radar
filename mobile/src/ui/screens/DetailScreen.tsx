@@ -47,6 +47,9 @@ export function DetailScreen({ item, event, onBack, onEdit, onSaveEvent, onGone 
   if (!source) return null;
 
   const isEvent = Boolean(event) || item?.kind === 'event';
+  /** Kept up to date from Discover. An event the person added by hand or from a link is theirs to edit. */
+  const hosted = Boolean(event) || Boolean(item?.sourceId);
+  const registerUrl = item?.registerUrl ?? event?.registerUrl;
   const startsAt = source.startsAt;
   const past = isPast({ kind: item?.kind ?? 'event', startsAt, ...(source.endsAt ? { endsAt: source.endsAt } : {}) }, now);
   const cancelled = source.cancelled === true;
@@ -67,7 +70,7 @@ export function DetailScreen({ item, event, onBack, onEdit, onSaveEvent, onGone 
     try {
       await removeItem(item.id);
       setDeleting(false);
-      const words = isEvent ? t.toast.removed : t.toast.deleted;
+      const words = hosted ? t.toast.removed : t.toast.deleted;
       if (event) say(words);
       else onGone(words);
     } catch {
@@ -147,6 +150,13 @@ export function DetailScreen({ item, event, onBack, onEdit, onSaveEvent, onGone 
               )}
             </Fact>
           )}
+          {isEvent && !hosted && source.url && (
+            <Fact icon={ArrowSquareOutIcon} title={t.detail.page}>
+              <a href={source.url} target="_blank" rel="noopener noreferrer">
+                {new URL(source.url).hostname.replace(/^www\./, '')}
+              </a>
+            </Fact>
+          )}
           {event?.price && (
             <Fact icon={TicketIcon} title={priceText(event.price, language)} />
           )}
@@ -177,36 +187,41 @@ export function DetailScreen({ item, event, onBack, onEdit, onSaveEvent, onGone 
       </div>
 
       <footer className="act">
+        {registerUrl && !past && !cancelled && (
+          <LinkButton href={registerUrl} look={item ? 'main' : 'ink'} icon={ArrowSquareOutIcon} full>
+            {t.detail.register}
+          </LinkButton>
+        )}
         {!item && event && !past && !cancelled && (
           <Button look="main" icon={BellIcon} onClick={() => void onSaveEvent(event)} wide>
             {t.remind.button}
           </Button>
         )}
-        {item && !isEvent && (
+        {item && !hosted && (
           <Button icon={PencilSimpleIcon} onClick={onEdit} wide>
             {t.detail.edit}
           </Button>
         )}
-        {isEvent && source.url && (
+        {hosted && source.url && (
           <LinkButton href={source.url} look={item || past || cancelled ? 'ink' : 'line'} icon={ArrowSquareOutIcon} wide={Boolean(item)}>
             {t.detail.page}
           </LinkButton>
         )}
         {item && (
           <Button look="line" icon={TrashIcon} onClick={() => setDeleting(true)}>
-            {isEvent ? t.detail.remove : t.detail.delete}
+            {hosted ? t.detail.remove : t.detail.delete}
           </Button>
         )}
       </footer>
 
       {deleting && item && (
         <Sheet
-          title={<UserTitle make={isEvent ? t.detail.removeTitle : t.detail.deleteTitle} name={item.title} />}
+          title={<UserTitle make={hosted ? t.detail.removeTitle : t.detail.deleteTitle} name={item.title} />}
           onClose={() => setDeleting(false)}
           actions={
             <>
               <Button icon={TrashIcon} onClick={() => void remove()} wide>
-                {isEvent ? t.detail.removeYes : t.detail.deleteYes}
+                {hosted ? t.detail.removeYes : t.detail.deleteYes}
               </Button>
               <Button look="line" onClick={() => setDeleting(false)} wide autoFocus>
                 {t.detail.deleteNo}
@@ -214,7 +229,7 @@ export function DetailScreen({ item, event, onBack, onEdit, onSaveEvent, onGone 
             </>
           }
         >
-          <p>{isEvent ? t.detail.removeBody : t.detail.deleteBody}</p>
+          <p>{hosted ? t.detail.removeBody : t.detail.deleteBody}</p>
         </Sheet>
       )}
     </div>

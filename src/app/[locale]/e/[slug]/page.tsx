@@ -49,7 +49,7 @@ function structuredData(event: EventView, url: string, city: string | null) {
       ? { '@type': 'VirtualLocation', url }
       : { '@type': 'Place', name: event.venue ?? event.area ?? city, address: { '@type': 'PostalAddress', addressLocality: city, addressCountry: 'BD' } },
     organizer: { '@type': 'Organization', name: event.host.name },
-    offers: { '@type': 'Offer', price: event.priceMin, priceCurrency: 'BDT', url },
+    offers: { '@type': 'Offer', price: event.priceMin, priceCurrency: 'BDT', url: event.registrationUrl ?? url },
   };
 }
 
@@ -126,6 +126,7 @@ export default async function EventPage({ params }: Props) {
             state={state}
             title={event.title}
             url={url}
+            registerUrl={event.registrationUrl}
             moreHref={href(locale, '/')}
             links={{ google: googleCalendarUrl(event, url, city), outlook: outlookCalendarUrl(event, url, city), ics: href(locale, `/e/${slug}/calendar.ics`) }}
           />

@@ -32,9 +32,9 @@ export function Button({ children, onClick, look = 'ink', icon: Glyph, type = 'b
   );
 }
 
-export function LinkButton({ href, children, look = 'line', icon: Glyph, wide }: { href: string; children: ReactNode; look?: Weight; icon?: Icon; wide?: boolean }) {
+export function LinkButton({ href, children, look = 'line', icon: Glyph, wide, full }: { href: string; children: ReactNode; look?: Weight; icon?: Icon; wide?: boolean; /** A row of its own in the action bar. */ full?: boolean }) {
   return (
-    <a className="btn" data-look={look} data-wide={wide || undefined} href={href} target="_blank" rel="noopener noreferrer">
+    <a className="btn" data-look={look} data-wide={wide || full || undefined} data-full={full || undefined} href={href} target="_blank" rel="noopener noreferrer">
       {Glyph && <Glyph size={20} weight="bold" aria-hidden />}
       <span>{children}</span>
     </a>
