@@ -119,24 +119,25 @@ have to leave this out.
 
 ### Publish an update
 
-You need a signing key, once. `keytool` asks you to choose a password:
-
-```
-keytool -genkeypair -v -keystore event-radar.jks -alias event-radar -keyalg RSA -keysize 4096 -validity 10000
-```
-
-Keep the key and its password somewhere safe, outside this repository, with a second
-copy. **If the key is lost, nobody who has the app can update it.** A phone that has a
-test build must uninstall it once before the first signed version, which deletes the
-dates in it.
+Every release is signed with one key, the file `.android/debug.keystore` in the owner's
+Windows user folder. It is the key the first test builds were signed with, so phones that
+had those update in place and keep their dates. **If that file is lost, nobody who has the
+app can update it**, and whoever has it can sign an update, so keep a copy somewhere safe
+and private, never in this repository. Google Play does not accept this key.
 
 For each update:
 
 1. Raise `version` in `package.json`. The Android version code follows it.
-2. Set `EVENT_RADAR_KEYSTORE` to the path of the key and run
-   `bash scripts/build-apk.sh release`. It asks for the password.
+2. Build it, in Git Bash. The password of an Android test key is always `android`; what
+   has to stay private is the file.
+
+   ```
+   EVENT_RADAR_KEYSTORE="$USERPROFILE/.android/debug.keystore" \
+   EVENT_RADAR_KEY_ALIAS=androiddebugkey EVENT_RADAR_KEYSTORE_PASSWORD=android \
+   bash scripts/build-apk.sh release
+   ```
 3. Install that APK on a phone and try it.
 4. Publish it as a GitHub release tagged `app-v` plus the version, such as `app-v0.3.0`,
-   with the APK attached.
+   with the APK attached. The app checks once a day and offers it.
 
 Going on Google Play also needs a developer account and a privacy policy.

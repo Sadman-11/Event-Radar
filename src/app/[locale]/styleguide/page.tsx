@@ -23,7 +23,7 @@ const base: EventView = {
   id: 'demo', slug: 'demo', title: 'Photo walk workshop', titleLang: 'en', description: '', category: 'workshops',
   startsAt: '2027-01-06T09:00:00Z', endsAt: '2027-01-06T12:00:00Z', allDay: false, online: false, city: 'dhaka', area: 'Banani', venue: null,
   priceMin: 200, priceMax: 200, websiteUrl: null, registrationUrl: null, going: 18, team: [], saved: false, teamOnly: false, capacity: null, host: { slug: 'demo', name: 'Demo host', verified: true },
-  cancelled: false, previousStartsAt: null, featured: false, imageUrl: null,
+  cancelled: false, previousStartsAt: null, featured: false, imageUrl: null, unlisted: null,
 };
 const demo = (change: Partial<EventView>): EventView => ({ ...base, ...change });
 

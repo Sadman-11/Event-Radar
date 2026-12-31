@@ -14,9 +14,9 @@ What that changes:
   - A team's event is private to the team. Any teammate can fix a detail. Only the person who added it, or whoever runs the team, can delete it.
   - An invite link lasts 14 days and stops when somebody leaves or is removed. If the person who runs a team leaves, the longest-standing member takes over. An empty team is deleted.
   - Following hosts, host accounts with several people, and guest lists are not in the database. They serve public organisers, see below.
-- **Phase 4 (pages)** lets any teammate add an event, usually one that somebody else runs, with a link to its own page. It starts from a pasted link or post, as the app already does: `mobile/src/import` reads a Luma or other event page, a public LinkedIn post, or pasted text in English or Bangla, and the person checks it before saving. On the website the server opens the link, so a site that is blocked on someone's own connection still works. Facebook often shows a sign-in page instead of the event; then the text has to be pasted.
+- **Phase 4 (pages, done)** lets any teammate add an event, usually one that somebody else runs, with a link to its own page. An event for a team is on at once; one for everyone waits for review. It starts from a pasted link or post, as the app already does: `shared/import` reads a Luma or other event page, a public LinkedIn post, or pasted text in English or Bangla, and the person checks it before saving. On the website the server opens the link, so a site that is blocked on someone's own connection still works. Facebook often shows a sign-in page instead of the event; then the text has to be pasted.
 - **Registration** at an official page, such as a hackathon's own site, is a separate link with its own "Register" button. "I'm going" does not register anybody there.
-- **Later, and only if wanted:** following hosts, follower counts, guest list export and verified hosts. These serve public organisers. Ask before building them.
+- **Later, and only if wanted:** public host pages, following hosts, follower counts, guest list export and verified hosts. These serve public organisers. Ask before building them.
 
 ## Where the app stands today
 

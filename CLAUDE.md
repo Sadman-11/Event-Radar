@@ -6,6 +6,7 @@ A place where the owner and their teammates see the upcoming events they are tak
 
 - `src/`: the web app. Next.js 16, React 19, Tailwind 4, TypeScript.
 - `mobile/`: the Android app. Capacitor and Vite, with its own `package.json` and lockfile. Reminders are scheduled on the phone.
+- `shared/`: what both use, such as the reader for links and posts, Dhaka time and quiet hours. It imports from neither.
 - `supabase/migrations/`: the database and its access rules. Never edit one that exists, add a new one, and change `tests/db/access.test.mjs` with it. Setup is in `docs/setup.md`.
 - `fonts/`: shared by both. `reference/`: the direction board.
 - Package manager: `corepack pnpm`. Never commit secrets, `.env*` files, keystores or `design-samples/`.

@@ -103,6 +103,7 @@ export function sampleEvents(now: Date): EventView[] {
       previousStartsAt: d.movedFromHour !== undefined ? at(d.movedFromHour).toISOString() : null,
       featured: d.featured ?? false,
       imageUrl: null,
+      unlisted: null,
     };
   }).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }

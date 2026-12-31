@@ -105,11 +105,10 @@ export const en = {
     invited: 'You are invited to a team', invitedBody: 'See where your teammates are going, and tell them where you are going.',
   },
   footer: {
-    line: 'Never miss a good thing near you.', explore: 'Explore', hosts: 'Hosts', about: 'Event Radar', aboutPage: 'About', terms: 'Terms of use', privacy: 'Privacy', github: 'GitHub', language: 'Language',
+    line: 'Never miss a good thing near you.', explore: 'Explore', hosts: 'Hosts', about: 'Event Radar', aboutPage: 'About', guide: 'How to add an event', terms: 'Terms of use', privacy: 'Privacy', github: 'GitHub', language: 'Language',
   },
   sample: 'Sample events and people, for design review only.',
   notFound: { title: 'This page is not here', body: 'The link may be old, or the event may have been removed.', cta: 'See this week' },
-  soon: { title: 'Not ready yet', body: 'We are still building this page.', cta: 'Back to this week' },
   cities: {
     dhaka: 'Dhaka', chattogram: 'Chattogram', rajshahi: 'Rajshahi', khulna: 'Khulna', sylhet: 'Sylhet', barishal: 'Barishal',
     rangpur: 'Rangpur', mymensingh: 'Mymensingh', online: 'Online',

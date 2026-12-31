@@ -101,7 +101,7 @@ function Footer({ locale, path, clear }: { locale: Locale; path: string; clear: 
       <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-8 md:grid-cols-[2fr_1fr_1fr_1fr]">
         <p className="col-span-2 max-w-[9em] font-display text-[32px] leading-none font-extrabold tracking-[-0.03em] text-balance md:col-span-1">{t.line}</p>
         {group(t.explore, [['/', m.nav.discover], ['/team', m.nav.team], ['/?range=weekend', m.home.weekend], ['/bangladesh', fill(m.places.events, { place: m.places.bangladesh })]])}
-        {group(t.about, [['/about', t.aboutPage], ['/terms', t.terms], ['/privacy', t.privacy], [GITHUB_URL, t.github]])}
+        {group(t.about, [['/about', t.aboutPage], ['/guide', t.guide], ['/terms', t.terms], ['/privacy', t.privacy], [GITHUB_URL, t.github]])}
         <div>
           <p className="mb-1.5 font-bold">{t.language}</p>
           <LanguageSwitch locale={locale} path={path} className="px-0!" />

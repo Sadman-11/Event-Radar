@@ -57,6 +57,8 @@ export interface EventView {
   previousStartsAt: string | null;
   featured: boolean;
   imageUrl: string | null;
+  /** Set while only the person who added it, or their team, can see it. */
+  unlisted: 'draft' | 'pending' | 'rejected' | null;
 }
 
 export type EventState = 'open' | 'full' | 'cancelled' | 'finished';

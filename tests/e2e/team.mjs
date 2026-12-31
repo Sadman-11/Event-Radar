@@ -4,45 +4,7 @@
  *
  *   CHROME=path/to/chrome node tests/e2e/team.mjs [folder for screenshots]
  */
-import { chromium } from 'playwright-core';
-
-const SITE = process.env.SITE ?? 'http://localhost:3000';
-const API = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
-const shots = process.argv[2];
-const browser = await chromium.launch({ executablePath: process.env.CHROME });
-let failures = 0;
-const ok = (name, pass, detail = '') => {
-  if (!pass) failures++;
-  console.log(pass ? 'PASS' : 'FAIL', name, pass ? '' : detail);
-};
-const sql = async (text, values = []) => (await fetch(`${API}/test/sql`, { method: 'POST', body: JSON.stringify({ sql: text, values }) })).json();
-const errors = [];
-
-async function person(width = 390) {
-  const context = await browser.newContext({ viewport: { width, height: 844 }, locale: 'en-GB', timezoneId: 'Asia/Dhaka' });
-  const page = await context.newPage();
-  page.setDefaultTimeout(9000);
-  page.on('pageerror', (e) => errors.push(e.message));
-  return page;
-}
-async function shot(page, name) {
-  const before = page.viewportSize();
-  const wide = [];
-  for (const width of [360, 390, 768, 1440]) {
-    await page.setViewportSize({ width, height: 844 });
-    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wide.push(width);
-    if (shots) await page.screenshot({ path: `${shots}/${name}-${width}.png` });
-  }
-  await page.setViewportSize(before);
-  ok(`${name} does not scroll sideways`, wide.length === 0, `at ${wide.join(', ')} px`);
-}
-async function signIn(page, email) {
-  await page.getByLabel('Email').fill(email);
-  await page.getByRole('button', { name: 'Send me a link' }).click();
-  await page.getByText('We sent you a link').waitFor();
-  const { link } = await (await fetch(`${API}/test/mail?to=${email}`)).json();
-  await page.goto(link);
-}
+import { finish, ok, person, shot, signIn, SITE, sql } from './people.mjs';
 
 const run = Date.now().toString(36);
 const slugs = { open: `open-${run}`, team: `team-${run}` };
@@ -169,8 +131,4 @@ await mate.getByRole('button', { name: 'Delete account' }).click();
 await mate.getByRole('button', { name: 'Delete my account' }).click();
 await mate.waitForURL(`${SITE}/`);
 ok('deleting the account removes it', (await sql('select 1 from auth.users where email = $1', [`mate-${run}@example.com`])).length === 0);
-ok('no errors in the pages', errors.length === 0, errors.join('; '));
-
-await browser.close();
-console.log(failures ? `${failures} FAILED` : 'ALL PASS');
-process.exit(failures ? 1 : 0);
+await finish();

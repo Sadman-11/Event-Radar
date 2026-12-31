@@ -70,12 +70,6 @@ where id = (select id from auth.users where email = 'you@example.com');
 ## Tests
 
 - `pnpm test:db` starts a temporary Postgres and tries all of the above as each kind of person. No Docker needed.
-- The browser test walks through sign-in, a team, an invite and "I'm going" as three people. Build the site, then use three terminals:
-
-```
-node tests/db/local-supabase.mjs 54321
-SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY=local pnpm start
-CHROME=path/to/chrome node tests/e2e/team.mjs
-```
+- `pnpm test:e2e` walks through the built site in a real browser, as people would: sign-in, teams and invites, adding and cancelling events, private dates. It starts everything it needs. Run `pnpm build` first and set `CHROME` to the path of Chrome or Chromium.
 
 `tests/db/local-supabase.mjs` imitates the parts of Supabase this site uses. It is not Supabase, so try sign-in on the real project too.

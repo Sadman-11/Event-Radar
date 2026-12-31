@@ -1,8 +1,8 @@
 /** Shared contract for the mobile app. Changing this file affects every module. */
 
-export type Locale = 'en' | 'bn';
+import type { ItemKind, Locale } from '../../shared/types';
 
-export type ItemKind = 'exam' | 'quiz' | 'assignment' | 'personal' | 'event';
+export type { ItemKind, Locale };
 
 /** Minutes before the start. 0 means "when it starts". */
 export type ReminderOffset = number;

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ViewTransition } from 'react';
-import { bnAreas } from '@/i18n/bn';
+import { bnAreas } from '@/lib/events/areas';
 import { fill, getMessages, href, type Locale, type Messages } from '@/i18n';
 import { eventState, type EventView } from '@/lib/events/types';
 import { formatNumber, formatTaka, formatTime, formatWeekday, pillParts } from '@/lib/format';

@@ -30,7 +30,7 @@ Adding events on the website, the calendar and website reminders are still being
 - Fill in an event from a Luma, LinkedIn or Facebook link, or from the text of a post.
 - Get reminders that work without a connection, because the phone schedules them itself.
 
-It has no public release yet. [mobile/README.md](mobile/README.md) shows how to build it.
+[Download it for Android](https://github.com/Sadman-11/Event-Radar/releases/latest). It needs Android 8 or later, and tells you when there is a newer version. [mobile/README.md](mobile/README.md) shows how to build it yourself.
 
 The events in these pictures are samples.
 
@@ -58,6 +58,7 @@ Open http://localhost:3000. Without a database it shows sample events. [docs/set
 | --- | --- |
 | `src/` | The website: Next.js 16, React 19, Tailwind 4 |
 | `mobile/` | The Android app: Capacitor 9 and Vite |
+| `shared/` | What both use: the reader for links and posts, Dhaka time, quiet hours |
 | `supabase/migrations/` | The database and its access rules |
 | `docs/` | Setup, design notes and pictures |
 | `scripts/brand-images/` | Makes the pictures in `docs/images/` |

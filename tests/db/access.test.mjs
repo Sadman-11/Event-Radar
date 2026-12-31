@@ -54,7 +54,7 @@ describe('every table', () => {
       left join pg_depend d on d.objid = p.oid and d.deptype = 'e'
       where n.nspname = 'public' and d.objid is null and has_function_privilege($1, p.oid, 'execute') order by 1`, [role])).map((r) => r.name);
     assert.deepEqual(await may('anon'), ['invite_details']);
-    assert.deepEqual(await may('authenticated'), ['create_team', 'delete_account', 'invite_details', 'join_team', 'new_invite', 'set_going']);
+    assert.deepEqual(await may('authenticated'), ['create_team', 'delete_account', 'event_access', 'invite_details', 'join_team', 'my_events', 'new_invite', 'set_going', 'use_tool']);
   });
   it('never runs with the owner’s rights from the public schema', async () => {
     assert.deepEqual(await db.admin(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -235,6 +235,36 @@ describe('posters', () => {
     await refused(add(null, p.mate));
     assert.equal(await count(p.owner, 'storage.objects'), 0);
     await untouched(p.owner, 'delete from storage.objects');
+  });
+});
+
+describe('changing an event', () => {
+  const access = async (who, event) => (await db.as(who, 'select * from public.event_access($1)', [event]))[0] ?? null;
+  it('tells each person what they may do, and nobody who added it', async () => {
+    // The teammate added it. Whoever runs the team may delete it as well.
+    assert.deepEqual(await access(p.mate, teamEvent), { mine: true, can_edit: true, can_remove: true });
+    assert.deepEqual(await access(p.owner, teamEvent), { mine: false, can_edit: true, can_remove: true });
+    assert.equal(await access(p.other, teamEvent), null);
+    assert.deepEqual(await access(p.sender, pendingEvent), { mine: true, can_edit: true, can_remove: true });
+    assert.deepEqual(await access(p.sender, publicEvent), { mine: true, can_edit: true, can_remove: false });
+    assert.deepEqual(await access(p.mate, publicEvent), { mine: false, can_edit: false, can_remove: false });
+    assert.deepEqual(await access(p.moderator, publicEvent), { mine: false, can_edit: true, can_remove: false });
+    await refused(db.as(null, 'select * from public.event_access($1)', [publicEvent]));
+  });
+  it('lists only the events you added yourself', async () => {
+    const mine = async (who) => (await db.as(who, 'select event_id from public.my_events()')).map((r) => r.event_id);
+    assert.ok((await mine(p.sender)).includes(pendingEvent) && (await mine(p.sender)).includes(publicEvent));
+    assert.deepEqual(await mine(p.mate), [teamEvent]);
+    assert.deepEqual(await mine(p.owner), []);
+    await refused(db.as(null, 'select * from public.my_events()'));
+  });
+  it('limits how often our server opens links for one person', async () => {
+    await refused(db.as(null, "select public.use_tool('read link')"));
+    await assert.rejects(db.as(p.mate, "select public.use_tool('anything')"), { code: '22023' });
+    let last = null;
+    for (let i = 0; i < 31; i++) last = await db.as(p.mate, "select public.use_tool('read link')").catch((e) => e);
+    assert.equal(last.code, 'PT429');
+    await db.as(p.owner, "select public.use_tool('read link')");
   });
 });
 

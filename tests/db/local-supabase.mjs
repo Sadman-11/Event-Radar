@@ -21,6 +21,7 @@ const id = (name) => {
 export async function startSupabase(port = 0) {
   const db = await startPostgres();
   const mail = new Map();
+  const files = new Map();
   const refresh = new Map();
 
   const session = (user) => {
@@ -110,11 +111,31 @@ export async function startSupabase(port = 0) {
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
-    let text = '';
-    for await (const chunk of req) text += chunk;
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const raw = Buffer.concat(chunks);
     let status, data;
     try {
-      const body = text ? JSON.parse(text) : {};
+      if (url.pathname.startsWith('/storage/v1/object/public/')) {
+        const file = files.get(url.pathname.slice(26));
+        res.writeHead(file ? 200 : 404, { 'Content-Type': 'image/webp' });
+        return res.end(file);
+      }
+      const upload = req.method === 'POST' && /^\/storage\/v1\/object\/(posters\/.+)$/.exec(url.pathname)?.[1];
+      if (upload) {
+        const me = claims(req)?.sub;
+        await db.as(me ?? null, "insert into storage.objects (bucket_id, name) values ('posters', $1)", [upload.slice(8)]);
+        // The library sends a form for a Blob and the bare bytes for a Buffer.
+        files.set(upload, raw);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ Key: upload, Id: randomUUID() }));
+      }
+      const body = raw.length ? JSON.parse(raw.toString()) : {};
+      if (req.method === 'DELETE' && url.pathname === '/storage/v1/object/posters') {
+        for (const name of body.prefixes) files.delete(`posters/${name}`);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end('[]');
+      }
       if (url.pathname === '/test/mail') [status, data] = [200, mail.get(url.searchParams.get('to')) ?? null];
       else if (url.pathname === '/test/sql') [status, data] = [200, await db.admin(body.sql, body.values)];
       else if (url.pathname.startsWith('/auth/v1/')) [status, data] = await auth(url.pathname.slice(9), url.searchParams, body, req);

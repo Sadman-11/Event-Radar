@@ -7,14 +7,16 @@ import { EventCard, placeText, priceText } from '@/components/ds/event-card';
 import { CalendarBlankIcon, LockSimpleIcon, MapPinIcon, SealCheckIcon, TicketIcon, UsersIcon, VideoCameraIcon } from '@/components/ds/icons';
 import { Notice } from '@/components/ds/notice';
 import { EventActions } from '@/components/event/actions';
+import { OwnerTools } from '@/components/event/owner-tools';
 import { EventPoster } from '@/components/event/poster';
 import { breadcrumbs, JsonLd } from '@/components/site/json-ld';
 import { Shell } from '@/components/site/shell';
 import { fill, getMessages, href, type Locale } from '@/i18n';
+import { createText } from '@/i18n/create';
 import { googleCalendarUrl, outlookCalendarUrl, venueText } from '@/lib/calendar/links';
 import { landingPath, landingText, type Landing } from '@/lib/events/places';
 import { getEvent, similarEvents } from '@/lib/events/query';
-import { getTeam } from '@/lib/events/source';
+import { eventAccess, getTeam } from '@/lib/events/source';
 import { sampleEventsEnabled } from '@/lib/events/sample';
 import { eventState, type EventView } from '@/lib/events/types';
 import { formatDay, formatNumber, formatTime } from '@/lib/format';
@@ -30,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = getMessages(locale);
   const start = new Date(event.startsAt);
   const facts = `${formatDay(start, locale)}, ${event.allDay ? t.event.allDay : formatTime(start, locale)}. ${placeText(event, t, locale)}. ${priceText(event, t, locale)}.`;
-  return pageMeta({ locale, path: `/e/${slug}`, title: event.title, description: shorten(`${facts} ${event.description}`), index: !event.id.startsWith('sample-') && !event.teamOnly });
+  return pageMeta({ locale, path: `/e/${slug}`, title: event.title, description: shorten(`${facts} ${event.description}`), index: !event.id.startsWith('sample-') && !event.teamOnly && !event.unlisted });
 }
 
 function structuredData(event: EventView, url: string, city: string | null, full: boolean) {
@@ -83,6 +85,8 @@ export default async function EventPage({ params }: Props) {
   const url = siteUrl() + href(locale, `/e/${slug}`);
   const similar = await similarEvents(event, now);
   const team = await getTeam();
+  const access = await eventAccess(event);
+  const own = createText[locale].own;
   const left = event.capacity === null ? null : event.capacity - event.going;
   const maps = `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: venueText(event, city) })}`;
   const place = event.city ?? 'bangladesh';
@@ -91,11 +95,12 @@ export default async function EventPage({ params }: Props) {
 
   return (
     <Shell locale={locale} path={`/e/${slug}`} tabBar={false}>
-      {!event.teamOnly && <JsonLd data={{ '@graph': [structuredData(event, url, city, state === 'full'), breadcrumbs(steps)] }} />}
+      {!event.teamOnly && !event.unlisted && <JsonLd data={{ '@graph': [structuredData(event, url, city, state === 'full'), breadcrumbs(steps)] }} />}
       <div className="mx-auto grid max-w-[1440px] gap-x-12 gap-y-6 px-3.5 md:px-10 lg:grid-cols-[minmax(0,7fr)_minmax(340px,5fr)] lg:gap-y-10">
         <EventPoster event={event} locale={locale} />
 
         <div className="grid content-start gap-6 px-1.5 lg:px-0 lg:pt-2">
+          {event.unlisted && <Notice kind="info" title={own[event.unlisted]}>{own[`${event.unlisted}Body`]}</Notice>}
           {state === 'cancelled' && <Notice kind="cancelled" title={e.cancelled}>{e.cancelledHint}</Notice>}
           {state === 'finished' && <Notice kind="info" title={e.finished}>{e.finishedHint}</Notice>}
           {state === 'full' && <Notice kind="info" title={e.full}>{e.fullHint}</Notice>}
@@ -124,7 +129,8 @@ export default async function EventPage({ params }: Props) {
             </Fact>
             {event.teamOnly && <Fact icon={<LockSimpleIcon size={24} aria-hidden />} title={e.teamOnly}><p>{e.teamOnlyHint}</p></Fact>}
           </ul>
-          <EventActions
+          <OwnerTools event={event} access={access} locale={locale} />
+          {!event.unlisted && <EventActions
             eventId={event.id}
             t={e}
             teamText={t.team}
@@ -138,7 +144,7 @@ export default async function EventPage({ params }: Props) {
             pageUrl={event.websiteUrl}
             moreHref={href(locale, '/')}
             links={{ google: googleCalendarUrl(event, url, city), outlook: outlookCalendarUrl(event, url, city), ics: href(locale, `/e/${slug}/calendar.ics`) }}
-          />
+          />}
         </div>
 
         <section className="px-1.5 pt-2 lg:px-0">

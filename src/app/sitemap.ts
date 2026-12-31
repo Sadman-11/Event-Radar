@@ -13,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const events = (await publicEvents(now)).filter((e) => !e.id.startsWith('sample-') && !e.cancelled && new Date(e.endsAt) >= now);
   const landings = PLACES.flatMap((place): Landing[] => [{ place }, ...PUBLIC_CATEGORIES.map((category) => ({ place, category }))]).filter((l) => worthIndexing(l, events, now));
   const paths: [path: string, often: 'daily' | 'monthly'][] = [
-    ['/', 'daily'], ['/team', 'monthly'], ['/about', 'monthly'], ['/terms', 'monthly'], ['/privacy', 'monthly'],
+    ['/', 'daily'], ['/team', 'monthly'], ['/create', 'monthly'], ['/calendar', 'daily'], ['/about', 'monthly'], ['/guide', 'monthly'], ['/terms', 'monthly'], ['/privacy', 'monthly'],
     ...landings.map((l): [string, 'daily'] => [landingPath(l), 'daily']),
     ...events.map((e): [string, 'daily'] => [`/e/${e.slug}`, 'daily']),
   ];

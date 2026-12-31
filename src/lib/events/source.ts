@@ -51,6 +51,7 @@ function toView(row: Row): EventView {
     previousStartsAt: row.previous_starts_at && new Date(row.previous_starts_at).toISOString(),
     featured: row.featured,
     imageUrl: row.image_url,
+    unlisted: row.status === 'draft' || row.status === 'pending' ? row.status : row.status === 'archived' ? 'rejected' : null,
   };
 }
 
@@ -68,6 +69,15 @@ export async function publicEvents(now: Date): Promise<EventView[]> {
     .gte('ends_at', new Date(hour).toISOString())
     .lte('starts_at', new Date(hour + DAYS_AHEAD * 24 * HOUR).toISOString())
     .order('starts_at').limit(500);
+  return answer ? rows(answer).map(toView) : [];
+}
+
+/** Public events that touch this stretch of time, finished ones included. */
+async function publicBetween(from: Date, to: Date): Promise<EventView[]> {
+  if (sampleEventsEnabled()) return sampleEvents(new Date());
+  const answer = await publicClient()
+    ?.from('event_cards').select('*').is('team_id', null)
+    .gte('ends_at', from.toISOString()).lte('starts_at', to.toISOString()).order('starts_at').limit(500);
   return answer ? rows(answer).map(toView) : [];
 }
 
@@ -114,6 +124,59 @@ export async function upcomingEvents(now: Date): Promise<EventView[]> {
   ]);
   const events = [...open.filter((e) => new Date(e.endsAt) >= now), ...team];
   return (await withPeople(events)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
+/** Everything this viewer may see in a stretch of time, for the calendar. Unlike the lists, it can look back. */
+export async function eventsBetween(from: Date, to: Date): Promise<EventView[]> {
+  const db = !sampleEventsEnabled() && (await getViewer()) ? await sessionClient() : null;
+  const [open, team] = await Promise.all([
+    publicBetween(from, to),
+    db?.from('event_cards').select('*').not('team_id', 'is', null).in('status', ['published', 'cancelled'])
+      .gte('ends_at', from.toISOString()).lte('starts_at', to.toISOString()).order('starts_at').limit(500).then((answer) => rows(answer).map(toView)) ?? [],
+  ]);
+  const inside = [...open, ...team].filter((e) => new Date(e.endsAt) >= from && new Date(e.startsAt) <= to);
+  return (await withPeople(inside)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
+/** Events by id, soonest first, in whatever state they are. Ids the viewer may not see are left out. */
+export async function eventsById(ids: string[]): Promise<EventView[]> {
+  if (sampleEventsEnabled()) return sampleEvents(new Date()).filter((e) => ids.includes(e.id));
+  const db = ids.length > 0 && (await getViewer()) ? await sessionClient() : null;
+  if (!db) return [];
+  const found: EventView[] = [];
+  // The ids travel in the address, which has a length limit.
+  for (let i = 0; i < ids.length; i += 80)
+    found.push(...rows(await db.from('event_cards').select('*').in('id', ids.slice(i, i + 80)).limit(80)).map(toView));
+  return (await withPeople(found)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
+/** Ids of what the viewer is going to, saved and added. Empty when signed out. */
+export const myEventIds = cache(async (): Promise<{ going: string[]; saved: string[]; added: string[] }> => {
+  if (sampleEventsEnabled()) {
+    const events = sampleEvents(new Date());
+    return { going: events.filter((e) => e.team.some((p) => p.me)).map((e) => e.id), saved: events.slice(5, 7).map((e) => e.id), added: events.slice(0, 1).map((e) => e.id) };
+  }
+  const own = await mine();
+  const db = own && (await sessionClient());
+  if (!own || !db) return { going: [], saved: [], added: [] };
+  const added = await db.rpc('my_events');
+  if (added.error) throw new Error(added.error.message);
+  return {
+    going: own.going.filter((g) => g.user_id === own.viewer?.id).map((g) => g.event_id as string),
+    saved: [...own.saved],
+    added: ((added.data ?? []) as { event_id: string }[]).map((r) => r.event_id),
+  };
+});
+
+export interface EventAccess { mine: boolean; edit: boolean; remove: boolean }
+
+/** What the viewer may do with an event. The database decides again when they do it. */
+export async function eventAccess(event: EventView): Promise<EventAccess> {
+  const none = { mine: false, edit: false, remove: false };
+  const db = event.id.startsWith('sample-') || !(await getViewer()) ? null : await sessionClient();
+  const answer = await db?.rpc('event_access', { event: event.id });
+  const row = (answer?.data as { mine: boolean; can_edit: boolean; can_remove: boolean }[] | null | undefined)?.[0];
+  return row ? { mine: row.mine, edit: row.can_edit, remove: row.can_remove } : none;
 }
 
 export const eventBySlug = cache(async (slug: string, nowKey: number): Promise<EventView | null> => {

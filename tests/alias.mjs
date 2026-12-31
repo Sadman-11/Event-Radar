@@ -7,7 +7,7 @@ const SRC = new URL('../src/', import.meta.url).href;
 
 registerHooks({
   resolve(specifier, context, next) {
-    const own = specifier.startsWith('@/') ? SRC + specifier.slice(2) : /^\.\.?\//.test(specifier) && context.parentURL?.startsWith(SRC) ? new URL(specifier, context.parentURL).href : null;
+    const own = specifier.startsWith('@/') ? SRC + specifier.slice(2) : specifier.startsWith('@shared/') ? new URL('../shared/', SRC).href + specifier.slice(8) : /^\.\.?\//.test(specifier) && (context.parentURL?.startsWith(SRC) || context.parentURL?.startsWith(new URL('../shared/', SRC).href)) ? new URL(specifier, context.parentURL).href : null;
     const file = own && ['', '.ts', '/index.ts'].map((end) => own + end).find((url) => /\.\w+$/.test(url) && existsSync(fileURLToPath(url)));
     return next(file || specifier, context);
   },
