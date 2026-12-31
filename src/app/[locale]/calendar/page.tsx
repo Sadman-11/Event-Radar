@@ -46,7 +46,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
     <Shell locale={locale} path={path} active="calendar">
       <div className="mx-auto grid max-w-[1440px] items-start gap-x-8 gap-y-5 px-3.5 md:px-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         {/* Stays beside a long list, where the whole month fits on the screen. */}
-        <div className="lg:top-4 lg:[@media(min-height:800px)]:sticky">
+        <div className="lg:top-22 lg:[@media(min-height:860px)]:sticky">
           <Month view={view} weeks={weeks} days={days} today={today} locale={locale} />
         </div>
 

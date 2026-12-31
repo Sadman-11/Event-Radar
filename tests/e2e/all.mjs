@@ -11,7 +11,7 @@ import { startSupabase } from '../db/local-supabase.mjs';
 import { startMailbox } from './mailbox.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const names = process.argv.slice(2).length ? process.argv.slice(2) : ['team', 'adding', 'dates', 'reminders', 'admin'];
+const names = process.argv.slice(2).length ? process.argv.slice(2) : ['team', 'adding', 'dates', 'reminders', 'admin', 'host-page', 'host-dashboard', 'admin-hosts'];
 const PORT = 3000;
 const SITE = `http://localhost:${PORT}`;
 // Lists are kept for a minute, across restarts too, so the last run's events would show up in this one.

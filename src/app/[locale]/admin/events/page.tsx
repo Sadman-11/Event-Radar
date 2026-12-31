@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { z } from 'zod';
 import { changeEvent } from '@/app/admin-actions';
 import { ConfirmAction } from '@/components/account/confirm-action';
 import { ActionButton } from '@/components/admin/action-button';
@@ -25,9 +26,12 @@ export default async function EventsPage({ searchParams }: Props) {
   const q = typeof query.q === 'string' ? query.q.slice(0, 80).trim() : '';
   const state = STATES.find(([s]) => s === query.state)?.[0] ?? 'published';
   const page = Math.min(Math.max(Number(query.page) || 1, 1), 500);
-  const { events, more } = await listEvents(db, { q, state, page });
+  // Moderators can read every host, suspended ones too.
+  const asked = z.string().uuid().safeParse(query.host);
+  const host = asked.success ? (await db.from('organizers').select('id,slug,name').eq('id', asked.data).maybeSingle()).data : null;
+  const { events, more } = await listEvents(db, { q, state, page, host: host?.slug as string | undefined });
   const to = (change: Record<string, string | number>) => {
-    const p = new URLSearchParams(Object.entries({ q, state, page: 1, ...change }).filter(([k, v]) => v && !(k === 'page' && v === 1) && !(k === 'state' && v === 'published')).map(([k, v]) => [k, String(v)]));
+    const p = new URLSearchParams(Object.entries({ q, state, page: 1, host: (host?.id as string | undefined) ?? '', ...change }).filter(([k, v]) => v && !(k === 'page' && v === 1) && !(k === 'state' && v === 'published')).map(([k, v]) => [k, String(v)]));
     return `/admin/events${p.size ? `?${p}` : ''}`;
   };
   return (
@@ -36,8 +40,15 @@ export default async function EventsPage({ searchParams }: Props) {
         <label htmlFor="q" className="sr-only">Search by name</label>
         <input id="q" name="q" type="search" defaultValue={q} placeholder="Search by name" className="h-12 min-w-0 flex-1 rounded-field border-[1.5px] border-line bg-paper px-4 focus:border-ink focus:outline-none" />
         {state !== 'published' && <input type="hidden" name="state" value={state} />}
+        {host && <input type="hidden" name="host" value={host.id as string} />}
         <Button type="submit" variant="line">Search</Button>
       </form>
+      {host && (
+        <p className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 [overflow-wrap:anywhere]">
+          <span className="font-bold">Events of {host.name as string}</span>
+          <ButtonLink variant="line" size="sm" href={to({ host: '' })}>Show all events</ButtonLink>
+        </p>
+      )}
       <nav aria-label="State" className="mb-4 flex flex-wrap gap-2">
         {STATES.map(([s, label]) => <Link key={s} href={to({ state: s })} aria-current={s === state ? 'true' : undefined} className={`${chipClass(s === state)} ${s === state ? '' : 'bg-sky!'}`}>{label}</Link>)}
       </nav>

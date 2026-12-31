@@ -1,4 +1,5 @@
-import { fill, type Locale, type Messages } from '@/i18n';
+import type { Locale, Messages } from '@/i18n';
+import { fill } from '@/i18n/config';
 import type { Teammate } from '@/lib/events/types';
 import { formatList, formatNumber } from '@/lib/format';
 

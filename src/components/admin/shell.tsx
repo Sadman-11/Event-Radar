@@ -8,6 +8,8 @@ import { requireStaff } from '@/lib/admin';
 const PAGES = [
   ['queue', '/admin', 'Review queue'],
   ['events', '/admin/events', 'Events'],
+  ['hosts', '/admin/hosts', 'Hosts'],
+  ['cities', '/admin/cities', 'Cities'],
   ['sources', '/admin/sources', 'Sources'],
   ['reminders', '/admin/reminders', 'Reminders'],
   ['history', '/admin/history', 'History'],

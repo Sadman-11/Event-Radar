@@ -39,9 +39,9 @@ describe('every table', () => {
     const rows = await db.admin(`select n.nspname || '.' || c.relname as name, c.relrowsecurity as on,
       (select count(*)::int from pg_policy where polrelid = c.oid) as policies
       from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and n.nspname in ('public', 'private')`);
-    assert.equal(rows.length, 24);
+    assert.equal(rows.length, 27);
     assert.deepEqual(rows.filter((r) => !r.on).map((r) => r.name), []);
-    assert.deepEqual(rows.filter((r) => r.policies === 0).map((r) => r.name).sort(), ['private.clock', 'private.rate_limits', 'private.secrets']);
+    assert.deepEqual(rows.filter((r) => r.policies === 0).map((r) => r.name).sort(), ['private.clock', 'private.rate_limits', 'private.secrets', 'public.follows', 'public.host_members']);
   });
   it('gives a visitor no way to write', async () => {
     const rows = await db.admin(`select table_name, privilege_type from information_schema.role_table_grants
@@ -53,8 +53,8 @@ describe('every table', () => {
     const may = async (role) => (await db.admin(`select p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       left join pg_depend d on d.objid = p.oid and d.deptype = 'e'
       where n.nspname = 'public' and d.objid is null and has_function_privilege($1, p.oid, 'execute') order by 1`, [role])).map((r) => r.name);
-    assert.deepEqual(await may('anon'), ['claim_reminders', 'claim_source', 'finish_reminders', 'finish_source', 'invite_details', 'push_keys', 'push_public_key', 'unsubscribe']);
-    assert.deepEqual(await may('authenticated'), ['add_push', 'add_source', 'change_source', 'claim_reminders', 'claim_source', 'create_team', 'delete_account', 'delete_source', 'event_access', 'event_origins', 'failed_reminders', 'feed_cancellations', 'finish_reminders', 'finish_source', 'history', 'invite_details', 'join_team', 'keep_event', 'last_calls', 'merge_events', 'my_events', 'my_reminders', 'new_invite', 'people', 'push_keys', 'push_public_key', 'reminder_report', 'retry_reminder', 'review_event', 'review_note', 'set_going', 'set_reminders', 'set_role', 'source_report', 'undo_change', 'unsubscribe', 'use_tool']);
+    assert.deepEqual(await may('anon'), ['claim_reminders', 'claim_source', 'finish_reminders', 'finish_source', 'host_page', 'invite_details', 'push_keys', 'push_public_key', 'unsubscribe']);
+    assert.deepEqual(await may('authenticated'), ['add_city', 'add_host_member', 'add_push', 'add_source', 'change_source', 'claim_reminders', 'claim_source', 'create_host', 'create_team', 'delete_account', 'delete_source', 'event_access', 'event_origins', 'failed_reminders', 'feed_cancellations', 'finish_reminders', 'finish_source', 'follow_host', 'guest_list', 'history', 'host_page', 'host_people', 'hosts', 'invite_details', 'join_team', 'keep_event', 'last_calls', 'merge_events', 'my_events', 'my_hosts', 'my_reminders', 'new_invite', 'people', 'push_keys', 'push_public_key', 'reminder_report', 'remove_city', 'remove_host_member', 'rename_city', 'retry_reminder', 'review_event', 'review_note', 'set_going', 'set_host', 'set_reminders', 'set_role', 'source_report', 'undo_change', 'unsubscribe', 'use_tool']);
   });
   it('never runs with the owner’s rights from the public schema', async () => {
     assert.deepEqual(await db.admin(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace

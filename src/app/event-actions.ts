@@ -8,11 +8,13 @@ import { z } from 'zod';
 import type { ActionState } from '@/app/actions';
 import { href, isLocale, type Locale } from '@/i18n';
 import { checkDraft, draftFromFound, draftRow, makeSlug, type DraftErrors, type EventDraft } from '@/lib/events/draft';
-import { CITIES, PUBLIC_CATEGORIES } from '@/lib/events/types';
+import { cityList } from '@/lib/events/cities';
+import { PUBLIC_CATEGORIES } from '@/lib/events/types';
+import { myHosts } from '@/lib/hosts-data';
 import { openLink } from '@/lib/import/open-link';
 import { supabaseEnv } from '@/lib/supabase/env';
 import { EVENTS_TAG, sessionClient } from '@/lib/supabase/server';
-import { getViewer } from '@/lib/viewer';
+import { getViewer, safePath } from '@/lib/viewer';
 import { importEvent } from '@shared/import';
 
 type Trouble = 'signIn' | 'tooMany' | 'failed';
@@ -38,9 +40,9 @@ export async function readLink(input: string): Promise<ReadAnswer> {
 
 const text = (max: number) => z.string().max(max);
 const draftShape = z.object({
-  title: text(400), category: z.enum(['', ...PUBLIC_CATEGORIES]), audience: z.union([z.literal('public'), uuid]),
+  title: text(400), category: z.enum(['', ...PUBLIC_CATEGORIES]), audience: z.union([z.literal('public'), uuid, z.string().regex(/^host:[0-9a-f-]{36}$/)]),
   date: text(10), time: text(8), endDate: text(10), endTime: text(8), allDay: z.boolean(), online: z.boolean(),
-  city: z.enum(['', ...CITIES]), area: text(400), venue: text(400), host: text(400), paid: z.boolean(), priceMin: text(20), priceMax: text(20),
+  city: text(40), area: text(400), venue: text(400), host: text(400), paid: z.boolean(), priceMin: text(20), priceMax: text(20),
   websiteUrl: text(2100), registrationUrl: text(2100), capacity: text(20), description: text(20_000), imageUrl: text(500),
 });
 
@@ -64,6 +66,7 @@ export async function saveEvent(input: EventDraft, id: string | null): Promise<S
   if (!db) return { ok: false, message: 'signIn' };
 
   const errors = checkDraft(draft, Date.now(), id !== null);
+  if (!draft.online && draft.city && !(await cityList()).some((c) => c.slug === draft.city)) errors.city = 'needCity';
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   const { data: categories, error: noCategories } = await db.from('categories').select('id,slug').eq('slug', draft.category);
   if (noCategories || !categories[0]) return { ok: false, message: 'failed' };
@@ -73,12 +76,15 @@ export async function saveEvent(input: EventDraft, id: string | null): Promise<S
   if (id !== null) {
     const [{ data: access }, { data: old }] = await Promise.all([
       db.rpc('event_access', { event: id }),
-      db.from('events').select('slug,team_id,banner_image_url').eq('id', id).maybeSingle(),
+      db.from('events').select('slug,team_id,organizer_id,banner_image_url').eq('id', id).maybeSingle(),
     ]);
     if (!old || !(access as { can_edit: boolean }[] | null)?.[0]?.can_edit) return { ok: false, message: 'failed' };
     if (row.banner_image_url !== old.banner_image_url && row.banner_image_url && !row.banner_image_url.startsWith(posterBase())) return { ok: false, message: 'failed' };
-    // A public event that changes goes back to review, unless a moderator changed it.
-    const { error } = await db.from('events').update(old.team_id === null && !canPublish ? { ...row, status: 'pending' } : row).eq('id', id);
+    // A public event that changes goes back to review, unless a moderator or the people of its verified host changed it.
+    const direct = canPublish || (old.organizer_id !== null && (await myHosts()).some((h) => h.id === old.organizer_id && h.verified && !h.suspended));
+    // The host's own name is shown, so no other one is stored beside it.
+    const next = old.organizer_id === null ? row : { ...row, host_name: null };
+    const { error } = await db.from('events').update(old.team_id === null && !direct ? { ...next, status: 'pending' } : next).eq('id', id);
     if (error) return { ok: false, message: trouble(error) };
     if (old.banner_image_url !== row.banner_image_url) await dropPoster(db, old.banner_image_url as string | null, viewer.id);
     updateTag(EVENTS_TAG);
@@ -86,10 +92,15 @@ export async function saveEvent(input: EventDraft, id: string | null): Promise<S
   }
 
   if (row.banner_image_url && !row.banner_image_url.startsWith(`${posterBase()}${viewer.id}/`)) return { ok: false, message: 'failed' };
-  const team = draft.audience === 'public' ? null : draft.audience;
+  // The database would quietly drop a host that is not theirs and add the event in their own name, so it is checked first.
+  const asHost = draft.audience.startsWith('host:');
+  const host = asHost ? (await myHosts()).find((h) => `host:${h.id}` === draft.audience && !h.suspended) : undefined;
+  if (asHost && !host) return { ok: false, message: 'failed' };
+  const team = asHost || draft.audience === 'public' ? null : draft.audience;
+  const extra = host ? { organizer_id: host.id, host_name: null } : {};
   for (let tries = 0; ; tries++) {
     const slug = makeSlug(draft.title, draft.category, randomBytes(4).toString('hex').slice(0, 4 + tries));
-    const { error } = await db.from('events').insert({ ...row, slug, team_id: team, status: team || canPublish ? 'published' : 'pending' });
+    const { error } = await db.from('events').insert({ ...row, ...extra, slug, team_id: team, status: team || canPublish || host?.verified ? 'published' : 'pending' });
     if (!error) {
       updateTag(EVENTS_TAG);
       return { ok: true, slug };
@@ -142,7 +153,8 @@ export async function setCancelled(_: ActionState, form: FormData): Promise<Acti
   if (error) return { ok: false, message: trouble(error) };
   updateTag(EVENTS_TAG);
   const slug = z.string().regex(/^[\w-]+$/).safeParse(form.get('slug'));
-  redirect(href(localeOf(form), slug.success ? `/e/${slug.data}` : '/team'));
+  const to = href(localeOf(form), slug.success ? `/e/${slug.data}` : '/team');
+  redirect(safePath(String(form.get('back') ?? ''), to));
 }
 
 /** For something added by mistake. An event other people know about is cancelled instead. */

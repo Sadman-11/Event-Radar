@@ -7,7 +7,7 @@ import { CITIES, PUBLIC_CATEGORIES, type CityKey, type EventView, type PublicCat
 export interface EventDraft {
   title: string;
   category: PublicCategory | '';
-  /** A team's id, or `public` for everyone. */
+  /** A team's id, `public` for everyone, or `host:` and a host's id for everyone in that host's name. */
   audience: string;
   date: string;
   time: string;
@@ -199,9 +199,13 @@ export function draftFromFound(found: Found): Partial<EventDraft> {
   return out;
 }
 
+/** The Latin letters and numbers of a name, as part of an address. */
+export const slugWords = (title: string): string =>
+  title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
+
 /** `kuet-bitfest-2027-x7k2`. A Bangla title has no Latin letters, so it gets its type instead. */
 export function makeSlug(title: string, category: string, random: string): string {
-  const words = title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
+  const words = slugWords(title);
   return `${words.length >= 3 ? words : category.replace(/s$/, '')}-${random}`;
 }
 

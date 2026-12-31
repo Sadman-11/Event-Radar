@@ -1,6 +1,6 @@
 import { siteUrl } from '@/lib/site';
 import { publicEvents } from '@/lib/events/source';
-import type { EventView } from '@/lib/events/types';
+import { cityName, type EventView } from '@/lib/events/types';
 import { en } from '@/i18n/en';
 
 /** Public events for the Android app. The field names are the ones the app already reads. */
@@ -20,7 +20,7 @@ const toJson = (e: EventView) => ({
   website_url: `${siteUrl()}/e/${e.slug}`,
   registration_url: e.registrationUrl,
   category: { slug: e.category, name: en.category[e.category] },
-  location: e.online ? null : { venue_name: e.venue ?? e.area, city: e.city ? en.cities[e.city] : null },
+  location: e.online ? null : { venue_name: e.venue ?? e.area, city: e.city ? cityName(e.city, en.cities, e.cityName, 'en') : null },
   organizer: e.host ? { name: e.host.name } : null,
 });
 

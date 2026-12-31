@@ -86,7 +86,7 @@ export async function startSupabase(port = 0) {
       const sql =
         op === 'is' && value === 'null' ? `${id(key)} is null`
         : op === 'in' ? `${id(key)}::text = any(${bind(value.slice(1, -1).split(',').map((s) => s.replace(/^"|"$/g, '')))})`
-        : { eq: '=', gte: '>=', lte: '<=', ilike: 'ilike' }[op] ? `${id(key)} ${{ eq: '=', gte: '>=', lte: '<=', ilike: 'ilike' }[op]} ${bind(value)}`
+        : { eq: '=', gt: '>', lt: '<', gte: '>=', lte: '<=', ilike: 'ilike' }[op] ? `${id(key)} ${{ eq: '=', gt: '>', lt: '<', gte: '>=', lte: '<=', ilike: 'ilike' }[op]} ${bind(value)}`
         : null;
       if (!sql) throw Object.assign(new Error(`filter ${op} is not in the stand-in`), { status: 400 });
       filters.push(not ? `not (${sql})` : sql);

@@ -11,7 +11,8 @@ import { PeopleNames } from '@/components/ds/people';
 import { DEFAULT_REMINDERS, ReminderPanel } from '@/components/ds/reminder-panel';
 import { Sheet } from '@/components/ds/sheet';
 import { DeviceNotifications } from '@/components/reminders/device';
-import { fill, type Messages } from '@/i18n';
+import type { Messages } from '@/i18n';
+import { fill } from '@/i18n/config';
 import type { NotifyText } from '@/i18n/notify';
 import type { EventState, Teammate } from '@/lib/events/types';
 
@@ -38,12 +39,14 @@ interface EventActionsProps {
   accountHref: string;
   /** Emails reach this person, so a reminder can arrive without notifications. */
   emailOn: boolean;
+  /** Said next to the button on a host's events, before anyone taps it. */
+  hostNote?: string | undefined;
 }
 
 const row = 'tear-x flex min-h-13 w-full items-center font-semibold';
 
 /** RSVP, reminders, calendar and share. On phones the main button stays in a bar at the bottom. */
-export function EventActions({ eventId, t, teamText, team, teamGoing, closeLabel, state, title, url, registerUrl, pageUrl, links, moreHref, reminders: chosen, notify, accountHref, emailOn }: EventActionsProps) {
+export function EventActions({ eventId, t, teamText, team, teamGoing, closeLabel, state, title, url, registerUrl, pageUrl, links, moreHref, reminders: chosen, notify, accountHref, emailOn, hostNote }: EventActionsProps) {
   const [going, setGoing] = useState(() => team.some((p) => p.me && teamGoing.includes(p.id)));
   const [reminders, setReminders] = useState(chosen ?? DEFAULT_REMINDERS);
   const [deviceOn, setDeviceOn] = useState(true);
@@ -143,7 +146,8 @@ export function EventActions({ eventId, t, teamText, team, teamGoing, closeLabel
           {t.eventPage}
         </a>
       )}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2.5 rounded-t-card bg-paper px-3.5 pt-3.5 pb-[max(14px,env(safe-area-inset-bottom))] md:static md:rounded-none md:bg-transparent md:p-0">
+      <div className={`fixed inset-x-0 bottom-0 z-30 flex flex-wrap gap-x-2.5 gap-y-1.5 rounded-t-card bg-paper px-3.5 pb-[max(14px,env(safe-area-inset-bottom))] md:static md:rounded-none md:bg-transparent md:p-0 ${hostNote ? 'pt-2' : 'pt-3.5'}`}>
+        {hostNote && live && <p className="w-full text-center text-[14px] leading-[1.4] md:text-left">{hostNote}</p>}
         {state === 'open' || (state === 'full' && going) ? (
           <Button size="lg" variant={going ? 'primary' : 'brand'} aria-pressed={going} aria-busy={busy} onClick={busy ? undefined : toggleGoing} className="min-w-0 flex-1">
             {going && <CheckCircleIcon size={22} weight="fill" aria-hidden />}

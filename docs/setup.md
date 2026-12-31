@@ -19,7 +19,7 @@ Copy `.env.example` to `.env.local` and fill in the project's URL and publishabl
 In Supabase, under Authentication, URL Configuration:
 
 - **Site URL:** the site's public address.
-- **Redirect URLs:** `http://localhost:3000/auth/confirm**`, and the same path on the public address.
+- **Redirect URLs:** `http://localhost:3000/auth/confirm**`, the same path on the public address, and `app.eventradar.mobile://signed-in` for the Android app.
 
 ## 5. Let teammates get the email
 
@@ -28,10 +28,10 @@ Supabase's own email service only writes to people in your Supabase organisation
 - **Google.** In Google Cloud, set up the Google Auth Platform (audience: external) with the site's home, `/privacy` and `/terms` addresses under Branding. Create a client of the type "Web application" with one redirect address, `https://YOUR-PROJECT.supabase.co/auth/v1/callback`. Enter its ID and secret in Supabase under Authentication, Sign In / Providers, Google. Then choose "Publish app" under Audience, or only the testers you list can sign in. The button appears on the site by itself, within ten minutes.
 - **Your own email sender.** Under Authentication, Emails, SMTP Settings, enter a sender. With Gmail that is `smtp.gmail.com`, port 465, your address, and an app password.
 
-Then change the link in the "Magic Link" and "Confirm signup" templates, so it also works when the email is opened in another browser:
+Then change the link in the "Magic Link" and "Confirm signup" templates, so it also works when the email is opened in another browser. The first half is for the Android app, because mail apps only open web addresses:
 
 ```html
-<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Sign in to Event Radar</a>
+<a href="{{ if eq .RedirectTo "app.eventradar.mobile://signed-in" }}{{ .ConfirmationURL }}{{ else }}{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email{{ end }}">Sign in to Event Radar</a>
 ```
 
 ## 6. Make yourself the admin
@@ -51,6 +51,8 @@ From then on, roles are given on the site: your account page, "Admin pages", Peo
 | Sources, history with undo, and whether reminders go out | yes | yes |
 | Everyone's name and email address, and giving roles | no | yes |
 | Teams' events, who is going where, private dates | no | no |
+
+**Hosts.** Anyone signed in can start a host page under "Your hosts". Its events wait for review until a moderator verifies it under "Hosts"; after that they are on the site at once. A new name takes the verification away. A host sees the names of people who say they are going to its events, never their email addresses.
 
 In the review queue on a computer: `A` approve, `X` reject, `E` edit, `M` compare with a likely repeat, `J` and `K` next and previous, `U` undo.
 

@@ -74,14 +74,14 @@ export async function homeData(filters: EventFilters, now: Date): Promise<HomeDa
 type Params = Record<string, string | string[] | undefined>;
 
 /** Reads filters from the address bar and ignores anything it does not recognise. */
-export function parseFilters(params: Params): EventFilters {
+export function parseFilters(params: Params, added: string[] = []): EventFilters {
   const one = (k: string) => (typeof params[k] === 'string' ? (params[k] as string) : undefined);
   const pick = <T extends string>(value: string | undefined, allowed: readonly T[]) =>
     value && (allowed as readonly string[]).includes(value) ? (value as T) : undefined;
   const day = one('day');
   return {
     category: pick(one('category'), PUBLIC_CATEGORIES),
-    city: pick(one('city'), [...CITIES, 'all'] as const),
+    city: pick(one('city'), [...CITIES, ...added, 'all']),
     day: day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined,
     range: pick(one('range'), ['today', 'weekend', 'month'] as const),
     price: pick(one('price'), ['free', 'paid'] as const),

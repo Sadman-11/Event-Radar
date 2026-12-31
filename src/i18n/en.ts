@@ -116,4 +116,5 @@ export const en = {
 };
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
-export type Messages = Widen<typeof en>;
+/** `cities` holds the built-in ones; a city a moderator added carries its own names. */
+export type Messages = Widen<typeof en> & { cities: Record<string, string> };

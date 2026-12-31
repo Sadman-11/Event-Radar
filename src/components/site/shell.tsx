@@ -6,6 +6,7 @@ import { CalendarBlankIcon, MagnifyingGlassIcon, PlusIcon, UserIcon, UsersIcon }
 import { Logo } from '@/components/ds/logo';
 import { fill, getMessages, href, type Locale } from '@/i18n';
 import { GITHUB_URL } from '@/lib/site';
+import { MenuSpot } from './menu-spot';
 import { ThemeToggle } from './theme-toggle';
 
 type Tab = 'discover' | 'team' | 'calendar' | 'create' | 'me';
@@ -32,16 +33,18 @@ function LanguageSwitch({ locale, path, className = '' }: { locale: Locale; path
 function Header({ locale, path, active }: { locale: Locale; path: string; active?: Tab }) {
   const t = getMessages(locale).nav;
   const link = (tab: Tab, to: string, label: string) => (
-    <Link href={href(locale, to)} aria-current={active === tab ? 'page' : undefined} className={`inline-flex h-11 items-center px-2 font-semibold decoration-2 underline-offset-8 hover:underline ${active === tab ? 'underline' : ''}`}>
+    <Link href={href(locale, to)} aria-current={active === tab ? 'page' : undefined} className={`relative isolate inline-flex h-11 items-center rounded-full px-4 font-semibold decoration-2 underline-offset-4 ${active === tab ? '' : 'hover:underline'}`}>
+      {active === tab && <MenuSpot menu="top" className="bg-paper" />}
       {label}
     </Link>
   );
   return (
-    <header className="mx-auto flex max-w-[1440px] items-center gap-1 px-4 py-2 md:gap-4 md:px-10 md:py-4">
+    <header className="lg:frost lg:sticky lg:top-0 lg:z-30">
+      <div className="mx-auto flex max-w-[1440px] items-center gap-1 px-4 py-2 md:gap-4 md:px-10 md:py-4 lg:py-3">
       <Link href={href(locale, '/')} aria-label={t.home} className="mr-auto inline-flex h-11 items-center lg:mr-3">
         <Logo />
       </Link>
-      <nav aria-label={t.main} className="mr-auto hidden gap-2 lg:flex">
+      <nav aria-label={t.main} className="relative mr-auto hidden gap-1 lg:flex">
         {link('discover', '/', t.discover)}
         {link('team', '/team', t.team)}
         {link('calendar', '/calendar', t.calendar)}
@@ -51,6 +54,7 @@ function Header({ locale, path, active }: { locale: Locale; path: string; active
       <LanguageSwitch locale={locale} path={path} />
       <AccountLink locale={locale} />
       <ButtonLink href={href(locale, '/create')} className="hidden! md:inline-flex!">{t.createEvent}</ButtonLink>
+      </div>
     </header>
   );
 }
@@ -65,9 +69,10 @@ function TabBar({ locale, active }: { locale: Locale; active?: Tab }) {
     { key: 'me', to: '/me', label: t.myDates, Icon: UserIcon },
   ] as const;
   return (
-    <nav aria-label={t.main} className="fixed inset-x-3.5 bottom-[max(14px,env(safe-area-inset-bottom))] z-30 grid h-16.5 grid-cols-[repeat(5,auto)] items-stretch rounded-full bg-coal px-2.5 text-white md:hidden dark:bg-paper">
+    <nav aria-label={t.main} className="fixed inset-x-3.5 bottom-[max(14px,env(safe-area-inset-bottom))] z-30 grid h-16.5 grid-cols-[repeat(5,auto)] items-stretch rounded-full px-2 py-1.5 text-white frost [--frost:var(--color-coal)] md:hidden dark:[--frost:var(--color-paper)]">
       {tabs.map(({ key, to, label, Icon }) => (
-        <Link key={key} href={href(locale, to)} aria-current={active === key ? 'page' : undefined} className={`grid content-center justify-items-center gap-1 rounded-full px-1 text-[12px] leading-none whitespace-nowrap font-semibold ${active === key ? '' : 'text-white/75'}`}>
+        <Link key={key} href={href(locale, to)} aria-current={active === key ? 'page' : undefined} className={`relative isolate grid content-center justify-items-center gap-1 rounded-full px-1 text-[12px] leading-none whitespace-nowrap font-semibold ${active === key ? '' : 'text-white/85'}`}>
+          {active === key && <MenuSpot menu="tabs" className="bg-white/18" />}
           <Icon size={22} weight={active === key ? 'fill' : 'regular'} aria-hidden />
           {label}
         </Link>

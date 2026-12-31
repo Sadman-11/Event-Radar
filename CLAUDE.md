@@ -29,7 +29,8 @@ A place where the owner and their teammates see the upcoming events they are tak
 
 ## Never
 
-- Generated illustrations, blobs, gradients, glass, glow, 3D, phone mockups, sparkles, radar circles, stock or AI people.
+- Glass anywhere but the menus. The menus and the space behind a sheet are a matte, see-through layer (`frost`), without shine, light edges or glow.
+- Generated illustrations, blobs, gradients, glow, 3D, phone mockups, sparkles, radar circles, stock or AI people.
 - Emoji as icons. Rows of identical icon cards. Small capital labels above headings. Monospace for small text. Facts strung together with dots.
 - Invented numbers, testimonials, partner logos or sample events in production.
 - "Unlock", "seamless", "elevate", "all in one place", or lorem ipsum.

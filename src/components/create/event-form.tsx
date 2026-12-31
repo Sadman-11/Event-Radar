@@ -11,9 +11,10 @@ import { Notice } from '@/components/ds/notice';
 import { SwitchRow } from '@/components/ds/switch';
 import type { CreateText } from '@/i18n/create';
 import type { Locale } from '@/i18n/config';
+import { hostText } from '@/i18n/host';
 import { AREAS } from '@/lib/events/areas';
 import { checkDraft, draftRow, draftTimes, type DraftErrors, type EventDraft } from '@/lib/events/draft';
-import { CITIES, PUBLIC_CATEGORIES, type CityKey, type EventView, type PublicCategory } from '@/lib/events/types';
+import { PUBLIC_CATEGORIES, type CityKey, type EventView, type PublicCategory } from '@/lib/events/types';
 import { Pills, Problem, shrink } from './parts';
 
 const STEPS = ['basics', 'when', 'where', 'details', 'review'] as const;
@@ -34,6 +35,8 @@ interface EventFormProps {
   /** Set when an existing event is being changed. */
   eventId?: string;
   teams: { id: string; name: string }[];
+  /** Hosts in whose name they may add. */
+  hosts?: { id: string; name: string; verified: boolean }[];
   /** Their public events go live without a review. */
   trusted: boolean;
   categories: Record<PublicCategory, string>;
@@ -47,19 +50,19 @@ interface EventFormProps {
 const fillIn = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? '');
 
 /** The card as the site will draw it, from whatever has been filled in so far. */
-function toCard(d: EventDraft, t: CreateText): EventView {
+function toCard(d: EventDraft, t: CreateText, cities: Record<string, string>): EventView {
   const today = new Date();
   const times = draftTimes(d) ?? { start: today.toISOString(), end: new Date(today.getTime() + 7_200_000).toISOString() };
   const row = draftRow({ ...d, date: d.date || '2027-01-01', time: d.time || '09:00', paid: d.paid && /\d/.test(d.priceMin), priceMin: d.priceMin.replace(/\D/g, '') || '0', priceMax: d.priceMax.replace(/\D/g, '') || '0' });
   return {
     id: 'sample-preview', slug: 'preview', title: d.title.trim() || t.name, titleLang: /[\u0980-\u09ff]/.test(d.title || t.name) ? 'bn' : 'en', description: '',
-    category: d.category || 'meetups', startsAt: times.start, endsAt: times.end, allDay: d.allDay, online: d.online, city: d.city || null, area: row.area, venue: row.venue,
+    category: d.category || 'meetups', startsAt: times.start, endsAt: times.end, allDay: d.allDay, online: d.online, city: d.city || null, ...(d.city && cities[d.city] ? { cityName: { en: cities[d.city]!, bn: cities[d.city]! } } : {}), area: row.area, venue: row.venue,
     priceMin: row.price_min_cents / 100, priceMax: Math.max(row.price_max_cents, row.price_min_cents) / 100, websiteUrl: null, registrationUrl: null, going: 0, team: [], saved: false,
-    teamOnly: d.audience !== 'public', capacity: null, host: null, cancelled: false, previousStartsAt: null, featured: false, imageUrl: null, unlisted: null,
+    teamOnly: d.audience !== 'public' && !d.audience.startsWith('host:'), capacity: null, host: null, cancelled: false, previousStartsAt: null, featured: false, imageUrl: null, unlisted: null,
   };
 }
 
-export function EventForm({ locale, t, start, eventId, teams, trusted, categories, cities, root, after }: EventFormProps) {
+export function EventForm({ locale, t, start, eventId, teams, hosts = [], trusted, categories, cities, root, after }: EventFormProps) {
   const router = useRouter();
   const [draft, setDraft] = useState(start);
   const [step, setStep] = useState(0);
@@ -84,7 +87,8 @@ export function EventForm({ locale, t, start, eventId, teams, trusted, categorie
       const old = JSON.parse(localStorage.getItem(KEPT) ?? 'null') as Partial<EventDraft> | null;
       if (!old || typeof old.title !== 'string' || start.title) return;
       const known = Object.fromEntries(Object.entries(start).map(([k, v]) => [k, typeof old[k as keyof EventDraft] === typeof v ? old[k as keyof EventDraft] : v])) as unknown as EventDraft;
-      if (known.audience !== 'public' && !teams.some((team) => team.id === known.audience)) known.audience = start.audience;
+      // A host named in the address wins over what was kept.
+      if (start.audience.startsWith('host:') || (known.audience !== 'public' && ![...teams.map((team) => team.id), ...hosts.map((h) => `host:${h.id}`)].includes(known.audience))) known.audience = start.audience;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the server cannot know what this browser kept
       setDraft(known);
       setSeveral(Boolean(known.endDate));
@@ -92,7 +96,7 @@ export function EventForm({ locale, t, start, eventId, teams, trusted, categorie
     } catch {
       // Nothing usable was kept.
     }
-  }, [fresh, start, teams]);
+  }, [fresh, start, teams, hosts]);
 
   const change = (next: Partial<EventDraft>) => {
     setDraft((d) => {
@@ -196,9 +200,13 @@ export function EventForm({ locale, t, start, eventId, teams, trusted, categorie
 
   const err = (k: keyof EventDraft) => (errors[k] ? t.errors[errors[k]] : undefined);
   const input = (k: keyof EventDraft) => ({ id: `ev-${k}`, value: draft[k] as string, onChange: (e: { target: { value: string } }) => change({ [k]: e.target.value }), error: err(k) });
-  const isPublic = draft.audience === 'public';
+  const chosen = hosts.find((h) => `host:${h.id}` === draft.audience);
+  const isPublic = draft.audience === 'public' || draft.audience.startsWith('host:');
+  /** Goes on the site without a review. */
+  const direct = trusted || chosen?.verified === true;
+  const ht = hostText[locale];
   const number = (n: number) => new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en').format(n);
-  const card = <EventCard event={toCard(draft, t)} locale={locale} now={new Date()} morph={false} />;
+  const card = <EventCard event={toCard(draft, t, cities)} locale={locale} now={new Date()} morph={false} />;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(320px,5fr)] lg:gap-12">
@@ -244,8 +252,8 @@ export function EventForm({ locale, t, start, eventId, teams, trusted, categorie
               <Pills legend={t.type} name="ev-category" value={draft.category} options={PUBLIC_CATEGORIES.map((c) => [c, categories[c]])} onChange={(category) => change({ category })} error={err('category')} />
               {fresh && (
                 <Pills
-                  legend={t.audience} name="ev-audience" value={draft.audience} options={[...teams.map((x): [string, string] => [x.id, x.name]), ['public', t.everyone]]} onChange={(audience) => change({ audience })}
-                  hint={<>{isPublic ? (trusted ? null : t.everyoneHint) : t.teamHint}{teams.length === 0 && <> <a href={`${root}/team`} className="font-semibold text-ink underline underline-offset-4">{t.noTeam}</a></>}</>}
+                  legend={t.audience} name="ev-audience" value={draft.audience} options={[...teams.map((x): [string, string] => [x.id, x.name]), ...hosts.map((h): [string, string] => [`host:${h.id}`, ht.asHost.replace('{name}', () => h.name)]), ['public', t.everyone]]} onChange={(audience) => change({ audience })}
+                  hint={<>{chosen ? (chosen.verified ? ht.asVerified : ht.asUnverified) : isPublic ? (trusted ? null : t.everyoneHint) : t.teamHint}{teams.length === 0 && <> <a href={`${root}/team`} className="font-semibold text-ink underline underline-offset-4">{t.noTeam}</a></>}</>}
                 />
               )}
             </>
@@ -279,11 +287,11 @@ export function EventForm({ locale, t, start, eventId, teams, trusted, categorie
                     <Field id="ev-city" label={t.city} error={err('city')}>
                       <Select id="ev-city" value={draft.city} aria-invalid={errors.city ? true : undefined} aria-describedby={errors.city ? 'ev-city-error' : undefined} onChange={(e) => change({ city: e.target.value as CityKey | '' })}>
                         <option value="">{t.chooseCity}</option>
-                        {CITIES.map((c) => <option key={c} value={c}>{cities[c]}</option>)}
+                        {Object.entries(cities).map(([slug, name]) => <option key={slug} value={slug}>{name}</option>)}
                       </Select>
                     </Field>
                     <Field {...input('area')} label={t.area} list="ev-areas" maxLength={80} autoComplete="off" />
-                    <datalist id="ev-areas">{draft.city && AREAS[draft.city].map((a) => <option key={a.en} value={a.en}>{a.bn}</option>)}</datalist>
+                    <datalist id="ev-areas">{draft.city && (AREAS as Record<string, { en: string; bn: string }[] | undefined>)[draft.city]?.map((a) => <option key={a.en} value={a.en}>{a.bn}</option>)}</datalist>
                   </div>
                   <Field {...input('venue')} label={t.venue} hint={t.venueHint} maxLength={160} autoComplete="off" />
                 </>
@@ -295,7 +303,7 @@ export function EventForm({ locale, t, start, eventId, teams, trusted, categorie
             <>
               <Field {...input('registrationUrl')} label={t.register} hint={t.registerHint} type="url" inputMode="url" autoComplete="off" />
               <Field {...input('websiteUrl')} label={t.page} type="url" inputMode="url" autoComplete="off" />
-              <Field {...input('host')} label={t.host} hint={t.hostHint} maxLength={120} autoComplete="off" />
+              {!draft.audience.startsWith('host:') && <Field {...input('host')} label={t.host} hint={t.hostHint} maxLength={120} autoComplete="off" />}
               <Pills legend={t.price} name="ev-paid" value={draft.paid ? 'paid' : 'free'} options={[['free', t.free], ['paid', t.paid]]} onChange={(v) => change({ paid: v === 'paid' })} />
               {draft.paid && (
                 <div className="grid gap-5 sm:grid-cols-2">
@@ -329,7 +337,7 @@ export function EventForm({ locale, t, start, eventId, teams, trusted, categorie
           {now === 'review' && (
             <>
               <div inert className="w-full max-w-[440px] [--cut:var(--color-paper)] lg:hidden">{card}</div>
-              <p className="max-w-[36em]">{isPublic ? (fresh ? (trusted ? null : t.everyoneHint) : trusted ? null : t.resend) : t.teamHint}</p>
+              <p className="max-w-[36em]">{chosen && fresh ? (chosen.verified ? ht.asVerified : ht.asUnverified) : isPublic ? (fresh ? (direct ? null : t.everyoneHint) : direct ? null : t.resend) : t.teamHint}</p>
             </>
           )}
           <div aria-live="polite">{message && <Problem id="ev-message">{message}</Problem>}</div>
@@ -339,13 +347,13 @@ export function EventForm({ locale, t, start, eventId, teams, trusted, categorie
           {step > 0 && <Button size="lg" variant="line" onClick={() => go(step - 1)}>{t.back}</Button>}
           {/* The key keeps a double tap on "Next" from also pressing "Add event". */}
           <Button key={now === 'review' ? 'save' : 'next'} type="submit" size="lg" variant="brand" aria-busy={saving} disabled={saving || adding} className="min-w-0 flex-1 md:flex-none md:px-12">
-            {now !== 'review' ? t.next : saving ? t.saving : !fresh ? t.change : isPublic && !trusted ? t.send : t.save}
+            {now !== 'review' ? t.next : saving ? t.saving : !fresh ? t.change : isPublic && !direct ? t.send : t.save}
           </Button>
         </div>
       </form>
 
       <aside className="hidden content-start gap-3 lg:grid">
-        <div className="sticky top-6 grid gap-3">
+        <div className="sticky top-6 grid gap-3 lg:top-22">
           <p className="font-bold">{t.preview}</p>
           <div inert>{card}</div>
         </div>

@@ -13,13 +13,14 @@ import { breadcrumbs, JsonLd } from '@/components/site/json-ld';
 import { Shell } from '@/components/site/shell';
 import { fill, getMessages, href, type Locale } from '@/i18n';
 import { createText } from '@/i18n/create';
+import { hostPageText } from '@/i18n/host-page';
 import { notifyText } from '@/i18n/notify';
 import { googleCalendarUrl, outlookCalendarUrl, venueText } from '@/lib/calendar/links';
 import { landingPath, landingText, type Landing } from '@/lib/events/places';
 import { getEvent, similarEvents } from '@/lib/events/query';
 import { eventAccess, getTeam, movedTo, myReminders, reviewNote } from '@/lib/events/source';
 import { sampleEventsEnabled } from '@/lib/events/sample';
-import { eventState, type EventView } from '@/lib/events/types';
+import { cityName, eventState, type EventView } from '@/lib/events/types';
 import { formatDay, formatNumber, formatTime } from '@/lib/format';
 import { pageMeta, shorten, SITE_NAME } from '@/lib/seo';
 import { emailIsSetUp } from '@/lib/reminders/setup';
@@ -88,17 +89,22 @@ export default async function EventPage({ params }: Props) {
   const state = eventState(event, now);
   const start = new Date(event.startsAt);
   const end = new Date(event.endsAt);
-  const city = event.city ? t.cities[event.city] : null;
+  const city = event.city ? cityName(event.city, t.cities, event.cityName, locale) : null;
   const url = siteUrl() + href(locale, `/e/${slug}`);
   const similar = await similarEvents(event, now);
   const team = await getTeam();
   const access = await eventAccess(event);
   const note = await reviewNote(event);
   const own = createText[locale].own;
+  const hostSlug = event.host?.slug;
+  // Sample hosts have no page of their own.
+  const hostHref = hostSlug && !event.id.startsWith('sample-') ? href(locale, `/h/${hostSlug}`) : null;
+  const [beforeHost, afterHost] = e.hostedBy.split('{host}');
   const left = event.capacity === null ? null : event.capacity - event.going;
   const maps = `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: venueText(event, city) })}`;
   const place = event.city ?? 'bangladesh';
-  const lists: Landing[] = [{ place }, { place, category: event.category }];
+  const names = event.cityName ? { names: event.cityName } : {};
+  const lists: Landing[] = [{ place, ...names }, { place, category: event.category, ...names }];
   const steps: [string, string][] = [[SITE_NAME, siteUrl() + href(locale, '/')], ...lists.map((l): [string, string] => [landingText(l, locale).title, siteUrl() + href(locale, landingPath(l))]), [event.title, url]];
 
   return (
@@ -153,6 +159,7 @@ export default async function EventPage({ params }: Props) {
             reminders={await myReminders(event)}
             notify={notifyText[locale]}
             accountHref={href(locale, '/account#reminders')}
+            hostNote={hostSlug ? hostPageText[locale].seesName : undefined}
             emailOn={emailIsSetUp() && ((await getViewer())?.emailReminders ?? false)}
             links={{ google: googleCalendarUrl(event, url, city), outlook: outlookCalendarUrl(event, url, city), ics: href(locale, `/e/${slug}/calendar.ics`) }}
           />}
@@ -168,7 +175,11 @@ export default async function EventPage({ params }: Props) {
           )}
         </section>
         {event.host && <section className="px-1.5 pt-2 lg:px-0">
-          <h2 className="mb-4 text-[22px]">{fill(e.hostedBy, { host: event.host.name })}</h2>
+          <h2 className="mb-4 text-[22px] [overflow-wrap:anywhere]">
+            {beforeHost}
+            {hostHref ? <Link href={hostHref} className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4">{event.host.name}</Link> : event.host.name}
+            {afterHost}
+          </h2>
           {event.host.verified && (
             <p className="flex items-center gap-2 font-semibold"><SealCheckIcon size={22} weight="fill" className="text-violet dark:text-lilac" aria-hidden />{e.verified}</p>
           )}

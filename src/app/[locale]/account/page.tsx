@@ -9,6 +9,7 @@ import { Field } from '@/components/ds/field';
 import { ReminderSettings } from '@/components/reminders/settings';
 import { Shell } from '@/components/site/shell';
 import { fill, getMessages, href, type Locale } from '@/i18n';
+import { hostText } from '@/i18n/host';
 import { notifyText } from '@/i18n/notify';
 import { emailIsSetUp } from '@/lib/reminders/setup';
 import { getViewer } from '@/lib/viewer';
@@ -44,6 +45,7 @@ export default async function AccountPage({ params }: Props) {
           {viewer.email && <p className="[overflow-wrap:anywhere]">{fill(t.signedIn, { email: viewer.email })}</p>}
           <div className="flex flex-wrap gap-2.5">
             {viewer.role !== 'member' && <ButtonLink size="sm" variant="brand" href="/admin">{t.admin}</ButtonLink>}
+            <ButtonLink size="sm" variant="line" href={href(locale, '/host')}>{hostText[locale].title}</ButtonLink>
             <SignOut locale={locale} label={t.signOut} />
             <ConfirmAction action={deleteAccount} label={t.delete} title={t.deleteTitle} body={t.deleteBody} confirm={t.deleteConfirm} closeLabel={m.filters.close} messages={m.answers} hidden={{ locale }} />
           </div>

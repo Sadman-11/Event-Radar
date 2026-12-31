@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { publicClient, sessionClient } from '@/lib/supabase/server';
 import { getMyTeams, getViewer } from '@/lib/viewer';
 import { sampleEvents, sampleEventsEnabled, sampleTeam } from './sample';
-import { CITIES, PUBLIC_CATEGORIES, type CityKey, type EventView, type PublicCategory, type Teammate } from './types';
+import { CITIES, PUBLIC_CATEGORIES, type EventView, type PublicCategory, type Teammate } from './types';
 
 /** One row of the `event_cards` view. */
 export interface EventRow {
@@ -13,6 +13,8 @@ export interface EventRow {
   website_url: string | null; registration_url: string | null; image_url: string | null;
   going: number; capacity: number | null; status: string; previous_starts_at: string | null; featured: boolean;
   team_id: string | null; host_slug: string | null; host_name: string | null; host_verified: boolean;
+  /** Only filled for a city that a moderator added. */
+  city_name_en?: string | null; city_name_bn?: string | null;
 }
 
 const HOUR = 3_600_000;
@@ -36,7 +38,8 @@ function toView(row: EventRow): EventView {
     endsAt: new Date(row.ends_at).toISOString(),
     allDay: row.all_day,
     online: row.online,
-    city: oneOf<CityKey>(row.city, CITIES),
+    city: row.city_name_en ? row.city : oneOf(row.city, CITIES),
+    ...(row.city_name_en ? { cityName: { en: row.city_name_en, bn: row.city_name_bn ?? row.city_name_en } } : {}),
     area: row.area,
     venue: row.venue,
     priceMin: row.price_min,
@@ -208,3 +211,37 @@ export const eventBySlug = cache(async (slug: string, nowKey: number): Promise<E
   const row = answer && rows(answer)[0];
   return row ? ((await withPeople([toView(row)]))[0] ?? null) : null;
 });
+
+export interface Host {
+  id: string; slug: string; name: string; about: string | null; website: string | null; logo_url: string | null;
+  verified: boolean; suspended: boolean; followers: number; following: boolean;
+  /** The viewer looks after it. */
+  mine: boolean;
+}
+
+/** A host's page. Null when there is none, or it is suspended. */
+export const getHost = cache(async (slug: string): Promise<Host | null> => {
+  const db = (await getViewer()) ? await sessionClient() : publicClient();
+  if (!db) return null;
+  const { data, error } = await db.rpc('host_page', { host_slug: slug });
+  if (error) throw new Error(error.message);
+  const host = (data as Host[] | null)?.[0];
+  return host && !host.suspended ? { ...host, followers: Number(host.followers) } : null;
+});
+
+/** What is on the site in a host's name: what is coming, soonest first, and the latest few that are over. */
+export async function hostEvents(slug: string, now: Date): Promise<{ upcoming: EventView[]; past: EventView[] }> {
+  const db = (await getViewer()) ? await sessionClient() : publicClient();
+  if (!db) return { upcoming: [], past: [] };
+  // Rounded to the hour, so visitors share one answer.
+  const hour = new Date(Math.floor(now.getTime() / HOUR) * HOUR).toISOString();
+  const list = () => db.from('event_cards').select('*').eq('host_slug', slug).is('team_id', null).in('status', ['published', 'cancelled']);
+  const [next, over] = await Promise.all([
+    list().gte('ends_at', hour).order('starts_at').limit(60),
+    list().lt('ends_at', hour).order('starts_at', { ascending: false }).limit(6),
+  ]);
+  const soon = rows(next).map(toView);
+  // What ended since the hour began came with the first answer.
+  const justOver = soon.filter((e) => new Date(e.endsAt) < now).reverse();
+  return { upcoming: await withPeople(soon.filter((e) => new Date(e.endsAt) >= now)), past: [...justOver, ...rows(over).map(toView)].slice(0, 6) };
+}

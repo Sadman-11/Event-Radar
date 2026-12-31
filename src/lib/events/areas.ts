@@ -1,6 +1,6 @@
-import type { CityKey } from './types';
+import type { BuiltInCity } from './types';
 
-const NAMES: Record<CityKey, [en: string, bn: string][]> = {
+const NAMES: Record<BuiltInCity, [en: string, bn: string][]> = {
   dhaka: [
     ['Aftabnagar', 'আফতাবনগর'], ['Agargaon', 'আগারগাঁও'], ['Badda', 'বাড্ডা'], ['Banani', 'বনানী'], ['Bashundhara', 'বসুন্ধরা'], ['Dhanmondi', 'ধানমন্ডি'],
     ['Farmgate', 'ফার্মগেট'], ['Gulshan', 'গুলশান'], ['Mirpur', 'মিরপুর'], ['Mohakhali', 'মহাখালী'], ['Mohammadpur', 'মোহাম্মদপুর'], ['Motijheel', 'মতিঝিল'],
@@ -16,7 +16,7 @@ const NAMES: Record<CityKey, [en: string, bn: string][]> = {
 };
 
 /** Parts of each city that the form suggests. People can still type any other. */
-export const AREAS = Object.fromEntries(Object.entries(NAMES).map(([city, list]) => [city, list.map(([en, bn]) => ({ en, bn }))])) as Record<CityKey, { en: string; bn: string }[]>;
+export const AREAS = Object.fromEntries(Object.entries(NAMES).map(([city, list]) => [city, list.map(([en, bn]) => ({ en, bn }))])) as Record<BuiltInCity, { en: string; bn: string }[]>;
 
 /** Anything not listed is shown the way the host typed it. */
 export const bnAreas: Record<string, string> = Object.fromEntries(Object.values(NAMES).flat());

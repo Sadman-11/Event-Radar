@@ -88,9 +88,11 @@ export const EVENTS_PER_PAGE = 30;
 export type StateFilter = 'published' | 'pending' | 'cancelled' | 'archived' | 'past';
 
 /** One page of public events. One more than fits is asked for, to know whether there is another page. */
-export async function listEvents(db: Db, { q, state, page }: { q: string; state: StateFilter; page: number }): Promise<{ events: EventView[]; more: boolean }> {
+export async function listEvents(db: Db, { q, state, page, host }: { q: string; state: StateFilter; page: number; host?: string | undefined }): Promise<{ events: EventView[]; more: boolean }> {
   const now = new Date().toISOString();
   let query = db.from('event_cards').select('*').is('team_id', null).eq('status', state === 'past' ? 'published' : state);
+  // The cards know a host by its address, not by its id.
+  if (host !== undefined) query = query.eq('host_slug', host);
   if (state === 'published') query = query.gte('ends_at', now);
   if (state === 'past') query = query.lte('ends_at', now);
   // % and _ mean "anything" in a search, so typed ones are taken literally.
