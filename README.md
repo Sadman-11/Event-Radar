@@ -19,8 +19,8 @@ See the upcoming events you and your teammates are taking part in, and get remin
 - A team's own events stay inside the team. People outside it cannot open them.
 - Look around without an account. Sign in with a link by email, with no password.
 - Register on the host's own page. Event Radar does not sell tickets.
-
-Adding events on the website, the calendar and website reminders are still being built.
+- Add an event from a link or a post, for your team or for everyone. Public ones are reviewed first.
+- See your month in the calendar, keep private dates, and get reminders as notifications or emails.
 
 ## The Android app
 
@@ -49,6 +49,7 @@ Open http://localhost:3000. Without a database it shows sample events. [docs/set
 | --- | --- |
 | `corepack pnpm test` | Dates, search rules, share cards and finding duplicate events |
 | `corepack pnpm test:db` | Who can read and change what, on a temporary Postgres |
+| `corepack pnpm test:e2e` | The site in a real browser. Needs `CHROME`, the path to Chrome |
 | `corepack pnpm typecheck` | Types |
 | `corepack pnpm lint` | Code style |
 

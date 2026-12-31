@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ds/button';
 import { DownloadSimpleIcon } from '@/components/ds/icons';
 
-/** Everything the first version of the site kept in the browser, whatever version its keys were at. */
-const OLD = /^eventradar_/i;
+/** The lists the first version kept in the browser, whatever version its keys were at. Not its theme setting. */
+const OLD = /^eventradar_(?=(events|submissions|sources|audit|bookmarks)_v\d+$)/;
 
 type Found = Record<string, unknown>;
 
