@@ -49,7 +49,10 @@ async function drop(problem: Problem | null = null) {
 }
 
 let watched: Database | undefined;
-async function database(): Promise<Database> {
+/** Who is signed in, for the parts of the app that ask on their behalf. */
+export const currentPerson = (): string | null => state.me?.id ?? null;
+
+export async function database(): Promise<Database> {
   const db = await backend();
   if (watched !== db) {
     watched = db;

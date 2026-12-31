@@ -11,7 +11,7 @@ import { OwnerTools } from '@/components/event/owner-tools';
 import { EventPoster } from '@/components/event/poster';
 import { breadcrumbs, JsonLd } from '@/components/site/json-ld';
 import { Shell } from '@/components/site/shell';
-import { fill, getMessages, href, type Locale } from '@/i18n';
+import { fill, getMessages, href, type Locale, type Messages } from '@/i18n';
 import { createText } from '@/i18n/create';
 import { hostPageText } from '@/i18n/host-page';
 import { notifyText } from '@/i18n/notify';
@@ -21,7 +21,7 @@ import { getEvent, similarEvents } from '@/lib/events/query';
 import { eventAccess, getTeam, movedTo, myReminders, reviewNote } from '@/lib/events/source';
 import { sampleEventsEnabled } from '@/lib/events/sample';
 import { cityName, eventState, type EventView } from '@/lib/events/types';
-import { formatDay, formatNumber, formatTime } from '@/lib/format';
+import { dayKey, formatDay, formatNumber, formatTime } from '@/lib/format';
 import { pageMeta, shorten, SITE_NAME } from '@/lib/seo';
 import { emailIsSetUp } from '@/lib/reminders/setup';
 import { siteUrl } from '@/lib/site';
@@ -37,6 +37,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const start = new Date(event.startsAt);
   const facts = `${formatDay(start, locale)}, ${event.allDay ? t.event.allDay : formatTime(start, locale)}. ${placeText(event, t, locale)}. ${priceText(event, t, locale)}.`;
   return pageMeta({ locale, path: `/e/${slug}`, title: event.title, description: shorten(`${facts} ${event.description}`), index: !event.id.startsWith('sample-') && !event.teamOnly && !event.unlisted });
+}
+
+/** "9:00 AM to 5:00 PM", and the last day as well when it ends on another one. */
+function timeText(event: EventView, t: Messages['event'], locale: Locale): string {
+  const start = new Date(event.startsAt);
+  const end = new Date(event.endsAt);
+  const day = dayKey(start) === dayKey(end) ? null : formatDay(end, locale);
+  if (event.allDay) return day ? fill(t.untilDay, { day }) : t.allDay;
+  const times = { start: formatTime(start, locale), end: formatTime(end, locale) };
+  return day ? fill(t.until, { ...times, day }) : fill(t.timeRange, times);
 }
 
 function structuredData(event: EventView, url: string, city: string | null, full: boolean) {
@@ -58,7 +68,8 @@ function structuredData(event: EventView, url: string, city: string | null, full
       ? { '@type': 'VirtualLocation', url }
       : { '@type': 'Place', name: event.venue ?? event.area ?? city ?? 'Bangladesh', address: { '@type': 'PostalAddress', ...(event.area ? { streetAddress: event.area } : {}), ...(city ? { addressLocality: city } : {}), addressCountry: 'BD' } },
     ...(event.host ? { organizer: { '@type': 'Organization', name: event.host.name } } : {}),
-    offers: event.priceMax > event.priceMin ? { '@type': 'AggregateOffer', lowPrice: event.priceMin, highPrice: event.priceMax, ...offer } : { '@type': 'Offer', price: event.priceMin, ...offer },
+    // A price of 0 tells search engines that it is free, so an unknown one is left out.
+    ...(event.feeUnknown ? {} : { offers: event.priceMax > event.priceMin ? { '@type': 'AggregateOffer', lowPrice: event.priceMin, highPrice: event.priceMax, ...offer } : { '@type': 'Offer', price: event.priceMin, ...offer } }),
   };
 }
 
@@ -125,7 +136,7 @@ export default async function EventPage({ params }: Props) {
           )}
           <ul className="grid gap-4.5">
             <Fact icon={<CalendarBlankIcon size={24} aria-hidden />} title={<time dateTime={event.startsAt} className={event.cancelled ? 'line-through' : ''}>{formatDay(start, locale)}</time>}>
-              <p>{event.allDay ? e.allDay : fill(e.timeRange, { start: formatTime(start, locale), end: formatTime(end, locale) })}</p>
+              <p>{timeText(event, e, locale)}</p>
             </Fact>
             {event.online ? (
               <Fact icon={<VideoCameraIcon size={24} aria-hidden />} title={e.online}><p>{e.onlineLink}</p></Fact>
@@ -137,6 +148,7 @@ export default async function EventPage({ params }: Props) {
             )}
             <Fact icon={<TicketIcon size={24} aria-hidden />} title={priceText(event, t, locale)}>
               {event.priceMin > 0 && <p>{e.payNote}</p>}
+              {event.feeUnknown && <p>{e.feeHint}</p>}
             </Fact>
             <Fact icon={<UsersIcon size={24} aria-hidden />} title={event.going > 0 ? fill(e.going, { count: formatNumber(event.going, locale) }) : e.beFirst}>
               {state === 'open' && left !== null && <p>{fill(e.placesLeft, { count: formatNumber(left, locale) })}</p>}

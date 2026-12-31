@@ -2,6 +2,7 @@ import { App as NativeApp } from '@capacitor/app';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { PublicEvent } from '../data/events';
 import type { SavedItem } from '../data/items';
+import type { Waiting } from '../data/review';
 import { inviteIn } from '../data/team';
 import { whenShared } from '../native/event-import';
 import { loadTeam, problemOf, startAccount, tellGoing, useAccount } from './account';
@@ -19,11 +20,14 @@ import { FormScreen } from './screens/FormScreen';
 import { JoinScreen } from './screens/JoinScreen';
 import { MyDatesScreen } from './screens/MyDatesScreen';
 import { ProblemScreen } from './screens/ProblemScreen';
+import { ReviewEventScreen } from './screens/ReviewEventScreen';
+import { ReviewScreen } from './screens/ReviewScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { InfoScreen } from './screens/InfoScreen';
 import { TeamScreen } from './screens/TeamScreen';
 import { eventItemId, useStore } from './store';
 import { startUpdates } from './updates';
+import { forgetReview, isStaff, loadReview, useReview } from './review';
 
 type Layer = { key: number } & (
   | { type: 'item'; id: string }
@@ -32,6 +36,8 @@ type Layer = { key: number } & (
   | { type: 'info'; page: 'about' | 'terms' }
   | { type: 'settings' }
   | { type: 'join'; token?: string }
+  | { type: 'review' }
+  | { type: 'review-event'; event: PublicEvent; /** It still waits for a decision. */ waiting?: Waiting }
 );
 
 /** `Omit` on its own would merge the kinds into one. */
@@ -64,6 +70,8 @@ export function App() {
   const openForm = (id?: string) => push(id ? { type: 'form', id } : { type: 'form' });
   const openEvent = (event: PublicEvent) => push({ type: 'event', event }, eventItemId(event.id));
   const openSettings = () => push({ type: 'settings' });
+  const openReview = () => push({ type: 'review' });
+  const openManaged = (event: PublicEvent, waiting?: Waiting) => push(waiting ? { type: 'review-event', event, waiting } : { type: 'review-event', event });
   const openJoin = (token?: string) => push(token ? { type: 'join', token } : { type: 'join' });
 
   useBack(tab !== 'mine', () => setTab('mine'));
@@ -119,6 +127,14 @@ export function App() {
   useEffect(() => {
     if (ready) void startAccount();
   }, [ready]);
+
+  // Whether this person looks after public events is asked once they are signed in.
+  const { role } = useReview();
+  const who = account.phase === 'in' ? account.me?.id : undefined;
+  useEffect(() => {
+    if (who) void loadReview(0);
+    else forgetReview();
+  }, [who]);
 
   // Events of the team follow their host as well.
   const teamEvents = account.team?.events;
@@ -208,7 +224,7 @@ export function App() {
           <MyDatesScreen onOpen={openItem} onAdd={() => openForm()} onSettings={openSettings} reveal={reveal} />
         </Pane>
         <Pane shown={tab === 'discover'}>
-          <DiscoverScreen shown={tab === 'discover'} onMine={() => setTab('mine')} onSettings={openSettings} {...eventActions} />
+          <DiscoverScreen shown={tab === 'discover'} onMine={() => setTab('mine')} onSettings={openSettings} onReview={openReview} {...eventActions} />
         </Pane>
         <Pane shown={tab === 'team'}>
           <TeamScreen shown={tab === 'team'} onDiscover={() => setTab('discover')} onMine={() => setTab('mine')} onJoin={openJoin} onSettings={openSettings} {...eventActions} />
@@ -251,7 +267,31 @@ export function App() {
         if (layer.type === 'settings') {
           return (
             <Layer key={layer.key} top={top}>
-              <SettingsScreen onInfo={(page) => push({ type: 'info', page })} onBack={() => pop()} />
+              <SettingsScreen onInfo={(page) => push({ type: 'info', page })} onReview={openReview} onBack={() => pop()} />
+            </Layer>
+          );
+        }
+        if (layer.type === 'review') {
+          return (
+            <Layer key={layer.key} top={top}>
+              <ReviewScreen onBack={() => pop()} onOpen={openManaged} />
+            </Layer>
+          );
+        }
+        if (layer.type === 'review-event') {
+          const { event, waiting } = layer;
+          return (
+            <Layer key={layer.key} top={top}>
+              <ReviewEventScreen
+                event={waiting ? event : (find(event.id) ?? event)}
+                waiting={waiting}
+                onBack={() => pop()}
+                onDone={(gone) => {
+                  // An archived event has no page any more, so the one below closes as well.
+                  changeScreen(() => setLayers((l) => l.filter((x) => x.key !== layer.key && !(gone && x.type === 'event' && x.event.id === event.id))));
+                  void loadEvents(0);
+                }}
+              />
             </Layer>
           );
         }
@@ -287,6 +327,7 @@ export function App() {
               onEdit={() => openForm(id)}
               onSaveEvent={(e) => keepEvent(e)}
               onGoing={goTo}
+              onManage={isStaff(role) ? (e) => openManaged(e) : undefined}
               onGone={(words) => {
                 pop();
                 say(words);

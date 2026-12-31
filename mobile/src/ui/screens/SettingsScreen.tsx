@@ -15,9 +15,10 @@ import { ArrowLeftIcon, ArrowSquareOutIcon, CaretRightIcon, CheckCircleIcon, Fil
 import { useBack } from '../lib/navigation';
 import { NotificationsNotAllowedError } from '../../reminders/service';
 import { reminders } from '../reminder-service';
+import { isStaff, useReview } from '../review';
 import { useStore } from '../store';
 
-export function SettingsScreen({ onInfo, onBack }: { onInfo: (page: 'about' | 'terms') => void; onBack: () => void }) {
+export function SettingsScreen({ onInfo, onReview, onBack }: { onInfo: (page: 'about' | 'terms') => void; onReview: () => void; onBack: () => void }) {
   const { t, locale } = useLanguage();
   const { settings, change, status, syncFailed, damaged, checkStatus } = useStore();
   const [test, setTest] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'blocked'>('idle');
@@ -45,6 +46,7 @@ export function SettingsScreen({ onInfo, onBack }: { onInfo: (page: 'about' | 't
       </header>
       <div className="scroll">
         <AccountPanel />
+        <StaffPanel onReview={onReview} />
 
         <section className="panel">
           <h2>{t.settings.reminders}</h2>
@@ -220,6 +222,28 @@ function AccountPanel() {
           <p>{t.account.signOutBody}</p>
         </Sheet>
       )}
+    </section>
+  );
+}
+
+/** For moderators and admins only. Nobody else sees that it exists. */
+function StaffPanel({ onReview }: { onReview: () => void }) {
+  const { t, f } = useLanguage();
+  const { role, waiting } = useReview();
+  if (!isStaff(role)) return null;
+  return (
+    <section className="panel links">
+      <h2>{t.review.title}</h2>
+      <button type="button" onClick={onReview}>
+        <ShieldCheckIcon size={24} aria-hidden />
+        <span>{waiting.length > 0 ? t.review.count(f.number(waiting.length), waiting.length) : t.review.open}</span>
+        <CaretRightIcon size={20} aria-hidden />
+      </button>
+      <a href={`${SITE}/admin`} target="_blank" rel="noopener noreferrer">
+        <GlobeIcon size={24} aria-hidden />
+        <span>{t.review.website}</span>
+        <ArrowSquareOutIcon size={20} aria-hidden />
+      </a>
     </section>
   );
 }

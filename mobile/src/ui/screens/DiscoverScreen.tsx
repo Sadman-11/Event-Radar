@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { CATEGORIES, type Category } from '../../data/categories';
 import { loadTeam, useAccount } from '../account';
-import { Button } from '../components/basics';
+import { Button, Notice } from '../components/basics';
 import { EventGroup, type EventActions } from '../components/EventCard';
 import { Ghosts, OldList, PageTitle, State } from '../components/PageParts';
 import { eventIsPast, splitWeek } from '../events';
 import { useLanguage } from '../i18n';
-import { CalendarBlankIcon, PlugsIcon, WifiSlashIcon } from '../icons';
+import { CalendarBlankIcon, PlugsIcon, ShieldCheckIcon, WifiSlashIcon } from '../icons';
+import { isStaff, loadReview, useReview } from '../review';
 import { useStore } from '../store';
 import { useEvents } from '../use-events';
 
@@ -14,15 +15,17 @@ interface Props extends EventActions {
   shown: boolean;
   onMine: () => void;
   onSettings: () => void;
+  onReview: () => void;
 }
 
 /** Drawing hundreds of cards at once makes a small phone stutter. */
 const STEP = 30;
 
 /** The website's public events, and those of the person's own teams. */
-export function DiscoverScreen({ shown, onMine, onSettings, ...actions }: Props) {
-  const { t } = useLanguage();
+export function DiscoverScreen({ shown, onMine, onSettings, onReview, ...actions }: Props) {
+  const { t, f } = useLanguage();
   const { events, now, loadEvents } = useStore();
+  const { role, waiting } = useReview();
   const { phase: account } = useAccount();
   const { all } = useEvents();
   const [filter, setFilter] = useState<Category | 'all'>('all');
@@ -32,7 +35,9 @@ export function DiscoverScreen({ shown, onMine, onSettings, ...actions }: Props)
   useEffect(() => {
     if (!shown) return;
     void loadEvents();
-    if (account === 'in') void loadTeam();
+    if (account !== 'in') return;
+    void loadTeam();
+    void loadReview();
   }, [shown, account, loadEvents]);
 
   const list = all.filter((e) => !eventIsPast(e, now));
@@ -97,6 +102,9 @@ export function DiscoverScreen({ shown, onMine, onSettings, ...actions }: Props)
   return (
     <div className="scroll">
       <PageTitle title={t.discover.title} onSettings={onSettings} />
+      {isStaff(role) && waiting.length > 0 && (
+        <Notice icon={ShieldCheckIcon} title={t.review.count(f.number(waiting.length), waiting.length)} action={<Button look="line" onClick={onReview} wide>{t.review.open}</Button>} />
+      )}
       {body}
     </div>
   );

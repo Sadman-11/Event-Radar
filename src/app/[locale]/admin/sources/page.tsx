@@ -85,7 +85,7 @@ export default async function SourcesPage() {
           <Row label="Time">Every time becomes Dhaka time. A time zone nobody knows is left out, not guessed.</Row>
           <Row label="News feeds">An article only counts when its title or summary names a day ahead. The day it was written is never used.</Row>
           <Row label="After review">A source never changes an event that you approved or rejected. When it calls an approved one off, that shows on this page. One that was still waiting leaves the queue.</Row>
-          <Row label="Please check">Feeds rarely give the city, the type or the price. An event without a price is shown as free.</Row>
+          <Row label="Please check">Feeds rarely give the city, the type or the price. An event without a price says that its fee is not known yet.</Row>
         </dl>
       </section>
     </AdminShell>

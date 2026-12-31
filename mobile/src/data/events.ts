@@ -24,6 +24,8 @@ export interface PublicEvent {
   hostSees?: boolean;
   /** Undefined when the database does not say. */
   price?: { free: true } | { free: false; amount: number; currency: string; more: boolean };
+  /** Nobody has said yet what it costs, which is not the same as free. */
+  feeUnknown?: boolean;
   url?: string;
   /** The official sign-up page. */
   registerUrl?: string;
@@ -66,6 +68,7 @@ function readPlace(raw: Raw): string | undefined {
 }
 
 function readPrice(raw: Raw): PublicEvent['price'] {
+  if (raw.fee_unknown === true) return undefined;
   const min = count(raw.price_min);
   if (min === undefined) return undefined;
   if (min === 0) return { free: true };
@@ -73,12 +76,12 @@ function readPrice(raw: Raw): PublicEvent['price'] {
   return { free: false, amount: min, currency: 'BDT', more: (count(raw.price_max) ?? 0) > min };
 }
 
-export function parseEvent(raw: unknown): PublicEvent | null {
+export function parseEvent(raw: unknown, states = SHOWN): PublicEvent | null {
   if (!isRecord(raw)) return null;
   const id = text(raw.id);
   const title = text(raw.title);
   const startsAt = iso(raw.starts_at);
-  if (!id || !title || !startsAt || !SHOWN.includes(String(raw.status))) return null;
+  if (!id || !title || !startsAt || !states.includes(String(raw.status))) return null;
 
   const event: PublicEvent = {
     id,
@@ -103,6 +106,7 @@ export function parseEvent(raw: unknown): PublicEvent | null {
   if (text(raw.host_slug)) event.hostSees = true;
   const price = readPrice(raw);
   if (price) event.price = price;
+  if (raw.fee_unknown === true) event.feeUnknown = true;
   const url = link(raw.website_url);
   const registerUrl = link(raw.registration_url);
   if (url && url !== registerUrl) event.url = url;
@@ -116,11 +120,11 @@ export function parseEvent(raw: unknown): PublicEvent | null {
   return event;
 }
 
-export function parseEvents(rows: unknown): PublicEvent[] {
+export function parseEvents(rows: unknown, states = SHOWN): PublicEvent[] {
   if (!Array.isArray(rows)) throw new Error('Unexpected response');
   const events = new Map<string, PublicEvent>();
   for (const raw of rows) {
-    const event = parseEvent(raw);
+    const event = parseEvent(raw, states);
     if (event && !events.has(event.id)) events.set(event.id, event);
   }
   // A full list with nothing readable means the format changed. That is an error, not "no events".
@@ -135,13 +139,29 @@ export function rowsOf(answer: { data: unknown; error: { message: string } | nul
   return answer.data;
 }
 
+type Question = PromiseLike<{ data: unknown; error: { message: string } | null }>;
+
+/**
+ * Runs a question to `event_cards`. That view turns a fee nobody has said yet into 0, which would read
+ * as free, so those events are asked for as well and marked. When that fails, the events still show.
+ */
+async function askCards(db: Database, question: Question): Promise<unknown[]> {
+  const [answer, unknown] = await Promise.all([question, db.from('events').select('id').is('price_min_cents', null).limit(1000)]);
+  const ids = new Set(((unknown.data ?? []) as { id: string }[]).map((e) => e.id));
+  return rowsOf(answer).map((row) => (isRecord(row) && ids.has(String(row.id)) ? { ...row, fee_unknown: true } : row));
+}
+
+/** Events in the given states, ready to show. */
+export const fetchCards = async (db: Database, question: Question, states = SHOWN) => parseEvents(await askCards(db, question), states);
+
 /**
  * The website's list: public, not over yet, 60 days ahead. A moderator could also read events that
  * wait for review, so the states are named here. Those do not belong in anybody's list.
  */
 export async function fetchPublicRows(db: Database, now: number): Promise<unknown[]> {
-  return rowsOf(
-    await db.from('event_cards').select('*').is('team_id', null).in('status', SHOWN)
+  return askCards(
+    db,
+    db.from('event_cards').select('*').is('team_id', null).in('status', SHOWN)
       .gte('ends_at', new Date(now).toISOString())
       .lte('starts_at', new Date(now + DAYS_AHEAD * DAY).toISOString())
       .order('starts_at').limit(LIMIT),
@@ -150,8 +170,9 @@ export async function fetchPublicRows(db: Database, now: number): Promise<unknow
 
 /** Everything of the person's own teams that is not over yet. */
 export async function fetchTeamRows(db: Database, now: number): Promise<unknown[]> {
-  return rowsOf(
-    await db.from('event_cards').select('*').not('team_id', 'is', null).in('status', SHOWN)
+  return askCards(
+    db,
+    db.from('event_cards').select('*').not('team_id', 'is', null).in('status', SHOWN)
       .gte('ends_at', new Date(now).toISOString()).order('starts_at').limit(LIMIT),
   );
 }
@@ -159,12 +180,11 @@ export async function fetchTeamRows(db: Database, now: number): Promise<unknown[
 /** All this person may see in a stretch of time, finished events included, for the calendar. */
 export async function fetchBetween(from: number, to: number): Promise<PublicEvent[]> {
   const db = await backend();
-  return parseEvents(
-    rowsOf(
-      await db.from('event_cards').select('*').in('status', SHOWN)
-        .gte('ends_at', new Date(from).toISOString()).lte('starts_at', new Date(to).toISOString())
-        .order('starts_at').limit(LIMIT),
-    ),
+  return fetchCards(
+    db,
+    db.from('event_cards').select('*').in('status', SHOWN)
+      .gte('ends_at', new Date(from).toISOString()).lte('starts_at', new Date(to).toISOString())
+      .order('starts_at').limit(LIMIT),
   );
 }
 
@@ -172,7 +192,7 @@ export async function fetchBetween(from: number, to: number): Promise<PublicEven
 export async function fetchById(ids: string[]): Promise<PublicEvent[]> {
   if (ids.length === 0) return [];
   const db = await backend();
-  return parseEvents(rowsOf(await db.from('event_cards').select('*').in('id', ids).limit(LIMIT)));
+  return fetchCards(db, db.from('event_cards').select('*').in('id', ids).limit(LIMIT));
 }
 
 // The last list, kept on the phone ---------------------------------------------------------------

@@ -128,6 +128,9 @@ missing, set the app's battery use to unrestricted.
 
 ## Events, teams and signing in
 
+- **Review**, in Settings, is for moderators and admins only: approve an event, reject it with a
+  reason, cancel or archive one, and take the last decision back. The database checks the role each
+  time. Everything else for admins is on the website.
 - **Discover** lists what the website lists: public events of the next 60 days, and the
   ones of the person's own teams. The last list stays on the phone for when there is no
   connection, and the page says how old it is.

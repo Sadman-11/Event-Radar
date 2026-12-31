@@ -1,6 +1,6 @@
 import 'server-only';
 import { computeDeduplicationScore, type EventComparisonTarget } from '@/lib/dedup/algorithm';
-import { rowsToEvents, type EventRow } from '@/lib/events/source';
+import { readCards } from '@/lib/events/source';
 import type { EventView } from '@/lib/events/types';
 import { dayKey } from '@/lib/format';
 import type { sessionClient } from '@/lib/supabase/server';
@@ -49,12 +49,6 @@ export function findLookalike(event: EventView, others: EventView[]): Lookalike 
   return { event: other, why: `${why[0]!.toUpperCase()}${why.slice(1)}.` };
 }
 
-const cards = async (query: PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
-  const { data, error } = await query;
-  if (error) throw new Error(error.message);
-  return rowsToEvents(data as EventRow[]);
-};
-
 /** Everything that waits for a moderator, oldest first, each with the event it may repeat. */
 export async function reviewQueue(db: Db): Promise<Waiting[]> {
   const { data: sent, error } = await db.from('events').select('id,created_at').is('team_id', null).eq('status', 'pending').order('created_at').limit(100);
@@ -62,15 +56,14 @@ export async function reviewQueue(db: Db): Promise<Waiting[]> {
   if (sent.length === 0) return [];
   // By id, because a feed can bring more than fits, and another hundred than these must not come back.
   const [events, origins] = await Promise.all([
-    cards(db.from('event_cards').select('*').in('id', sent.map((s) => s.id as string)).limit(100)),
+    readCards(db, db.from('event_cards').select('*').in('id', sent.map((s) => s.id as string)).limit(100)),
     db.rpc('event_origins'),
   ]);
   if (origins.error) throw new Error(origins.error.message);
   if (events.length === 0) return [];
   const from = new Map((origins.data as { event_id: string; source: string }[]).map((o) => [o.event_id, o.source]));
   const times = events.map((e) => new Date(e.startsAt).getTime());
-  const near = await cards(
-    db.from('event_cards').select('*').is('team_id', null).in('status', ['pending', 'published'])
+  const near = await readCards(db, db.from('event_cards').select('*').is('team_id', null).in('status', ['pending', 'published'])
       .gte('starts_at', new Date(Math.min(...times) - 48 * HOUR).toISOString()).lte('starts_at', new Date(Math.max(...times) + 48 * HOUR).toISOString()).limit(500),
   );
   const byId = new Map(events.map((e) => [e.id, e]));
@@ -81,7 +74,7 @@ export async function reviewQueue(db: Db): Promise<Waiting[]> {
 }
 
 export async function publicEventById(db: Db, id: string): Promise<EventView | null> {
-  return (await cards(db.from('event_cards').select('*').is('team_id', null).eq('id', id).limit(1)))[0] ?? null;
+  return (await readCards(db, db.from('event_cards').select('*').is('team_id', null).eq('id', id).limit(1)))[0] ?? null;
 }
 
 export const EVENTS_PER_PAGE = 30;
@@ -98,7 +91,7 @@ export async function listEvents(db: Db, { q, state, page, host }: { q: string; 
   // % and _ mean "anything" in a search, so typed ones are taken literally.
   if (q) query = query.ilike('title', `%${q.replace(/[\\%_]/g, '\\$&')}%`);
   const from = (page - 1) * EVENTS_PER_PAGE;
-  const events = await cards(query.order('starts_at', { ascending: state === 'published' || state === 'pending' }).range(from, from + EVENTS_PER_PAGE));
+  const events = await readCards(db, query.order('starts_at', { ascending: state === 'published' || state === 'pending' }).range(from, from + EVENTS_PER_PAGE));
   return { events: events.slice(0, EVENTS_PER_PAGE), more: events.length > EVENTS_PER_PAGE };
 }
 

@@ -31,3 +31,14 @@ export function goingText(people: Person[], language: Language): string | undefi
   const rest = names.length - 2;
   return t.team.going(f.list(rest > 1 ? [...names.slice(0, 2), t.team.others(f.number(rest), rest)] : names));
 }
+
+/** "9:00 AM to 5:00 PM", with the last day when it ends on another one. */
+export function hoursText(source: { startsAt: string; endsAt?: string; allDay?: boolean }, { t, f }: Language): string {
+  const start = source.allDay ? t.time.allDay : f.time(source.startsAt);
+  if (!source.endsAt) return start;
+  // An all-day event ends at midnight, which already belongs to the next day.
+  const lastMoment = Date.parse(source.endsAt) - (source.allDay ? 1 : 0);
+  const sameDay = dayIndex(lastMoment) === dayIndex(Date.parse(source.startsAt));
+  if (source.allDay) return sameDay ? start : `${start}. ${t.time.untilDay(f.shortDate(lastMoment))}`;
+  return sameDay ? t.time.range(start, f.time(source.endsAt)) : `${start}. ${t.time.until(f.shortDate(source.endsAt), f.time(source.endsAt))}`;
+}

@@ -42,7 +42,7 @@ const text = (max: number) => z.string().max(max);
 const draftShape = z.object({
   title: text(400), category: z.enum(['', ...PUBLIC_CATEGORIES]), audience: z.union([z.literal('public'), uuid, z.string().regex(/^host:[0-9a-f-]{36}$/)]),
   date: text(10), time: text(8), endDate: text(10), endTime: text(8), allDay: z.boolean(), online: z.boolean(),
-  city: text(40), area: text(400), venue: text(400), host: text(400), paid: z.boolean(), priceMin: text(20), priceMax: text(20),
+  city: text(40), area: text(400), venue: text(400), host: text(400), paid: z.boolean(), feeUnknown: z.boolean().default(false), priceMin: text(20), priceMax: text(20),
   websiteUrl: text(2100), registrationUrl: text(2100), capacity: text(20), description: text(20_000), imageUrl: text(500),
 });
 

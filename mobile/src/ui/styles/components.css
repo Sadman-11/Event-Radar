@@ -333,6 +333,7 @@
 .notice > div {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .notice strong {
   display: block;

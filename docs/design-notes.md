@@ -19,6 +19,8 @@ What that changes:
 - **Phase 5 (reminders, done).** The database plans every message, so the plan is right even when the site is down, and hands each one to one sender only. Quiet hours follow the same rule as the app, and a test compares the two. Whoever moves or cancels an event is not told about it; everyone else going is, once.
 - **Phase 6 (admin, done).** Moderators only deal with public events. The history, the review queue and the reminder numbers never show a team's events, who is going, or private dates. There is no page for hosts, because verified hosts are not built.
 - **Phase 7 (clean-up, done).** The first version's pages, packages and pictures are gone. Fonts carry only the weights and widths in use.
+- **Discover opens on the next 30 days in all of Bangladesh** (the owner's choice, 31 December 2026; the brief had "This week in Dhaka"). A week or one city is a filter. "Later on" below it goes up to 60 days ahead.
+- **An unknown fee is not free.** An empty price in the database means that nobody has said it yet, and every page says so.
 - **The app** reads the same database as the website, with the same access rules and the same menus. Private dates stay on the phone.
 - **Hosts (built when the owner asked for all features, 31 December 2026).** They come after the team everywhere: no host page is in the menus, only behind a host's name.
   - A host sees the name of somebody who is going only when the page said so before they tapped. Everyone else still gets a number, and the host never gets an email address.

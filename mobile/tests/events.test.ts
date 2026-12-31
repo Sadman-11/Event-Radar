@@ -29,6 +29,11 @@ describe('events from the database', () => {
     expect(parseEvent(row({ host_slug: 'kuet' }))?.hostSees).toBe(true);
     expect(parseEvent(row())?.hostSees).toBeUndefined();
   });
+  it('keeps a fee nobody knows apart from free', () => {
+    expect(parseEvent(row())).toMatchObject({ price: { free: true } });
+    const unknown = parseEvent({ ...row(), fee_unknown: true });
+    expect([unknown?.feeUnknown, unknown?.price]).toEqual([true, undefined]);
+  });
   it('knows every type the website has', () => {
     const types = ['hackathons', 'meetups', 'workshops', 'conferences', 'fests'].map((category) => parseEvent(row({ category }))?.category);
     expect(types).toEqual(['hackathon', 'meetup', 'workshop', 'conference', 'fest']);
@@ -63,6 +68,8 @@ describe('events from the database', () => {
       ['in', 'status', ['published', 'cancelled']],
       ['gte', 'ends_at', '2027-01-01T00:00:00.000Z'], ['lte', 'starts_at', new Date(now + 60 * DAY).toISOString()],
       ['order', 'starts_at'], ['limit', 500],
+      // The view turns a fee nobody knows into 0, so those events are asked for by themselves.
+      ['from', 'events'], ['select', 'id'], ['is', 'price_min_cents', null], ['limit', 1000],
     ]);
   });
   it('asks for team events separately', async () => {

@@ -72,7 +72,7 @@ export async function mergeEvents(_: ActionState, form: FormData): Promise<Actio
     ...(take.has('title') ? { title: other.title } : {}),
     ...(take.has('when') ? { start_time_utc: other.startsAt, end_time_utc: other.endsAt, all_day: other.allDay } : {}),
     ...(take.has('place') ? { city: other.city, area: other.area, venue: other.venue } : {}),
-    ...(take.has('price') ? { price_min_cents: other.priceMin * 100, price_max_cents: other.priceMax * 100 } : {}),
+    ...(take.has('price') && !other.feeUnknown ? { price_min_cents: other.priceMin * 100, price_max_cents: other.priceMax * 100 } : {}),
     ...(take.has('host') ? { host_name: other.host?.name } : {}),
     ...(take.has('website') ? { website_url: other.websiteUrl } : {}),
     ...(take.has('register') ? { registration_url: other.registrationUrl } : {}),

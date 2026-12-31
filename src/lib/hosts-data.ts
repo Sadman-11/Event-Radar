@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import { rowsToEvents, type EventRow } from './events/source';
+import { readCards } from './events/source';
 import type { EventView } from './events/types';
 import type { Guest } from './hosts';
 import { sessionClient } from './supabase/server';
@@ -32,9 +32,7 @@ export const myHosts = cache(async (): Promise<MyHost[]> => {
 export async function hostEvents(slug: string): Promise<EventView[]> {
   const db = await sessionClient();
   if (!db) return [];
-  const { data, error } = await db.from('event_cards').select('*').eq('host_slug', slug).is('team_id', null).order('starts_at', { ascending: false }).limit(300);
-  if (error) throw new Error(error.message);
-  return rowsToEvents((data ?? []) as EventRow[]).reverse();
+  return (await readCards(db, db.from('event_cards').select('*').eq('host_slug', slug).is('team_id', null).order('starts_at', { ascending: false }).limit(300))).reverse();
 }
 
 /** Who is going and has a name to show. Empty for anybody who does not look after the host. */

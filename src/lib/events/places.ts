@@ -25,7 +25,7 @@ export function parseLanding(path: string[], added: City[] = []): Landing | null
 
 export const landingPath = ({ place, category }: Landing) => `/${place}${category ? `/${category}` : ''}`;
 export const landingCard = ({ place, category }: Landing) => `${place}${category ? `-${category}` : ''}`;
-export const landingFilters = ({ place, category }: Landing): EventFilters => ({ city: place === 'bangladesh' ? 'all' : place, category, range: 'month' });
+export const landingFilters = ({ place, category }: Landing): EventFilters => ({ city: place === 'bangladesh' ? undefined : place, category });
 
 /** "Dhaka" in English. In Bangla the word that means "in Dhaka", because that is one word there. */
 export function placeName(place: Landing['place'], locale: Locale, names?: CityNames): string {
