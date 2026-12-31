@@ -27,6 +27,8 @@
 
   --font-display: var(--ff-bricolage), var(--ff-anek), var(--ff-taka), sans-serif;
   --font-text: var(--ff-archivo), var(--ff-anek), var(--ff-taka), Arial, sans-serif;
+  /* Date pills only: has letters and digits, narrow and wide. */
+  --font-pill: var(--ff-pill), var(--font-text);
   --font-switch: var(--ff-switch), sans-serif;
 
   --radius-panel: 36px;
@@ -94,7 +96,7 @@
   background: var(--pill, var(--color-yellow));
   color: var(--color-coal);
   white-space: nowrap;
-  font-family: var(--font-text);
+  font-family: var(--font-pill);
   font-size: 27px;
   line-height: 1;
   & b { font-weight: 900; font-stretch: 125%; letter-spacing: -0.04em; font-variant-numeric: lining-nums; }

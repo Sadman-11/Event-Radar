@@ -63,6 +63,7 @@ Open http://localhost:3000. Without a database it shows sample events. [docs/set
 | `supabase/migrations/` | The database and its access rules |
 | `docs/` | Setup, design notes and pictures |
 | `scripts/brand-images/` | Makes the pictures in `docs/images/` |
+| `scripts/fonts/` | Makes the website's small font files from the full ones |
 
 ## License
 

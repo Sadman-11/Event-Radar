@@ -106,7 +106,7 @@ export function Month({ view, weeks, days, today, locale }: MonthProps) {
                         aria-label={key === today ? fill(t.todayLabel, { day: label }) : label}
                         className={`grid min-h-15 content-center justify-items-center gap-1 rounded-field py-1.5 md:min-h-18 lg:min-h-20 ${look}`}
                       >
-                        <span className={`grid size-8 place-items-center rounded-full leading-none tabular-nums md:size-10 ${inside ? 'text-[18px] font-black [font-stretch:112%] md:text-[22px]' : 'text-[16px]'} ${key === today ? 'bg-coal text-white' : ''}`}>
+                        <span className={`grid size-8 place-items-center rounded-full leading-none tabular-nums md:size-10 ${inside ? 'font-pill text-[18px] font-black [font-stretch:112%] md:text-[22px]' : 'text-[16px]'} ${key === today ? 'bg-coal text-white' : ''}`}>
                           {pillParts(date, locale, false).day}
                         </span>
                         <Dots entries={entries} />

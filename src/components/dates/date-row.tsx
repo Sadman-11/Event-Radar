@@ -65,9 +65,9 @@ export function DateRow({ entry, locale, day, words, to, children }: DateRowProp
     <article className="relative flex items-start gap-4 rounded-card bg-paper p-3.5 pr-5">
       <div data-cat={event?.category ?? 'private'} lang={locale} className="grid h-17 w-16 flex-none place-content-center rounded-field bg-(--card) text-center text-coal">
         {lines.map((line) => /[\d০-৯]/.test(line) ? (
-          <span key={line} className={`leading-none font-black tabular-nums lang-bn:leading-[1.2] ${line.length > 4 ? 'text-[16px]' : line.length > 3 ? 'text-[18px]' : 'text-[22px] [font-stretch:112%]'}`}>{line}</span>
+          <span key={line} className={`font-pill leading-none font-black tabular-nums lang-bn:leading-[1.2] ${line.length > 4 ? 'text-[16px]' : line.length > 3 ? 'text-[18px]' : 'text-[22px] [font-stretch:112%]'}`}>{line}</span>
         ) : (
-          <span key={line} className="text-[18px] leading-[1.15] font-extrabold [font-stretch:62%] lang-bn:text-[16px] lang-bn:leading-[1.3]">{line}</span>
+          <span key={line} className="font-pill text-[18px] leading-[1.15] font-extrabold [font-stretch:62%] lang-bn:text-[16px] lang-bn:leading-[1.3]">{line}</span>
         ))}
       </div>
       <div className="grid min-w-0 flex-1 gap-1 text-[14px] leading-snug">

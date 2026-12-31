@@ -1,17 +1,27 @@
 import localFont from 'next/font/local';
 
 const bricolage = localFont({
-  src: '../../fonts/BricolageGrotesque-var-latin.woff2',
-  weight: '200 800',
+  src: '../../fonts/BricolageGrotesque-800-latin.woff2',
+  weight: '800',
   variable: '--ff-bricolage',
   display: 'swap',
 });
 
 const archivo = localFont({
-  src: '../../fonts/Archivo-var-latin.woff2',
-  weight: '100 900',
+  src: '../../fonts/Archivo-text-latin.woff2',
+  weight: '400 900',
   variable: '--ff-archivo',
   display: 'swap',
+});
+
+/* The narrow and wide shapes of Archivo, letters and digits only. Date pills are the one place that uses them. */
+const pill = localFont({
+  src: '../../fonts/Archivo-pill-latin.woff2',
+  weight: '800 900',
+  variable: '--ff-pill',
+  display: 'swap',
+  preload: false,
+  adjustFontFallback: false,
   declarations: [{ prop: 'font-stretch', value: '62% 125%' }],
 });
 
@@ -46,4 +56,4 @@ const languageSwitch = localFont({
   adjustFontFallback: false,
 });
 
-export const fontVariables = [bricolage, archivo, anek, taka, languageSwitch].map((f) => f.variable).join(' ');
+export const fontVariables = [bricolage, archivo, pill, anek, taka, languageSwitch].map((f) => f.variable).join(' ');

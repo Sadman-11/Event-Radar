@@ -50,8 +50,8 @@ function QueueItem({ waiting: { event, lookalike }, current }: { waiting: Waitin
     <li className={`relative border-t border-line last:border-b ${current ? 'lg:bg-sky' : ''}`}>
       <div className="flex items-center gap-3.5 px-4 py-3.5 lg:px-6">
         <div data-cat={event.category} className="grid h-14 w-13 flex-none place-content-center rounded-field bg-(--card) text-center text-coal">
-          <span className="text-[20px] leading-none font-black [font-stretch:112%]">{day}</span>
-          <span className="text-[14px] leading-[1.1] font-extrabold [font-stretch:62%]">{month}</span>
+          <span className="font-pill text-[20px] leading-none font-black [font-stretch:112%]">{day}</span>
+          <span className="font-pill text-[14px] leading-[1.1] font-extrabold [font-stretch:62%]">{month}</span>
         </div>
         <div className="min-w-0 flex-1">
           <h2 lang={event.titleLang} className="font-text! text-[16px]! leading-snug! font-bold! tracking-normal! [overflow-wrap:anywhere]">

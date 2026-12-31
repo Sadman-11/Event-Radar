@@ -109,8 +109,8 @@ export function TicketCard({ event, locale, now, className = '', morph = true }:
     <Morph event={event} on={morph}>
       <article data-cat={event.category} className={`relative grid min-h-[220px] grid-cols-[116px_1fr] overflow-hidden rounded-card bg-paper md:grid-cols-[200px_1fr] ${className}`}>
         <div lang={locale} className="flex flex-col justify-end bg-(--card) p-3.5 text-coal md:p-5">
-          <span className="font-text text-[32px] leading-none font-extrabold [font-stretch:62%] md:text-[44px]">{month}</span>
-          <span className="mt-1 font-text text-[58px] leading-[0.82] font-black tracking-[-0.07em] [font-stretch:115%] md:text-[84px] md:[font-stretch:125%]">{day}</span>
+          <span className="font-pill text-[32px] leading-none font-extrabold [font-stretch:62%] md:text-[44px]">{month}</span>
+          <span className="mt-1 font-pill text-[58px] leading-[0.82] font-black tracking-[-0.07em] [font-stretch:115%] md:text-[84px] md:[font-stretch:125%]">{day}</span>
         </div>
         <div className="@container flex min-w-0 flex-col border-l-3 border-dotted border-ink p-4.5 md:px-6.5 md:py-6">
           <Title event={event} locale={locale} />
@@ -141,8 +141,8 @@ export function EventRow({ event, locale, team }: { event: EventView; locale: Lo
     <article className={`relative rounded-card bg-paper p-3.5 pr-5 ${team ? 'grid content-start items-center gap-x-6 gap-y-3.5' : ''} ${team === 'wide' ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : ''}`}>
       <div className="flex items-center gap-4">
         <div data-cat={event.category} lang={locale} className="grid h-17 w-16 flex-none place-content-center rounded-field bg-(--card) text-center text-coal">
-          <span className="text-[22px] leading-none font-black [font-stretch:112%]">{day}</span>
-          <span className="text-[18px] leading-[1.1] font-extrabold [font-stretch:62%]">{month}</span>
+          <span className="font-pill text-[22px] leading-none font-black [font-stretch:112%]">{day}</span>
+          <span className="font-pill text-[18px] leading-[1.1] font-extrabold [font-stretch:62%]">{month}</span>
         </div>
         <div className="min-w-0">
           <h3 lang={event.titleLang} className="line-clamp-2 text-[18px] leading-[1.15] tracking-[-0.02em] [overflow-wrap:anywhere]">
