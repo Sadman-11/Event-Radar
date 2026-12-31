@@ -106,7 +106,7 @@ export const forgetTeam = () => privateStore.removeItem(KEY);
 // Changing things --------------------------------------------------------------------------------
 
 /** Keys in the texts, under `answers`. */
-export type Problem = 'failed' | 'tooMany' | 'badEmail' | 'needName' | 'needTeam' | 'badInvite' | 'oldInvite' | 'teamFull' | 'link' | 'signedOut' | 'closed' | 'full';
+export type Problem = 'failed' | 'tooMany' | 'badEmail' | 'needName' | 'needTeam' | 'badInvite' | 'oldInvite' | 'teamFull' | 'link' | 'signedOut' | 'closed' | 'full' | 'gone' | 'notAllowed' | 'needReason';
 
 export class Refused extends Error {
   constructor(readonly problem: Problem) {

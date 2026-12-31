@@ -1,3 +1,4 @@
+import type { Icon } from '@phosphor-icons/react';
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import { OLD } from '../../data/events';
 import { useLanguage } from '../i18n';
@@ -73,5 +74,18 @@ export function Mistake({ children }: { children: ReactNode }) {
       <WarningCircleIcon size={20} weight="fill" aria-hidden />
       <span>{children}</span>
     </p>
+  );
+}
+
+/** One thing to know about an event: an icon, the answer, and a word more. */
+export function Fact({ icon: Glyph, title, children }: { icon: Icon; title: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="fact">
+      <Glyph size={24} aria-hidden />
+      <div>
+        <strong>{title}</strong>
+        {children}
+      </div>
+    </div>
   );
 }

@@ -107,7 +107,10 @@ export async function startSupabase(port = 0) {
     if (method === 'DELETE') await db.as(person, `delete from ${table}${where}`, values);
     else if (method === 'PATCH') {
       const set = Object.entries(body).map(([k, v]) => `${id(k)} = ${bind(v)}`).join(', ');
-      await db.as(person, `update ${table} set ${set}${where}`, values);
+      // Like the real one: the rows that changed, for whoever asks to see them.
+      const back = /return=representation/.test(req.headers.prefer ?? '') ? ` returning ${(q.get('select') ?? '*').split(',').map((c) => (c === '*' ? c : id(c))).join(', ')}` : '';
+      const changed = await db.as(person, `update ${table} set ${set}${where}${back}`, values);
+      if (back) return [200, changed];
     } else {
       const row = Array.isArray(body) ? body[0] : body;
       const keys = Object.keys(row);

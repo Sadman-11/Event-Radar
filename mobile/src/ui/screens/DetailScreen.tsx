@@ -1,6 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import type { Icon } from '@phosphor-icons/react';
-import { dayIndex, isPast } from '../../data/dhaka';
+import { isPast } from '../../data/dhaka';
 import type { PublicEvent } from '../../data/events';
 import type { SavedItem } from '../../data/items';
 import { goingTo } from '../../data/team';
@@ -8,9 +7,10 @@ import { useAccount } from '../account';
 import { UserTitle } from '../components/AskSheet';
 import { Button, DatePill, IconButton, LinkButton, NotchCard, Notice, Sheet, UserText } from '../components/basics';
 import { toneOf } from '../components/DateCard';
+import { Fact } from '../components/PageParts';
 import { PosterTitle } from '../components/PosterTitle';
 import { ReminderHealth, RemindPanel } from '../components/RemindPanel';
-import { personName } from '../events';
+import { hoursText, personName } from '../events';
 import { isBangla, placeText, priceText, useLanguage } from '../i18n';
 import {
   ArrowLeftIcon,
@@ -23,6 +23,7 @@ import {
   MapPinIcon,
   NoteIcon,
   PencilSimpleIcon,
+  ShieldCheckIcon,
   TicketIcon,
   TrashIcon,
   UserCircleIcon,
@@ -46,9 +47,11 @@ interface Props {
   /** Tells the team, and keeps the date and its reminders on this phone in step. */
   onGoing: (event: PublicEvent, going: boolean) => Promise<void>;
   onGone: (message: string) => void;
+  /** Only for moderators and admins, and only for public events. */
+  onManage?: ((event: PublicEvent) => void) | undefined;
 }
 
-export function DetailScreen({ item, event: current, own, onBack, onEdit, onSaveEvent, onGoing, onGone }: Props) {
+export function DetailScreen({ item, event: current, own, onBack, onEdit, onSaveEvent, onGoing, onGone, onManage }: Props) {
   const language = useLanguage();
   const { t, f } = language;
   const { now, planned, status, putItem, removeItem, askPermission, offerExact, say } = useStore();
@@ -86,16 +89,7 @@ export function DetailScreen({ item, event: current, own, onBack, onEdit, onSave
     setTelling(false);
   };
 
-  let hours = source.allDay ? t.time.allDay : f.time(startsAt);
-  if (source.endsAt) {
-    // An all-day event ends at midnight, which already belongs to the next day.
-    const lastMoment = Date.parse(source.endsAt) - (source.allDay ? 1 : 0);
-    const sameDay = dayIndex(lastMoment) === dayIndex(Date.parse(startsAt));
-    if (source.allDay) hours = sameDay ? hours : `${hours}. ${t.time.untilDay(f.shortDate(lastMoment))}`;
-    else hours = sameDay
-      ? t.time.range(hours, f.time(source.endsAt))
-      : `${hours}. ${t.time.until(f.shortDate(source.endsAt), f.time(source.endsAt))}`;
-  }
+  const hours = hoursText(source, language);
 
   const remove = async () => {
     if (!item) return;
@@ -194,6 +188,11 @@ export function DetailScreen({ item, event: current, own, onBack, onEdit, onSave
               {!past && !cancelled && left !== undefined && (left > 0 ? t.detail.left(f.number(left), left) : t.detail.full)}
             </Fact>
           )}
+          {event?.feeUnknown && (
+            <Fact icon={TicketIcon} title={t.detail.feeUnknown}>
+              {t.detail.feeHint}
+            </Fact>
+          )}
           {event && (people.length > 0 || event.going > 0) && (
             <Fact icon={UsersIcon} title={t.detail.whoIsGoing}>
               {people.length > 0 && (
@@ -235,6 +234,13 @@ export function DetailScreen({ item, event: current, own, onBack, onEdit, onSave
           </section>
         )}
         {event?.imageUrl && <Poster key={event.imageUrl} url={event.imageUrl} />}
+        {event && !event.teamId && onManage && (
+          <div className="more">
+            <Button look="line" icon={ShieldCheckIcon} onClick={() => onManage(event)} wide>
+              {t.review.manage}
+            </Button>
+          </div>
+        )}
       </div>
 
       <footer className="act">
@@ -289,18 +295,6 @@ export function DetailScreen({ item, event: current, own, onBack, onEdit, onSave
           <p>{hosted ? t.detail.removeBody : t.detail.deleteBody}</p>
         </Sheet>
       )}
-    </div>
-  );
-}
-
-function Fact({ icon: Glyph, title, children }: { icon: Icon; title: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="fact">
-      <Glyph size={24} aria-hidden />
-      <div>
-        <strong>{title}</strong>
-        {children}
-      </div>
     </div>
   );
 }

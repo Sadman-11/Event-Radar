@@ -21,7 +21,7 @@ export function EventCard({ event, size = 'md', onOpen, onToggle }: EventActions
   const { team } = useAccount();
   const id = eventItemId(event.id);
   const saved = items.some((i) => i.id === id);
-  const foot = event.cancelled ? t.mine.cancelled : event.teamId ? t.detail.teamOnly : event.price ? priceText(event.price, language) : t.categories[event.category];
+  const foot = event.cancelled ? t.mine.cancelled : event.teamId ? t.detail.teamOnly : event.feeUnknown ? t.detail.feeUnknown : event.price ? priceText(event.price, language) : t.categories[event.category];
   return (
     <DateCard
       id={id}

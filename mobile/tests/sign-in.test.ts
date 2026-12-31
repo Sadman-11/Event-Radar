@@ -40,7 +40,7 @@ vi.mock('../src/data/backend', () => {
   const rows: Record<string, unknown[]> = { profiles: [{ id: 'me', display_name: 'Nadia' }] };
   const from = (table: string) => {
     const query: Record<string, unknown> = { then: (done: (a: unknown) => void) => done({ data: rows[table] ?? [], error: null }) };
-    for (const name of ['select', 'order', 'limit', 'not', 'in', 'gte']) query[name] = () => query;
+    for (const name of ['select', 'order', 'limit', 'not', 'in', 'gte', 'is', 'eq']) query[name] = () => query;
     return query;
   };
   return { connected: true, SITE: 'https://example.com', backend: () => Promise.resolve({ auth, from }) };
