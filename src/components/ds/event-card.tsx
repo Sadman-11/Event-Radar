@@ -26,6 +26,7 @@ export function placeText(event: EventView, t: Messages, locale: Locale): string
 }
 
 export function priceText(event: EventView, t: Messages, locale: Locale): string {
+  if (event.feeUnknown) return t.event.feeUnknown;
   if (event.priceMin === 0) return t.event.free;
   const price = formatTaka(event.priceMin, locale);
   return event.priceMax > event.priceMin ? fill(t.event.from, { price }) : price;

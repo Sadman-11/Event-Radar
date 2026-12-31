@@ -24,9 +24,7 @@ const DAYS_AHEAD = 60;
 const oneOf = <T extends string>(value: string | null, allowed: readonly T[]): T | null =>
   value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : null;
 
-export const rowsToEvents = (rows: EventRow[]) => rows.map(toView);
-
-function toView(row: EventRow): EventView {
+function toView(row: EventRow, unknown: Set<string>): EventView {
   return {
     id: row.id,
     slug: row.slug,
@@ -44,6 +42,7 @@ function toView(row: EventRow): EventView {
     venue: row.venue,
     priceMin: row.price_min,
     priceMax: row.price_max,
+    ...(unknown.has(row.id) ? { feeUnknown: true } : {}),
     websiteUrl: row.website_url,
     registrationUrl: row.registration_url,
     going: row.going,
@@ -65,25 +64,43 @@ function rows(answer: { data: unknown; error: { message: string } | null }): Eve
   return (answer.data ?? []) as EventRow[];
 }
 
+type Reader = Pick<NonNullable<ReturnType<typeof publicClient>>, 'from'>;
+type Answer = { data: unknown; error: { message: string } | null };
+
+/**
+ * Events whose fee nobody has said yet: their price is empty. `event_cards` turns that into 0, so it is
+ * asked for here. When this fails, the events still show.
+ */
+async function unknownFees(db: Reader): Promise<Set<string>> {
+  const { data } = await db.from('events').select('id').is('price_min_cents', null).limit(1000);
+  return new Set(((data ?? []) as { id: string }[]).map((e) => e.id));
+}
+
+/** Runs a question to `event_cards` and turns the answer into what the pages show. */
+export async function readCards(db: Reader, question: PromiseLike<Answer>): Promise<EventView[]> {
+  const [answer, unknown] = await Promise.all([question, unknownFees(db)]);
+  return rows(answer).map((row) => toView(row, unknown));
+}
+
 /** The same for everyone and shared for a minute, so the times are rounded to keep one address per hour. */
 export async function publicEvents(now: Date): Promise<EventView[]> {
   if (sampleEventsEnabled()) return sampleEvents(now);
   const hour = Math.floor(now.getTime() / HOUR) * HOUR;
-  const answer = await publicClient()
-    ?.from('event_cards').select('*').is('team_id', null)
+  const db = publicClient();
+  if (!db) return [];
+  return readCards(db, db.from('event_cards').select('*').is('team_id', null)
     .gte('ends_at', new Date(hour).toISOString())
     .lte('starts_at', new Date(hour + DAYS_AHEAD * 24 * HOUR).toISOString())
-    .order('starts_at').limit(500);
-  return answer ? rows(answer).map(toView) : [];
+    .order('starts_at').limit(500));
 }
 
 /** Public events that touch this stretch of time, finished ones included. */
 async function publicBetween(from: Date, to: Date): Promise<EventView[]> {
   if (sampleEventsEnabled()) return sampleEvents(new Date());
-  const answer = await publicClient()
-    ?.from('event_cards').select('*').is('team_id', null)
-    .gte('ends_at', from.toISOString()).lte('starts_at', to.toISOString()).order('starts_at').limit(500);
-  return answer ? rows(answer).map(toView) : [];
+  const db = publicClient();
+  if (!db) return [];
+  return readCards(db, db.from('event_cards').select('*').is('team_id', null)
+    .gte('ends_at', from.toISOString()).lte('starts_at', to.toISOString()).order('starts_at').limit(500));
 }
 
 /** People on the viewer's teams, themselves first. Empty when they are not in a team. */
@@ -124,8 +141,8 @@ export async function upcomingEvents(now: Date): Promise<EventView[]> {
   const db = !sampleEventsEnabled() && (await getViewer()) ? await sessionClient() : null;
   const [open, team] = await Promise.all([
     publicEvents(now),
-    db?.from('event_cards').select('*').not('team_id', 'is', null).in('status', ['published', 'cancelled'])
-      .gte('ends_at', now.toISOString()).order('starts_at').limit(500).then((answer) => rows(answer).map(toView)) ?? [],
+    db ? readCards(db, db.from('event_cards').select('*').not('team_id', 'is', null).in('status', ['published', 'cancelled'])
+      .gte('ends_at', now.toISOString()).order('starts_at').limit(500)) : [],
   ]);
   const events = [...open.filter((e) => new Date(e.endsAt) >= now), ...team];
   return (await withPeople(events)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
@@ -136,8 +153,8 @@ export async function eventsBetween(from: Date, to: Date): Promise<EventView[]> 
   const db = !sampleEventsEnabled() && (await getViewer()) ? await sessionClient() : null;
   const [open, team] = await Promise.all([
     publicBetween(from, to),
-    db?.from('event_cards').select('*').not('team_id', 'is', null).in('status', ['published', 'cancelled'])
-      .gte('ends_at', from.toISOString()).lte('starts_at', to.toISOString()).order('starts_at').limit(500).then((answer) => rows(answer).map(toView)) ?? [],
+    db ? readCards(db, db.from('event_cards').select('*').not('team_id', 'is', null).in('status', ['published', 'cancelled'])
+      .gte('ends_at', from.toISOString()).lte('starts_at', to.toISOString()).order('starts_at').limit(500)) : [],
   ]);
   const inside = [...open, ...team].filter((e) => new Date(e.endsAt) >= from && new Date(e.startsAt) <= to);
   return (await withPeople(inside)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
@@ -151,7 +168,7 @@ export async function eventsById(ids: string[]): Promise<EventView[]> {
   const found: EventView[] = [];
   // The ids travel in the address, which has a length limit.
   for (let i = 0; i < ids.length; i += 80)
-    found.push(...rows(await db.from('event_cards').select('*').in('id', ids.slice(i, i + 80)).limit(80)).map(toView));
+    found.push(...(await readCards(db, db.from('event_cards').select('*').in('id', ids.slice(i, i + 80)).limit(80))));
   return (await withPeople(found)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
@@ -207,9 +224,8 @@ export async function eventAccess(event: EventView): Promise<EventAccess> {
 export const eventBySlug = cache(async (slug: string, nowKey: number): Promise<EventView | null> => {
   if (sampleEventsEnabled()) return sampleEvents(new Date(nowKey)).find((e) => e.slug === slug) ?? null;
   const db = (await getViewer()) ? await sessionClient() : publicClient();
-  const answer = await db?.from('event_cards').select('*').eq('slug', slug).limit(1);
-  const row = answer && rows(answer)[0];
-  return row ? ((await withPeople([toView(row)]))[0] ?? null) : null;
+  const found = db ? await readCards(db, db.from('event_cards').select('*').eq('slug', slug).limit(1)) : [];
+  return (await withPeople(found))[0] ?? null;
 });
 
 export interface Host {
@@ -236,12 +252,11 @@ export async function hostEvents(slug: string, now: Date): Promise<{ upcoming: E
   // Rounded to the hour, so visitors share one answer.
   const hour = new Date(Math.floor(now.getTime() / HOUR) * HOUR).toISOString();
   const list = () => db.from('event_cards').select('*').eq('host_slug', slug).is('team_id', null).in('status', ['published', 'cancelled']);
-  const [next, over] = await Promise.all([
-    list().gte('ends_at', hour).order('starts_at').limit(60),
-    list().lt('ends_at', hour).order('starts_at', { ascending: false }).limit(6),
+  const [soon, over] = await Promise.all([
+    readCards(db, list().gte('ends_at', hour).order('starts_at').limit(60)),
+    readCards(db, list().lt('ends_at', hour).order('starts_at', { ascending: false }).limit(6)),
   ]);
-  const soon = rows(next).map(toView);
   // What ended since the hour began came with the first answer.
   const justOver = soon.filter((e) => new Date(e.endsAt) < now).reverse();
-  return { upcoming: await withPeople(soon.filter((e) => new Date(e.endsAt) >= now)), past: [...justOver, ...rows(over).map(toView)].slice(0, 6) };
+  return { upcoming: await withPeople(soon.filter((e) => new Date(e.endsAt) >= now)), past: [...justOver, ...over].slice(0, 6) };
 }

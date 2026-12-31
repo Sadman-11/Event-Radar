@@ -20,6 +20,8 @@ export interface EventDraft {
   venue: string;
   host: string;
   paid: boolean;
+  /** Nobody has said yet what it costs. */
+  feeUnknown: boolean;
   priceMin: string;
   priceMax: string;
   websiteUrl: string;
@@ -31,7 +33,7 @@ export interface EventDraft {
 
 export const emptyDraft = (audience: string): EventDraft => ({
   title: '', category: '', audience, date: '', time: '', endDate: '', endTime: '', allDay: false, online: false, city: '', area: '', venue: '',
-  host: '', paid: false, priceMin: '', priceMax: '', websiteUrl: '', registrationUrl: '', capacity: '', description: '', imageUrl: '',
+  host: '', paid: false, feeUnknown: false, priceMin: '', priceMax: '', websiteUrl: '', registrationUrl: '', capacity: '', description: '', imageUrl: '',
 });
 
 export type DraftError =
@@ -111,9 +113,10 @@ export function draftRow(d: EventDraft) {
     end_time_utc: end,
     all_day: d.allDay,
     format: d.online ? 'virtual' : 'in_person',
-    pricing: min > 0 ? 'paid' : 'free',
-    price_min_cents: min * 100,
-    price_max_cents: max * 100,
+    // Empty prices mean that the fee is not known. The pages say so instead of "Free".
+    pricing: d.feeUnknown || min > 0 ? 'paid' : 'free',
+    price_min_cents: d.feeUnknown ? null : min * 100,
+    price_max_cents: d.feeUnknown ? null : max * 100,
     city: d.online ? null : d.city || null,
     area: d.online ? null : text(d.area),
     venue: d.online ? null : text(d.venue),
@@ -134,7 +137,7 @@ export function draftFromEvent(event: EventView, audience: string): EventDraft {
     date: start.date, time: event.allDay ? '' : start.time,
     endDate: end.date === start.date ? '' : end.date, endTime: event.allDay ? '' : end.time,
     allDay: event.allDay, online: event.online, city: event.city ?? '', area: event.area ?? '', venue: event.venue ?? '',
-    host: event.host?.name ?? '', paid: event.priceMin > 0, priceMin: event.priceMin ? String(event.priceMin) : '', priceMax: event.priceMax > event.priceMin ? String(event.priceMax) : '',
+    host: event.host?.name ?? '', paid: event.priceMin > 0, feeUnknown: event.feeUnknown ?? false, priceMin: event.priceMin ? String(event.priceMin) : '', priceMax: event.priceMax > event.priceMin ? String(event.priceMax) : '',
     websiteUrl: event.websiteUrl ?? '', registrationUrl: event.registrationUrl ?? '', capacity: event.capacity ? String(event.capacity) : '',
     description: event.description, imageUrl: event.imageUrl ?? '',
   };
@@ -187,6 +190,7 @@ export function draftFromFound(found: Found): Partial<EventDraft> {
   if (found.host) out.host = found.host;
   if (found.price) {
     out.paid = found.price.min > 0 || found.price.max > 0;
+    out.feeUnknown = false;
     if (out.paid) {
       const low = found.price.min || found.price.max;
       out.priceMin = String(low);

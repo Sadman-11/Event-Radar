@@ -57,6 +57,8 @@ export interface EventView {
   /** Whole taka. 0 means free. */
   priceMin: number;
   priceMax: number;
+  /** Nobody has said yet what it costs. Both prices are 0 then, which must not be read as free. */
+  feeUnknown?: boolean;
   /** The event's own page somewhere else, such as Luma or Facebook. */
   websiteUrl: string | null;
   /** The host's official sign-up page. */
@@ -93,7 +95,8 @@ export interface EventFilters {
   city?: CityKey | 'all';
   /** A single day, "2027-01-02", on the Dhaka calendar. */
   day?: string;
-  range?: 'today' | 'weekend' | 'month';
+  /** Nothing means the next 30 days. */
+  range?: 'today' | 'weekend' | 'week';
   price?: 'free' | 'paid';
   place?: 'online' | 'in-person';
   q?: string;

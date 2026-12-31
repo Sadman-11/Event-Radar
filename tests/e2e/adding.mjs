@@ -115,6 +115,20 @@ await owner.getByRole('button', { name: 'Delete event' }).click();
 await owner.waitForURL(/\/me$/);
 ok('something sent by mistake can be deleted', (await sql("select 1 from public.events where slug like 'open-night%' and title = $1", [`Open night ${run}`])).length === 0);
 
+// For the home page further down: Rajshahi, an end on another day, and a fee nobody knows. They go in before
+// the next change made on the site, because the lists are shared for a minute unless something changes.
+const later = `later-${run}`;
+await sql(
+  `insert into public.events (slug, title, description, status, category_id, city, venue, start_time_utc, end_time_utc, all_day, price_min_cents, price_max_cents, pricing)
+   select v.slug, v.title, 'Bring a laptop.', 'published', c.id, 'rajshahi', 'RUET', v.a at time zone 'Asia/Dhaka', v.b at time zone 'Asia/Dhaka', v.all_day, v.cents, v.cents, v.pricing::public.event_pricing
+   from public.categories c, (values
+     ($1, $2, current_date + 20 + time '21:00', current_date + 21 + time '21:00', false, null::int, 'paid'),
+     ($1 || '-days', $2 || ' days', current_date + 45 + time '00:00', current_date + 46 + time '23:59', true, 0, 'free'),
+     ($1 || '-far', $2 || ' far', current_date + 80 + time '10:00', current_date + 80 + time '12:00', false, 0, 'free')
+   ) v(slug, title, a, b, all_day, cents, pricing) where c.slug = 'hackathons'`,
+  [later, `Night CTF ${run}`],
+);
+
 // Cancelling, and changing one's mind
 await owner.goto(`${SITE}/e/${slug}`);
 await main(owner).getByRole('button', { name: 'Cancel event' }).click();
@@ -127,7 +141,27 @@ await main(owner).getByRole('button', { name: 'Put it back on' }).click();
 await owner.getByRole('button', { name: "I'm going" }).waitFor();
 ok('and it can be put back on', true);
 
+// The home page
+await mate.goto(`${SITE}/`);
+ok('the home page opens on 30 days in all of Bangladesh', await mate.getByRole('heading', { level: 1 }).innerText().then((t) => /Next 30 days\s+in Bangladesh/.test(t)) && await main(mate).getByText(`Night CTF ${run}`, { exact: true }).isVisible());
+ok('and shows below it what comes later', await mate.getByRole('region', { name: 'Later on' }).getByText(`Night CTF ${run} days`).isVisible());
+ok('but nothing more than 60 days away', (await mate.getByText(`Night CTF ${run} far`).count()) === 0);
+await shot(mate, 'home-later');
+await mate.goto(`${SITE}/?city=khulna`);
+ok('a chosen city keeps the others out', (await mate.getByText(`Night CTF ${run}`).count()) === 0);
+await mate.goto(`${SITE}/?range=week`);
+ok('a week is one choice away', await mate.getByRole('heading', { level: 1 }).innerText().then((t) => /This week\s+in Bangladesh/.test(t)) && (await mate.getByText(`Night CTF ${run}`).count()) === 0);
+await mate.goto(`${SITE}/?price=free`);
+ok('an unknown fee does not count as free', (await mate.getByText(`Night CTF ${run}`, { exact: true }).count()) === 0);
+await mate.goto(`${SITE}/e/${later}`);
+ok('the page says that the fee is not known, and on which day it ends', await main(mate).getByText('Fee not known yet').first().isVisible() && /9:00 PM, until \w+ \d+ \w+, 9:00 PM/.test(await main(mate).innerText()));
+await shot(mate, 'event-until');
+await mate.goto(`${SITE}/e/${later}-days`);
+ok('a whole-day event names its last day', /All day, until \w+ \d+ \w+/.test(await main(mate).innerText()));
+
 // Bangla
+await mate.goto(`${SITE}/bn/e/${later}`);
+await shot(mate, 'event-until-bangla');
 await mate.goto(`${SITE}/bn/create`);
 await shot(mate, 'create-bangla');
 await finish();

@@ -57,7 +57,7 @@ function toCard(d: EventDraft, t: CreateText, cities: Record<string, string>): E
   return {
     id: 'sample-preview', slug: 'preview', title: d.title.trim() || t.name, titleLang: /[\u0980-\u09ff]/.test(d.title || t.name) ? 'bn' : 'en', description: '',
     category: d.category || 'meetups', startsAt: times.start, endsAt: times.end, allDay: d.allDay, online: d.online, city: d.city || null, ...(d.city && cities[d.city] ? { cityName: { en: cities[d.city]!, bn: cities[d.city]! } } : {}), area: row.area, venue: row.venue,
-    priceMin: row.price_min_cents / 100, priceMax: Math.max(row.price_max_cents, row.price_min_cents) / 100, websiteUrl: null, registrationUrl: null, going: 0, team: [], saved: false,
+    priceMin: (row.price_min_cents ?? 0) / 100, priceMax: Math.max(row.price_max_cents ?? 0, row.price_min_cents ?? 0) / 100, ...(d.feeUnknown ? { feeUnknown: true } : {}), websiteUrl: null, registrationUrl: null, going: 0, team: [], saved: false,
     teamOnly: d.audience !== 'public' && !d.audience.startsWith('host:'), capacity: null, host: null, cancelled: false, previousStartsAt: null, featured: false, imageUrl: null, unlisted: null,
   };
 }
@@ -307,7 +307,7 @@ export function EventForm({ locale, t, start, eventId, teams, hosts = NO_HOSTS, 
               <Field {...input('registrationUrl')} label={t.register} hint={t.registerHint} type="url" inputMode="url" autoComplete="off" />
               <Field {...input('websiteUrl')} label={t.page} type="url" inputMode="url" autoComplete="off" />
               {!draft.audience.startsWith('host:') && <Field {...input('host')} label={t.host} hint={t.hostHint} maxLength={120} autoComplete="off" />}
-              <Pills legend={t.price} name="ev-paid" value={draft.paid ? 'paid' : 'free'} options={[['free', t.free], ['paid', t.paid]]} onChange={(v) => change({ paid: v === 'paid' })} />
+              <Pills legend={t.price} name="ev-paid" value={draft.feeUnknown ? 'unknown' : draft.paid ? 'paid' : 'free'} options={[['free', t.free], ['paid', t.paid], ['unknown', t.feeUnknown]]} onChange={(v) => change({ paid: v === 'paid', feeUnknown: v === 'unknown' })} />
               {draft.paid && (
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field {...input('priceMin')} label={t.price} inputMode="numeric" autoComplete="off" />

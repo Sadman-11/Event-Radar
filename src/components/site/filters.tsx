@@ -51,8 +51,8 @@ export function FilterSheet({ action, filters, t, cities, count }: FilterSheetPr
         <form action={action} method="get">
           {filters.category && <input type="hidden" name="category" value={filters.category} />}
           {filters.q && <input type="hidden" name="q" value={filters.q} />}
-          <Group name="range" legend={t.date} value={filters.range ?? ''} options={[['', t.anyDate], ['today', t.today], ['weekend', t.weekend], ['month', t.month]]} />
-          <Group name="city" legend={t.city} value={filters.city ?? 'dhaka'} options={[...Object.entries(places), ['all', t.allCities]]} />
+          <Group name="range" legend={t.date} value={filters.range ?? ''} options={[['', t.month], ['week', t.week], ['weekend', t.weekend], ['today', t.today]]} />
+          <Group name="city" legend={t.city} value={filters.city ?? ''} options={[['', t.allCities], ...Object.entries(places)]} />
           <Group name="price" legend={t.price} value={filters.price ?? ''} options={[['', t.any], ['free', t.free], ['paid', t.paid]]} />
           <Group name="place" legend={t.place} value={filters.place ?? ''} options={[['', t.any], ['in-person', t.inPerson], ['online', t.online]]} />
           <div className="sticky bottom-0 -mx-1 flex gap-2.5 bg-paper px-1 pt-2">

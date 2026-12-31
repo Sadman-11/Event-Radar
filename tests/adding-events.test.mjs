@@ -74,6 +74,11 @@ describe('filling the form from a link or a post', () => {
     assert.equal(d.venue, 'Innovation Hub, Road 11');
     assert.deepEqual(checkDraft(d, now), {});
   });
+  it('keeps a fee that is not known apart from free', () => {
+    const row = draftRow(draft({ feeUnknown: true }));
+    assert.deepEqual([row.price_min_cents, row.price_max_cents, row.pricing], [null, null, 'paid']);
+    assert.deepEqual([draftRow(draft({})).price_min_cents, draftRow(draft({})).pricing], [0, 'free']);
+  });
   it('leaves a price in another currency out', async () => {
     const page = `<script type="application/ld+json">${JSON.stringify({ '@type': 'Event', name: 'Global summit', startDate: '2027-02-01T10:00Z', offers: { price: 20, priceCurrency: 'USD' } })}</script>`;
     const answer = await importEvent('https://lu.ma/g', now, async () => page);

@@ -26,22 +26,25 @@ export interface HomeData {
   /** Seven Dhaka days starting today, for the week chart. */
   week: { key: string; events: EventView[] }[];
   events: EventView[];
+  /** After the next 30 days, up to 60 days ahead. */
+  later: EventView[];
   otherCities: { city: NonNullable<EventView['city']>; count: number }[];
 }
 
 export async function homeData(filters: EventFilters, now: Date): Promise<HomeData> {
   const today = dayKey(now);
   const upcoming = (await upcomingEvents(now)).filter((e) => new Date(e.endsAt) >= now);
-  const city = filters.city ?? 'dhaka';
+  // Without a city: all of Bangladesh.
+  const city = filters.city;
   const q = filters.q?.trim().toLocaleLowerCase();
 
   // Online events belong to every city.
-  const inCity = (e: EventView) => city === 'all' || e.online || e.city === city;
+  const inCity = (e: EventView) => !city || city === 'all' || e.online || e.city === city;
   const base = upcoming.filter(
     (e) =>
       inCity(e) &&
       (!filters.category || e.category === filters.category) &&
-      (!filters.price || (filters.price === 'free' ? e.priceMin === 0 : e.priceMin > 0)) &&
+      (!filters.price || (filters.price === 'free' ? e.priceMin === 0 && !e.feeUnknown : e.priceMin > 0)) &&
       (!filters.place || (filters.place === 'online') === e.online) &&
       (!q || [e.title, e.host?.name, e.area, e.venue, e.city].some((s) => s?.toLocaleLowerCase().includes(q))),
   );
@@ -51,7 +54,7 @@ export async function homeData(filters: EventFilters, now: Date): Promise<HomeDa
     const key = dayKey(new Date(e.startsAt));
     return key < today ? today : key;
   };
-  const lastDay = filters.range === 'month' || q ? addDays(today, 29) : days[6]!;
+  const lastDay = filters.range === 'week' ? days[6]! : addDays(today, 29);
 
   const events = base.filter((e) => {
     const key = dayOf(e);
@@ -67,7 +70,8 @@ export async function homeData(filters: EventFilters, now: Date): Promise<HomeDa
   return {
     week: days.map((key) => ({ key, events: base.filter((e) => !e.cancelled && dayOf(e) === key) })),
     events,
-    otherCities: city === 'all' ? [] : [...counts].map(([c, count]) => ({ city: c, count })).sort((a, b) => b.count - a.count),
+    later: upcoming.filter((e) => !e.cancelled && dayOf(e) > addDays(today, 29) && dayOf(e) <= addDays(today, 59) && inCity(e) && (!filters.category || e.category === filters.category)),
+    otherCities: [...counts].map(([c, count]) => ({ city: c, count })).sort((a, b) => b.count - a.count),
   };
 }
 
@@ -81,9 +85,10 @@ export function parseFilters(params: Params, added: string[] = []): EventFilters
   const day = one('day');
   return {
     category: pick(one('category'), PUBLIC_CATEGORIES),
-    city: pick(one('city'), [...CITIES, ...added, 'all']),
+    // `all` is in older links. It is what everybody gets now.
+    city: pick(one('city'), [...CITIES, ...added]),
     day: day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined,
-    range: pick(one('range'), ['today', 'weekend', 'month'] as const),
+    range: pick(one('range'), ['today', 'weekend', 'week'] as const),
     price: pick(one('price'), ['free', 'paid'] as const),
     place: pick(one('place'), ['online', 'in-person'] as const),
     q: one('q')?.slice(0, 80).trim() || undefined,

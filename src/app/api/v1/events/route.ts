@@ -12,9 +12,10 @@ const toJson = (e: EventView) => ({
   start_time_utc: e.startsAt,
   end_time_utc: e.endsAt,
   format: e.online ? 'virtual' : 'in_person',
-  is_free: e.priceMin === 0 && e.priceMax === 0,
-  price_min_cents: e.priceMin * 100,
-  price_max_cents: e.priceMax * 100,
+  // Null when the fee is not known yet.
+  is_free: e.feeUnknown ? null : e.priceMin === 0 && e.priceMax === 0,
+  price_min_cents: e.feeUnknown ? null : e.priceMin * 100,
+  price_max_cents: e.feeUnknown ? null : e.priceMax * 100,
   currency: 'BDT',
   status: e.cancelled ? 'cancelled' : 'published',
   website_url: `${siteUrl()}/e/${e.slug}`,

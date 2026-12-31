@@ -18,7 +18,7 @@ import { addedCities, cityLabels } from '@/lib/events/cities';
 import { bnIn } from '@/lib/events/places';
 import { filterQuery, homeData, parseFilters, teamEvents } from '@/lib/events/query';
 import { cityName, PUBLIC_CATEGORIES, type City } from '@/lib/events/types';
-import { dayStart, formatDay, formatNumber, isWeekend } from '@/lib/format';
+import { addDays, dayStart, formatDay, formatNumber, isWeekend } from '@/lib/format';
 import { pageMeta, SITE_NAME } from '@/lib/seo';
 import { GITHUB_URL, siteUrl } from '@/lib/site';
 
@@ -27,11 +27,12 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-function headline(city: string, locale: Locale, added?: City): [string, string] {
+/** "Next 30 days / in Bangladesh", or "This week / in Khulna" for somebody who chose that. */
+function headline(city: string, week: boolean, locale: Locale, added?: City): [string, string] {
   const t = getMessages(locale);
-  if (locale === 'bn') return [city === 'all' ? t.home.allPlaces : (bnInCity[city] ?? (added ? bnIn(added.bn) : '')), 'এই সপ্তাহে'];
+  if (locale === 'bn') return [city === 'all' ? t.home.allPlaces : (bnInCity[city] ?? (added ? bnIn(added.bn) : '')), week ? 'এই সপ্তাহে' : 'আগামী ৩০ দিনে'];
   const name = city === 'all' ? t.home.allPlaces : cityName(city, t.cities, added, locale);
-  return ['This week', `in ${name}`];
+  return [week ? 'This week' : 'Next 30 days', `in ${name}`];
 }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
@@ -46,7 +47,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // A city or a type has a page of its own, and that is the one to find.
   if (!f.city && !f.category) return pageMeta(home);
   const names = added.find((c) => c.slug === f.city);
-  return landingMeta(locale, { place: f.city === 'all' ? 'bangladesh' : (f.city ?? 'dhaka'), ...(f.category ? { category: f.category } : {}), ...(names ? { names } : {}) });
+  return landingMeta(locale, { place: f.city ?? 'bangladesh', ...(f.category ? { category: f.category } : {}), ...(names ? { names } : {}) });
 }
 
 /** Who runs the site and how to search it. */
@@ -63,19 +64,27 @@ function siteData() {
   };
 }
 
+/** More than this belongs in the calendar. */
+const SOON = 48;
+const LATER = 30;
+
 export default async function HomePage({ params, searchParams }: Props) {
   const { locale } = await params;
   const t = getMessages(locale);
   const now = new Date();
   const added = await addedCities();
   const filters = parseFilters(await searchParams, added.map((c) => c.slug));
-  const { week, events, otherCities } = await homeData(filters, now);
+  const { week, events, later: allLater, otherCities } = await homeData(filters, now);
   const team = (await teamEvents(now)).filter((e) => !e.cancelled).slice(0, 3);
   const filtered = Boolean(filters.category || filters.day || filters.range || filters.price || filters.place || filters.q);
   const weekend = filtered ? [] : week.filter((d) => isWeekend(d.key)).flatMap((d) => d.events);
-  const [line1, line2] = headline(filters.city ?? 'dhaka', locale, added.find((c) => c.slug === filters.city));
+  // Somebody who asked for a day, a price or a word wants only that.
+  const later = filters.day || filters.range || filters.price || filters.place || filters.q ? [] : allLater;
+  const thisWeek = Boolean(filters.range || filters.day);
+  const lastDay = thisWeek ? week[6]!.key : addDays(week[0]!.key, 29);
+  const [line1, line2] = headline(filters.city ?? 'all', thisWeek, locale, added.find((c) => c.slug === filters.city));
   const sheetCount = [filters.range, filters.city, filters.price, filters.place].filter(Boolean).length;
-  const longCity = line2.length > 12;
+  const longLine = Math.max(line1.length, line2.length) > 10;
 
   const listTitle = filters.q
     ? fill(t.home.results, { q: filters.q })
@@ -85,9 +94,9 @@ export default async function HomePage({ params, searchParams }: Props) {
         ? t.filters.today
         : filters.range === 'weekend'
           ? t.home.weekend
-          : filters.range === 'month'
-            ? t.filters.month
-            : t.home.nextUp;
+          : filters.range === 'week'
+            ? t.home.nextUp
+            : t.filters.month;
 
   return (
     <Shell locale={locale} path={filterQuery(filters)} active="discover">
@@ -100,14 +109,14 @@ export default async function HomePage({ params, searchParams }: Props) {
           className="rounded-[30px]! md:rounded-panel!"
           pill={
             <>
-              <DatePill date={dayStart(week[0]!.key)} end={dayStart(week[6]!.key)} locale={locale} size="sm" className="md:hidden!" />
-              <DatePill date={dayStart(week[0]!.key)} end={dayStart(week[6]!.key)} locale={locale} className="hidden! md:inline-flex!" />
+              <DatePill date={dayStart(week[0]!.key)} end={dayStart(lastDay)} locale={locale} size="sm" className="md:hidden!" />
+              <DatePill date={dayStart(week[0]!.key)} end={dayStart(lastDay)} locale={locale} className="hidden! md:inline-flex!" />
             </>
           }
         >
           <div className="grid gap-10 px-5 pt-20 pb-5 md:px-11 md:pt-24 md:pb-10 lg:grid-cols-[1fr_auto] lg:items-end lg:pt-12">
             <div className="min-w-0">
-              <h1 className={`leading-[0.92]! tracking-[-0.012em]! lang-bn:leading-[1.12]! lang-bn:tracking-normal! ${longCity ? 'text-[clamp(44px,6.4vw,84px)]' : 'text-[clamp(52px,8vw,104px)]'}`}>
+              <h1 className={`leading-[0.92]! tracking-[-0.012em]! lang-bn:leading-[1.12]! lang-bn:tracking-normal! ${longLine ? 'text-[clamp(44px,6.4vw,84px)]' : 'text-[clamp(52px,8vw,104px)]'}`}>
                 {line1}{' '}
                 <br />
                 {line2}
@@ -160,7 +169,8 @@ export default async function HomePage({ params, searchParams }: Props) {
             <h2 id="list-title" className={filtered ? 'text-[32px] [overflow-wrap:anywhere]' : 'sr-only'}>{listTitle}</h2>
             {filtered && <ButtonLink variant="line" size="sm" href={href(locale, '/')}>{t.home.showAll}</ButtonLink>}
           </div>
-          <EventGrid events={events} locale={locale} now={now} empty={filtered ? t.empty.filtered : t.empty.none} />
+          <EventGrid events={events.slice(0, SOON)} locale={locale} now={now} empty={filtered ? t.empty.filtered : t.empty.none} />
+          {events.length > SOON && <ButtonLink variant="line" href={href(locale, '/calendar')} className="mt-5 max-md:w-full">{t.home.laterMore}</ButtonLink>}
         </section>
 
         {weekend.length > 0 && (
@@ -169,6 +179,17 @@ export default async function HomePage({ params, searchParams }: Props) {
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {weekend.map((e) => <EventRow key={e.id} event={e} locale={locale} />)}
             </div>
+          </section>
+        )}
+
+        {later.length > 0 && (
+          <section aria-labelledby="later-title" className="mt-12 md:mt-18">
+            <h2 id="later-title" className="mb-2 text-[32px] md:text-[44px]">{t.home.later}</h2>
+            <p className="mb-5 text-[18px]">{t.home.laterBody}</p>
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {later.slice(0, LATER).map((e) => <EventRow key={e.id} event={e} locale={locale} />)}
+            </div>
+            {later.length > LATER && <ButtonLink variant="line" href={href(locale, '/calendar')} className="mt-5 max-md:w-full">{t.home.laterMore}</ButtonLink>}
           </section>
         )}
 
