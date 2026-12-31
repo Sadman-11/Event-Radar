@@ -14,6 +14,9 @@ import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 const MAX_BYTES = 2_000_000;
 const MAX_REDIRECTS = 5;
 const TIME_LIMIT = 9_000;
+/** A calendar of a few thousand events. Half a calendar is of no use, so a larger one is refused instead of cut. */
+const MAX_FEED = 8_000_000;
+const FEED_TIME_LIMIT = 15_000;
 
 const closed = new BlockList();
 for (const [net, bits] of [
@@ -49,13 +52,15 @@ const publicOnly: LookupFunction = (name, options, done) => {
   });
 };
 
-function get(url: URL, signal: AbortSignal): Promise<IncomingMessage> {
+type Get = (url: URL, signal: AbortSignal, accept: string) => Promise<IncomingMessage>;
+
+function get(url: URL, signal: AbortSignal, accept: string): Promise<IncomingMessage> {
   return new Promise((resolve, reject) => {
     request(url, {
       signal,
       lookup: publicOnly,
       headers: {
-        accept: 'text/html,application/xhtml+xml',
+        accept,
         'accept-encoding': 'gzip, deflate, br',
         'accept-language': 'en',
         // A generic name: other sites do not need to know which app is asking.
@@ -73,32 +78,69 @@ function unpacked(answer: IncomingMessage): Readable {
   return answer.pipe(out);
 }
 
-/** Returns the start of the page's HTML, or null when the site refused. Throws when it could not be reached. */
-export async function openLink(link: string): Promise<string | null> {
-  const signal = AbortSignal.timeout(TIME_LIMIT);
+/** Follows redirects and checks every address on the way. Null when one of them is not ours to open, or there are too many. */
+async function follow(link: string, signal: AbortSignal, accept: string, open: Get): Promise<IncomingMessage | null> {
   let url = safeLink(link);
   for (let hop = 0; url && hop <= MAX_REDIRECTS; hop++) {
-    const answer = await get(url, signal);
+    const answer = await open(url, signal, accept);
     const status = answer.statusCode ?? 0;
-    if (status >= 300 && status < 400 && answer.headers.location) {
-      answer.destroy();
-      url = safeLink(answer.headers.location, url);
-      continue;
-    }
-    if (status < 200 || status >= 300 || !/html/i.test(answer.headers['content-type'] ?? '')) {
-      answer.destroy();
-      return null;
-    }
-    const chunks: Buffer[] = [];
-    let size = 0;
-    const body = unpacked(answer);
-    for await (const chunk of body) {
-      chunks.push(chunk as Buffer);
-      size += (chunk as Buffer).length;
-      if (size >= MAX_BYTES) break;
-    }
+    if (!(status >= 300 && status < 400 && answer.headers.location)) return answer;
     answer.destroy();
-    return Buffer.concat(chunks).subarray(0, MAX_BYTES).toString('utf8');
+    url = safeLink(answer.headers.location, url);
   }
   return null;
+}
+
+const isGood = (answer: IncomingMessage) => (answer.statusCode ?? 0) >= 200 && (answer.statusCode ?? 0) < 300;
+
+/** Stops at the limit, counted after unpacking, so a small file that unpacks to a huge one does no harm. */
+async function readBody(answer: IncomingMessage, limit: number): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of unpacked(answer)) {
+    chunks.push(chunk as Buffer);
+    size += (chunk as Buffer).length;
+    if (size >= limit) break;
+  }
+  answer.destroy();
+  return Buffer.concat(chunks).subarray(0, limit);
+}
+
+/** Returns the start of the page's HTML, or null when the site refused. Throws when it could not be reached. */
+export async function openLink(link: string): Promise<string | null> {
+  const answer = await follow(link, AbortSignal.timeout(TIME_LIMIT), 'text/html,application/xhtml+xml', get);
+  if (!answer) return null;
+  if (!isGood(answer) || !/html/i.test(answer.headers['content-type'] ?? '')) {
+    answer.destroy();
+    return null;
+  }
+  return (await readBody(answer, MAX_BYTES)).toString('utf8');
+}
+
+export type FeedAnswer =
+  | { ok: true; bytes: Buffer; charset?: string }
+  /**
+   * address: not one we open. unreachable: no connection. missing: nothing is there. refused: the site
+   * says no. trouble: the site is broken.
+   */
+  | { ok: false; problem: 'address' | 'unreachable' | 'timeout' | 'missing' | 'refused' | 'trouble' | 'tooBig' };
+
+/** Opens a calendar or news feed with the same care as a pasted link. Never throws: why it did not work is part of the answer. */
+export async function openFeed(link: string, { open = get, time = FEED_TIME_LIMIT }: { /** For tests. */ open?: Get; time?: number } = {}): Promise<FeedAnswer> {
+  const signal = AbortSignal.timeout(time);
+  try {
+    const answer = await follow(link, signal, 'text/calendar, application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5', open);
+    if (!answer) return { ok: false, problem: 'address' };
+    if (!isGood(answer)) {
+      answer.destroy();
+      const status = answer.statusCode ?? 0;
+      return { ok: false, problem: status === 404 || status === 410 ? 'missing' : status >= 500 ? 'trouble' : 'refused' };
+    }
+    const bytes = await readBody(answer, MAX_FEED);
+    if (bytes.length >= MAX_FEED) return { ok: false, problem: 'tooBig' };
+    const charset = /charset\s*=\s*"?([\w-]+)/i.exec(answer.headers['content-type'] ?? '')?.[1];
+    return { ok: true, bytes, ...(charset ? { charset } : {}) };
+  } catch {
+    return { ok: false, problem: signal.aborted ? 'timeout' : 'unreachable' };
+  }
 }

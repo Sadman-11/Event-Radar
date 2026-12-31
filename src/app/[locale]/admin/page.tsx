@@ -67,7 +67,7 @@ function QueueItem({ waiting: { event, lookalike }, current }: { waiting: Waitin
 
 const Out = ({ to }: { to: string }) => <a href={to} target="_blank" rel="noreferrer" className="underline underline-offset-4">{to.replace(/^https?:\/\/(www\.)?/, '').slice(0, 90)}</a>;
 
-function Detail({ waiting: { event, sentAt, lookalike }, queue, hiddenOnPhone }: { waiting: Waiting; queue: Waiting[]; hiddenOnPhone: boolean }) {
+function Detail({ waiting: { event, sentAt, from, lookalike }, queue, hiddenOnPhone }: { waiting: Waiting; queue: Waiting[]; hiddenOnPhone: boolean }) {
   const t = getMessages('en');
   const at = queue.findIndex((w) => w.event.id === event.id);
   const link = (i: number) => (queue[i] ? `/admin?id=${queue[i].event.id}` : null);
@@ -78,7 +78,7 @@ function Detail({ waiting: { event, sentAt, lookalike }, queue, hiddenOnPhone }:
   return (
     <section aria-labelledby="event-title" className={`min-w-0 px-4 pt-3 pb-32 lg:block lg:px-8 lg:pt-6 lg:pb-0 ${hiddenOnPhone ? 'hidden' : ''}`}>
       <Link href="/admin" className="-ml-1 inline-flex min-h-11 items-center gap-1 font-semibold lg:hidden"><CaretLeftIcon size={18} weight="bold" aria-hidden />Review queue</Link>
-      <p className="text-muted">Sent {ago(sentAt)}</p>
+      <p className="text-muted [overflow-wrap:anywhere]">{from ? `From ${from}, ` : 'Sent '}{ago(sentAt)}</p>
       <h1 id="event-title" lang={event.titleLang} className="mt-1 mb-5 text-[clamp(32px,4vw,44px)] [overflow-wrap:anywhere]">{event.title}</h1>
       {lookalike && compare && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-yellow px-4.5 py-4 text-coal">

@@ -66,6 +66,14 @@ Supabase Cron then calls `/api/reminders` every five minutes. The database makes
 
 **Emails** need a sender. Without one, notifications still work. On Vercel, set `SMTP_USER` to a Gmail address and `SMTP_PASSWORD` to an app password for it (Google Account, Security, 2-Step Verification, App passwords), then deploy. Gmail takes 500 emails a day and the site stops at 400; the rest go out the next day. For another provider set `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM` too, or change `src/lib/reminders/email.ts`.
 
+**Sources**, the calendars and news feeds that moderators add under `/admin/sources`, have a clock of their own. Once, with the address of the site:
+
+```sql
+select private.start_importer('https://YOUR-SITE');
+```
+
+It calls `/api/sources` every six hours, at 17 minutes past, with the same key. What a source brings waits in the review queue. Whether each one works, and when the clock last called, is on that page. To stop it: `select cron.unschedule('read sources');`
+
 What went out, and what did not:
 
 ```sql

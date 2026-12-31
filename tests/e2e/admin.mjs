@@ -131,6 +131,32 @@ ok('the history can bring it back', (await visitor.goto(`${SITE}/e/walk-${run}`)
 await mod.goto(`${SITE}/admin/reminders`);
 ok('the reminders page says when the clock is silent', await mod.getByText('The clock has never called.').isVisible());
 await shot(mod, 'admin-reminders');
+
+// Sources. The site opens no address on this computer, so what a read brings is tested in tests/db/sources.test.mjs.
+await mod.goto(`${SITE}/admin/sources`);
+await mod.getByRole('button', { name: 'Add a source' }).click();
+await dialog(mod).getByLabel('Address of the calendar or feed').fill('http://127.0.0.1/calendar.ics');
+await dialog(mod).getByRole('button', { name: 'Look inside' }).click();
+ok('an address inside the network is not opened', await dialog(mod).getByText('is not one this site opens').waitFor().then(() => true));
+const [{ id: source }] = await sql(
+  `insert into public.sources (name, url, type, health_status, last_run_at, last_success_at, next_run_at, found, added, updated, skipped, recent)
+   values ($1, $2, 'ical', 'healthy', now() - interval '2 hours', now() - interval '2 hours', now() + interval '3 hours', 14, 1, 0, '{"over": 9, "repeats": 2}', '{true}') returning id`,
+  [`বুয়েট ক্লাব ${run}`, `https://example.com/${run}.ics`],
+);
+await sql('insert into public.sources (name, url, type, health_status, problem, failures, last_run_at) values ($1, $2, $3, $4, $5, 3, now())', [`Donaudampfschifffahrtselektrizitätenhauptbetriebswerk ${run}`.slice(0, 80), `https://example.com/${run}.xml`, 'rss', 'failed', 'missing']);
+const [{ id: brought }] = await add(`feed-${run}`, `Science olympiad ${run}`, 'pending');
+await sql('update public.events set canonical_source_id = $2 where id = $1', [brought, source]);
+await mod.goto(`${SITE}/admin/sources`);
+ok('a source says what it brought and what it left out', await mod.getByText('9 already over').isVisible() && await mod.getByText('Does not work').isVisible());
+await shot(mod, 'admin-sources');
+await mod.goto(`${SITE}/admin?id=${brought}`);
+ok('the queue says which source an event came from', await mod.getByText(`From বুয়েট ক্লাব ${run}`).isVisible());
+await mod.goto(`${SITE}/admin/sources`);
+await mod.getByRole('button', { name: `Delete বুয়েট ক্লাব ${run}` }).click();
+ok('deleting a source says what goes with it', await dialog(mod).getByText('The event that waits for review goes too.').isVisible());
+await dialog(mod).getByRole('button', { name: 'Delete source' }).click();
+await mod.getByText(`বুয়েট ক্লাব ${run}`).first().waitFor({ state: 'detached' });
+ok('and it does', (await sql('select 1 from public.events where id = $1', [brought])).length === 0);
 ok('a moderator has no list of people', (await mod.goto(`${SITE}/admin/people`)).status() === 404);
 
 // Roles

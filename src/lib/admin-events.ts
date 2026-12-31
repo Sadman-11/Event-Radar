@@ -17,6 +17,8 @@ export interface Lookalike {
 export interface Waiting {
   event: EventView;
   sentAt: string;
+  /** The calendar or feed that brought it. Null when a person sent it. */
+  from: string | null;
   lookalike: Lookalike | null;
 }
 
@@ -58,7 +60,14 @@ export async function reviewQueue(db: Db): Promise<Waiting[]> {
   const { data: sent, error } = await db.from('events').select('id,created_at').is('team_id', null).eq('status', 'pending').order('created_at').limit(100);
   if (error) throw new Error(error.message);
   if (sent.length === 0) return [];
-  const events = await cards(db.from('event_cards').select('*').is('team_id', null).eq('status', 'pending').limit(100));
+  // By id, because a feed can bring more than fits, and another hundred than these must not come back.
+  const [events, origins] = await Promise.all([
+    cards(db.from('event_cards').select('*').in('id', sent.map((s) => s.id as string)).limit(100)),
+    db.rpc('event_origins'),
+  ]);
+  if (origins.error) throw new Error(origins.error.message);
+  if (events.length === 0) return [];
+  const from = new Map((origins.data as { event_id: string; source: string }[]).map((o) => [o.event_id, o.source]));
   const times = events.map((e) => new Date(e.startsAt).getTime());
   const near = await cards(
     db.from('event_cards').select('*').is('team_id', null).in('status', ['pending', 'published'])
@@ -67,7 +76,7 @@ export async function reviewQueue(db: Db): Promise<Waiting[]> {
   const byId = new Map(events.map((e) => [e.id, e]));
   return sent.flatMap(({ id, created_at }) => {
     const event = byId.get(id as string);
-    return event ? [{ event, sentAt: created_at as string, lookalike: findLookalike(event, near) }] : [];
+    return event ? [{ event, sentAt: created_at as string, from: from.get(event.id) ?? null, lookalike: findLookalike(event, near) }] : [];
   });
 }
 
