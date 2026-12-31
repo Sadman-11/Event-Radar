@@ -1,5 +1,6 @@
 import { getMessages, isLocale, type Locale } from '@/i18n';
 import { about } from '@/i18n/pages';
+import { addedCities } from '@/lib/events/cities';
 import { landingText } from '@/lib/events/places';
 import { formatNumber } from '@/lib/format';
 import { shareCard, type ShareCard } from '@/lib/share-cards';
@@ -30,7 +31,9 @@ function content(card: ShareCard, locale: Locale): Omit<ShareImageProps, 'locale
 
 export async function GET(_request: Request, { params }: { params: Promise<{ locale: string; card: string }> }) {
   const { locale, card: file } = await params;
-  const card = file.endsWith('.png') ? shareCard(file.slice(0, -4)) : null;
+  const name = file.endsWith('.png') ? file.slice(0, -4) : null;
+  // The database is only asked for a name the site does not know by itself.
+  const card = name === null ? null : (shareCard(name) ?? shareCard(name, await addedCities()));
   if (!card || !isLocale(locale)) return new Response('Not found', { status: 404 });
   const image = await shareImage({ locale, ...content(card, locale) });
   // Read to the end first: a picture that fails halfway must be an error, not an empty file that is kept.

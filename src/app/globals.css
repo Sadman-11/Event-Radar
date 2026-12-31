@@ -1,5 +1,4 @@
 @import "tailwindcss" source("..");
-@import "./legacy.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant lang-bn (&:where(:lang(bn)));
@@ -28,6 +27,8 @@
 
   --font-display: var(--ff-bricolage), var(--ff-anek), var(--ff-taka), sans-serif;
   --font-text: var(--ff-archivo), var(--ff-anek), var(--ff-taka), Arial, sans-serif;
+  /* Date pills only: has letters and digits, narrow and wide. */
+  --font-pill: var(--ff-pill), var(--font-text);
   --font-switch: var(--ff-switch), sans-serif;
 
   --radius-panel: 36px;
@@ -59,6 +60,8 @@
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
+  /* The header stays on top on a wide screen, so what gets the focus or is linked to stops below it. */
+  @media (width >= 64rem) { html { scroll-padding-top: 88px; } }
   .er {
     background: var(--color-sky);
     color: var(--color-ink);
@@ -95,7 +98,7 @@
   background: var(--pill, var(--color-yellow));
   color: var(--color-coal);
   white-space: nowrap;
-  font-family: var(--font-text);
+  font-family: var(--font-pill);
   font-size: 27px;
   line-height: 1;
   & b { font-weight: 900; font-stretch: 125%; letter-spacing: -0.04em; font-variant-numeric: lining-nums; }
@@ -103,6 +106,15 @@
   &[data-size="sm"] { height: 40px; padding: 0 14px; gap: 5px; font-size: 20px; box-shadow: 2px 3px 0 var(--edge); }
   &:lang(bn) b { letter-spacing: 0; font-weight: 800; }
   &:lang(bn) i { font-weight: 600; font-size: 0.86em; }
+}
+
+/* The menus: a matte layer that lets what scrolls behind it show through, softly. No shine, no edge light.
+   Only menus and the space behind a sheet use it. Dense enough that white 12 px labels pass over any colour. */
+@utility frost {
+  background: color-mix(in srgb, var(--frost, var(--color-sky)) var(--frost-density, 78%), transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.25);
+  backdrop-filter: blur(20px) saturate(1.25);
+  @supports not (backdrop-filter: blur(1px)) { background: var(--frost, var(--color-sky)); }
 }
 
 /* A corner cut out of a flat card, with rounded inner corners.
@@ -154,7 +166,8 @@
   &[data-big="true"] { font-size: clamp(32px, 11.4cqi, 58px); letter-spacing: -0.03em; line-height: 0.96; }
   &[data-big="true"][data-len="medium"] { font-size: clamp(28px, 9cqi, 44px); }
   &[data-big="true"][data-len="long"] { font-size: clamp(24px, 6.6cqi, 32px); line-height: 1; }
-  &:lang(bn) { letter-spacing: 0; line-height: 1.2; padding-top: 0.06em; padding-bottom: 0; }
+  /* Tall enough for a reph above and a vowel sign below, because the clamp hides what sticks out. */
+  &:lang(bn) { letter-spacing: 0; line-height: 1.36; padding-top: 0.06em; padding-bottom: 0.04em; }
 }
 
 @utility tear-x { border-top: 3px dotted var(--color-line); }

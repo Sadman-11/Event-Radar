@@ -71,7 +71,7 @@ export const en = {
     rename: 'Rename', another: 'Start another team',
   },
   account: {
-    title: 'Your account', signedIn: 'Signed in as {email}', save: 'Save name', signOut: 'Sign out', delete: 'Delete account', deleteTitle: 'Delete your account?',
+    title: 'Your account', signedIn: 'Signed in as {email}', save: 'Save name', signOut: 'Sign out', admin: 'Admin pages', delete: 'Delete account', deleteTitle: 'Delete your account?',
     deleteBody: 'Your name, private dates and saved events are deleted for good, and you leave your teams. Events you added for a team stay with it.', deleteConfirm: 'Delete my account',
   },
   answers: {
@@ -105,11 +105,10 @@ export const en = {
     invited: 'You are invited to a team', invitedBody: 'See where your teammates are going, and tell them where you are going.',
   },
   footer: {
-    line: 'Never miss a good thing near you.', explore: 'Explore', hosts: 'Hosts', about: 'Event Radar', aboutPage: 'About', terms: 'Terms of use', privacy: 'Privacy', github: 'GitHub', language: 'Language',
+    line: 'Never miss a good thing near you.', explore: 'Explore', hosts: 'Hosts', about: 'Event Radar', aboutPage: 'About', guide: 'How to add an event', terms: 'Terms of use', privacy: 'Privacy', github: 'GitHub', language: 'Language',
   },
   sample: 'Sample events and people, for design review only.',
   notFound: { title: 'This page is not here', body: 'The link may be old, or the event may have been removed.', cta: 'See this week' },
-  soon: { title: 'Not ready yet', body: 'We are still building this page.', cta: 'Back to this week' },
   cities: {
     dhaka: 'Dhaka', chattogram: 'Chattogram', rajshahi: 'Rajshahi', khulna: 'Khulna', sylhet: 'Sylhet', barishal: 'Barishal',
     rangpur: 'Rangpur', mymensingh: 'Mymensingh', online: 'Online',
@@ -117,4 +116,5 @@ export const en = {
 };
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
-export type Messages = Widen<typeof en>;
+/** `cities` holds the built-in ones; a city a moderator added carries its own names. */
+export type Messages = Widen<typeof en> & { cities: Record<string, string> };

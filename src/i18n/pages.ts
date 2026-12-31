@@ -72,11 +72,12 @@ export const privacy: Record<Locale, TextPage> = {
     sections: [
       ['Looking around', 'You can look through public events without an account. There are no ads and no trackers on the site.'],
       ['When you sign in', 'We keep your email address and your name. If you use Google, it also gives us the address of your profile picture. We never see your Google password, and we cannot open your mail, contacts or calendar.'],
-      ['What you add', 'We keep your teams, the events you say you are going to, and the events you save.'],
-      ['Who can see it', 'Your teammates see your name and the events you are going to. Everyone else sees only how many people are going. Saved events are yours alone. Nobody else sees your email address on the site.'],
+      ['What you add', 'We keep your teams, the events you add, say you are going to or save, the private dates you write down, and the hosts you follow.'],
+      ['Reminders', 'If you turn on notifications, we keep an address for that browser. Reminders reach it through the browser’s own push service, such as Google’s or Apple’s, and are encrypted on the way. Emails go through our mail provider. You can turn either off on the account page.'],
+      ['Who can see it', 'Your teammates see your name and the events you are going to. If you say you are going to a host’s event, the people who run that host see your name, never your email address. A host’s followers are shown only as a number. Everyone else sees only how many people are going. The site shows your saved events and private dates to nobody else, not even to your team or the people who run it. Nobody else sees your email address on the site.'],
       ['Where it is kept', 'The database is with Supabase in Singapore, and the website runs on Vercel. Like any web host, they keep short technical records of visits. We do not sell your details or give them to anyone else.'],
       ['On your device', 'The site uses cookies only to keep you signed in, and remembers whether you chose the dark theme. In the Android app, your own dates stay on your phone.'],
-      ['Deleting it', 'You can delete your account on the account page. Your name, email address and saved events are deleted for good, and you leave your teams. Events you added for a team stay with it.'],
+      ['Deleting it', 'You can delete your account on the account page. Your name, email address, private dates and saved events are deleted for good, and you leave your teams. Events you added for a team stay with it.'],
       ['Questions', 'Ask on GitHub. Anyone can read what is written there, so leave out private details.'],
     ],
     link: 'Ask on GitHub',
@@ -87,12 +88,41 @@ export const privacy: Record<Locale, TextPage> = {
     sections: [
       ['শুধু দেখলে', 'অ্যাকাউন্ট ছাড়াই সবার জন্য খোলা ইভেন্ট দেখতে পারেন। সাইটে কোনো বিজ্ঞাপন বা ট্র্যাকার নেই।'],
       ['সাইন ইন করলে', 'আমরা আপনার ইমেইল ঠিকানা ও নাম রাখি। গুগল দিয়ে সাইন ইন করলে গুগল আপনার প্রোফাইল ছবির ঠিকানাও দেয়। আমরা আপনার গুগল পাসওয়ার্ড দেখতে পাই না, আর আপনার মেইল, কন্টাক্ট বা ক্যালেন্ডার খুলতে পারি না।'],
-      ['আপনি যা যোগ করেন', 'আপনার টিম, যেসব ইভেন্টে যাচ্ছেন বলে জানান, আর যেসব ইভেন্ট সেভ করেন, সেগুলো আমরা রাখি।'],
-      ['কে দেখতে পায়', 'টিমের সবাই আপনার নাম ও আপনি কোন ইভেন্টে যাচ্ছেন তা দেখতে পায়। অন্যরা শুধু কতজন যাচ্ছে সেই সংখ্যা দেখে। সেভ করা ইভেন্ট শুধু আপনিই দেখেন। সাইটে আর কেউ আপনার ইমেইল ঠিকানা দেখতে পায় না।'],
+      ['আপনি যা যোগ করেন', 'আপনার টিম, যেসব ইভেন্ট যোগ করেন, যেগুলোতে যাচ্ছেন বা সেভ করেন, আপনার ব্যক্তিগত তারিখ, আর যেসব আয়োজককে অনুসরণ করেন, এগুলো আমরা রাখি।'],
+      ['রিমাইন্ডার', 'নোটিফিকেশন চালু করলে আমরা ওই ব্রাউজারের একটি ঠিকানা রাখি। রিমাইন্ডার ব্রাউজারের নিজের পুশ সেবা দিয়ে যায়, যেমন গুগল বা অ্যাপলের, আর পথে তা এনক্রিপ্ট করা থাকে। ইমেইল যায় আমাদের মেইল সেবাদাতার মাধ্যমে। অ্যাকাউন্ট পাতা থেকে দুটোই বন্ধ করা যায়।'],
+      ['কে দেখতে পায়', 'টিমের সবাই আপনার নাম ও আপনি কোন ইভেন্টে যাচ্ছেন তা দেখতে পায়। কোনো আয়োজকের ইভেন্টে যাবেন বললে সেই আয়োজকের লোকেরা আপনার নাম দেখতে পান, ইমেইল ঠিকানা কখনো নয়। কোন আয়োজককে কতজন অনুসরণ করছেন, শুধু সেই সংখ্যাটি দেখানো হয়। অন্যরা শুধু কতজন যাচ্ছে সেই সংখ্যা দেখে। সেভ করা ইভেন্ট ও ব্যক্তিগত তারিখ সাইট আর কাউকে দেখায় না, আপনার টিম বা যারা সাইট চালায় তাদেরও না। সাইটে আর কেউ আপনার ইমেইল ঠিকানা দেখতে পায় না।'],
       ['কোথায় থাকে', 'ডেটাবেস থাকে সিঙ্গাপুরে, সুপাবেসে। ওয়েবসাইট চলে ভার্সেলে। যেকোনো ওয়েব হোস্টের মতো তারাও অল্প সময়ের জন্য ভিজিটের কারিগরি তথ্য রাখে। আমরা আপনার তথ্য বিক্রি করি না, অন্য কাউকে দিইও না।'],
       ['আপনার ডিভাইসে', 'আপনাকে সাইন ইন রাখতেই শুধু কুকি ব্যবহার হয়, আর গাঢ় থিম বেছেছেন কি না তা মনে রাখা হয়। অ্যান্ড্রয়েড অ্যাপে আপনার নিজের তারিখ আপনার ফোনেই থাকে।'],
-      ['মুছে ফেলা', 'অ্যাকাউন্ট পাতা থেকে অ্যাকাউন্ট মুছতে পারেন। আপনার নাম, ইমেইল ঠিকানা ও সেভ করা ইভেন্ট একেবারে মুছে যাবে, আর আপনি সব টিম থেকে বাদ যাবেন। টিমের জন্য যোগ করা ইভেন্ট টিমেই থাকবে।'],
+      ['মুছে ফেলা', 'অ্যাকাউন্ট পাতা থেকে অ্যাকাউন্ট মুছতে পারেন। আপনার নাম, ইমেইল ঠিকানা, ব্যক্তিগত তারিখ ও সেভ করা ইভেন্ট একেবারে মুছে যাবে, আর আপনি সব টিম থেকে বাদ যাবেন। টিমের জন্য যোগ করা ইভেন্ট টিমেই থাকবে।'],
       ['প্রশ্ন', 'গিটহাবে জিজ্ঞাসা করুন। সেখানে সবাই পড়তে পারে, তাই ব্যক্তিগত তথ্য লিখবেন না।'],
+    ],
+    link: 'গিটহাবে জিজ্ঞাসা করুন',
+  },
+};
+
+/** For people who want their event listed. Short, because the form explains itself. */
+export const guide: Record<Locale, TextPage> = {
+  en: {
+    title: 'How to add an event',
+    lead: 'It takes about two minutes, and most of it can be filled in from a link.',
+    sections: [
+      ['Start from a link or a post', 'Paste a Luma link, a public LinkedIn post or the text of a Facebook post. We fill in what we find. A wrong date is worse than an empty one, so check each detail before you save.'],
+      ['Choose who can see it', 'An event for your team shows up for the team at once, and nobody else can open it. An event for everyone is checked first, usually to see that the date, the place and the links are right.'],
+      ['Point to the official page', 'If people register somewhere else, add that link. It gets its own “Register” button. Saying “I’m going” here tells the team, but does not register anybody.'],
+      ['A poster helps, but is not needed', 'Your poster is shown whole, never cropped. Without one, the event gets a coloured poster with its name and date.'],
+      ['When something changes', 'Open the event and choose “Change it”. People see the new time next to the old one. If it is off, cancel it instead of deleting it, so nobody turns up.'],
+    ],
+    link: 'Ask on GitHub',
+  },
+  bn: {
+    title: 'ইভেন্ট যোগ করার নিয়ম',
+    lead: 'মিনিট দুয়েক লাগে, আর বেশির ভাগ তথ্য লিংক থেকেই পূরণ হয়ে যায়।',
+    sections: [
+      ['লিংক বা পোস্ট দিয়ে শুরু করুন', 'লুমার লিংক, লিংকডইনের খোলা পোস্ট বা ফেসবুক পোস্টের লেখা পেস্ট করুন। আমরা যা পাই তা পূরণ করে দিই। ভুল তারিখের চেয়ে খালি ঘর ভালো, তাই সেভ করার আগে সব দেখে নিন।'],
+      ['কে দেখতে পাবে তা বেছে নিন', 'টিমের ইভেন্ট টিম সঙ্গে সঙ্গেই দেখতে পায়, বাইরের কেউ খুলতে পারে না। সবার জন্য দেওয়া ইভেন্টের তারিখ, জায়গা ও লিংক আগে দেখে নেওয়া হয়।'],
+      ['মূল পেজের লিংক দিন', 'রেজিস্ট্রেশন অন্য কোথাও হলে সেই লিংক দিন। এর জন্য আলাদা বোতাম থাকবে। এখানে “আমি যাচ্ছি” জানালে টিম জানতে পারে, কিন্তু রেজিস্ট্রেশন হয় না।'],
+      ['পোস্টার থাকলে ভালো, না থাকলেও চলে', 'পোস্টার পুরোটাই দেখানো হয়, কাটা হয় না। না থাকলে নাম ও তারিখ দিয়ে একটি রঙিন পোস্টার তৈরি হয়।'],
+      ['কিছু বদলালে', 'ইভেন্ট খুলে “বদলান” বেছে নিন। নতুন সময়ের পাশে আগের সময়ও দেখা যাবে। ইভেন্ট না হলে মুছবেন না, বাতিল করুন, যাতে কেউ ভুল করে না যায়।'],
     ],
     link: 'গিটহাবে জিজ্ঞাসা করুন',
   },

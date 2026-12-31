@@ -1,49 +1,45 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { CATEGORIES, type Category } from '../../data/categories';
-import { isPast } from '../../data/dhaka';
-import type { PublicEvent } from '../../data/events';
-import { Button, NotchCard } from '../components/basics';
-import { DateCard } from '../components/DateCard';
-import { priceText, useLanguage } from '../i18n';
-import { BookmarkSimpleIcon, CalendarBlankIcon, PlugsIcon, WifiSlashIcon } from '../icons';
-import { eventItemId, useStore } from '../store';
+import { loadTeam, useAccount } from '../account';
+import { Button } from '../components/basics';
+import { EventGroup, type EventActions } from '../components/EventCard';
+import { Ghosts, OldList, PageTitle, State } from '../components/PageParts';
+import { eventIsPast, splitWeek } from '../events';
+import { useLanguage } from '../i18n';
+import { CalendarBlankIcon, PlugsIcon, WifiSlashIcon } from '../icons';
+import { useStore } from '../store';
+import { useEvents } from '../use-events';
 
-interface Props {
+interface Props extends EventActions {
   shown: boolean;
-  onOpen: (event: PublicEvent) => void;
-  onSave: (event: PublicEvent) => Promise<void>;
   onMine: () => void;
+  onSettings: () => void;
 }
 
-export function DiscoverScreen({ shown, onOpen, onSave, onMine }: Props) {
-  const language = useLanguage();
-  const { t } = language;
-  const { events, items, now, loadEvents, removeItem, say } = useStore();
+/** Drawing hundreds of cards at once makes a small phone stutter. */
+const STEP = 30;
+
+/** The website's public events, and those of the person's own teams. */
+export function DiscoverScreen({ shown, onMine, onSettings, ...actions }: Props) {
+  const { t } = useLanguage();
+  const { events, now, loadEvents } = useStore();
+  const { phase: account } = useAccount();
+  const { all } = useEvents();
   const [filter, setFilter] = useState<Category | 'all'>('all');
+  const [room, setRoom] = useState(STEP);
 
   // Fetch when the page is opened, not at launch.
   useEffect(() => {
-    if (shown) void loadEvents();
-  }, [shown, loadEvents]);
+    if (!shown) return;
+    void loadEvents();
+    if (account === 'in') void loadTeam();
+  }, [shown, account, loadEvents]);
 
-  const list = events.events
-    .filter((e) => !isPast({ kind: 'event', startsAt: e.startsAt, ...(e.endsAt ? { endsAt: e.endsAt } : {}) }, now))
-    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const list = all.filter((e) => !eventIsPast(e, now));
   const kinds = ([...CATEGORIES, 'other'] as Category[]).filter((c) => list.some((e) => e.category === c));
   const active = filter !== 'all' && kinds.includes(filter) ? filter : 'all';
-  const visible = active === 'all' ? list : list.filter((e) => e.category === active);
-  const saved = new Set(items.map((i) => i.id));
-
-  const toggle = async (event: PublicEvent) => {
-    const id = eventItemId(event.id);
-    if (!saved.has(id)) return onSave(event);
-    try {
-      await removeItem(id);
-      say(t.toast.removed);
-    } catch {
-      say(t.toast.failed);
-    }
-  };
+  const wanted = active === 'all' ? list : list.filter((e) => e.category === active);
+  const { soon, later } = splitWeek(wanted.slice(0, room), now);
 
   let body: ReactNode;
   if (events.phase === 'off') {
@@ -59,26 +55,23 @@ export function DiscoverScreen({ shown, onOpen, onSave, onMine }: Props) {
         </ul>
       </State>
     );
-  } else if (events.phase === 'failed') {
+  } else if (list.length === 0 && events.phase === 'failed') {
     body = (
-      <State icon={<WifiSlashIcon size={28} aria-hidden />} title={t.discover.failTitle} text={t.discover.failBody} action={<Button onClick={() => void loadEvents()} wide>{t.common.retry}</Button>} />
+      <State icon={<WifiSlashIcon size={28} aria-hidden />} title={t.discover.failTitle} text={t.discover.failBody} action={<Button onClick={() => void loadEvents(0)} wide>{t.common.retry}</Button>} />
     );
-  } else if (events.phase === 'loading' || events.phase === 'idle') {
-    body = (
-      <div className="cards" role="status">
-        <span className="sr">{t.discover.loading}</span>
-        <div className="ghost" />
-        <div className="ghost" />
-        <div className="ghost" />
-      </div>
-    );
+  } else if (list.length === 0 && events.phase !== 'ready') {
+    body = <Ghosts label={t.discover.loading} />;
   } else if (list.length === 0) {
     body = (
-      <State icon={<CalendarBlankIcon size={28} aria-hidden />} title={t.discover.emptyTitle} text={t.discover.emptyBody} action={<Button onClick={() => void loadEvents()} wide>{t.common.retry}</Button>} />
+      <>
+        <OldList />
+        <State icon={<CalendarBlankIcon size={28} aria-hidden />} title={t.discover.emptyTitle} text={t.discover.emptyBody} action={<Button look="line" onClick={() => void loadEvents(0)} wide>{t.discover.look}</Button>} />
+      </>
     );
   } else {
     body = (
       <>
+        <OldList />
         {kinds.length > 1 && (
           <div className="chips" role="group" aria-label={t.form.type}>
             {(['all', ...kinds] as const).map((c) => (
@@ -88,41 +81,12 @@ export function DiscoverScreen({ shown, onOpen, onSave, onMine }: Props) {
             ))}
           </div>
         )}
-        <ul className="cards">
-          {visible.map((event, i) => {
-            const isSaved = saved.has(eventItemId(event.id));
-            const price = event.price && priceText(event.price, language);
-            return (
-              <li key={event.id}>
-                <DateCard
-                  id={eventItemId(event.id)}
-                  tone={event.category}
-                  startsAt={event.startsAt}
-                  title={event.title}
-                  place={event.place ?? (event.online ? t.detail.online : undefined)}
-                  size={i === 0 ? 'lg' : 'md'}
-                  onOpen={() => onOpen(event)}
-                  foot={<span>{event.cancelled ? t.mine.cancelled : (price ?? t.categories[event.category])}</span>}
-                  corner={
-                    <button
-                      type="button"
-                      className="save"
-                      aria-pressed={isSaved}
-                      aria-label={isSaved ? t.discover.saved(event.title) : t.discover.save(event.title)}
-                      onClick={() => void toggle(event)}
-                    >
-                      <BookmarkSimpleIcon size={22} weight={isSaved ? 'fill' : 'regular'} aria-hidden />
-                    </button>
-                  }
-                />
-              </li>
-            );
-          })}
-        </ul>
-        {events.nextCursor && active === 'all' && (
+        <EventGroup title={t.discover.soon} events={soon} first={wanted[0]} {...actions} />
+        <EventGroup title={t.discover.later} events={later} first={wanted[0]} {...actions} />
+        {wanted.length > room && (
           <div className="more">
-            <Button look="line" onClick={() => void loadEvents(true)} disabled={events.loadingMore} wide>
-              {events.loadingMore ? t.discover.loading : t.discover.more}
+            <Button look="line" onClick={() => setRoom(room + STEP)} wide>
+              {t.discover.more}
             </Button>
           </div>
         )}
@@ -132,24 +96,8 @@ export function DiscoverScreen({ shown, onOpen, onSave, onMine }: Props) {
 
   return (
     <div className="scroll">
-      <header className="pagetitle">
-        <h1>{t.discover.title}</h1>
-      </header>
+      <PageTitle title={t.discover.title} onSettings={onSettings} />
       {body}
     </div>
-  );
-}
-
-/** A page with nothing to list still gets the brand shape, one headline and one button. */
-function State({ icon, title, text, action, children }: { icon: ReactNode; title: string; text: string; action: ReactNode; children?: ReactNode }) {
-  return (
-    <NotchCard as="section" className="state" pill={<span className="pill">{icon}</span>}>
-      <div>
-        <h2>{title}</h2>
-        <p>{text}</p>
-        {children}
-        {action}
-      </div>
-    </NotchCard>
   );
 }

@@ -1,22 +1,23 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { dayIndex, dayToDate, groupByDay, weekStart } from '../../data/dhaka';
 import type { SavedItem } from '../../data/items';
-import { Button, DatePill, Logo, NotchCard } from '../components/basics';
+import { Button, DatePill, IconButton, Logo, NotchCard } from '../components/basics';
 import { ItemCard, toneOf } from '../components/DateCard';
 import { ReminderHealth } from '../components/RemindPanel';
 import { UpdateNotice } from '../components/UpdatePanel';
 import { useLanguage } from '../i18n';
-import { CaretDownIcon, PlusIcon } from '../icons';
+import { CaretDownIcon, GearSixIcon, PlusIcon } from '../icons';
 import { useStore } from '../store';
 import { DamagedNotice } from './SettingsScreen';
 
 interface Props {
   onOpen: (id: string) => void;
   onAdd: () => void;
+  onSettings: () => void;
   reveal: { id: string } | null;
 }
 
-export function MyDatesScreen({ onOpen, onAdd, reveal }: Props) {
+export function MyDatesScreen({ onOpen, onAdd, onSettings, reveal }: Props) {
   const { t, f } = useLanguage();
   const { now, phase, items, damaged, change } = useStore();
   const scroller = useRef<HTMLDivElement>(null);
@@ -62,6 +63,7 @@ export function MyDatesScreen({ onOpen, onAdd, reveal }: Props) {
         <button type="button" className="lang" lang={t.switchToLang} onClick={() => change({ locale: t.switchToLang === 'bn' ? 'bn' : 'en' })}>
           {t.switchTo}
         </button>
+        <IconButton icon={GearSixIcon} label={t.nav.settings} onClick={onSettings} />
       </header>
 
       {phase !== 'loading' && <UpdateNotice />}

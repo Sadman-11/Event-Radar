@@ -3,7 +3,23 @@ export type PublicCategory = (typeof PUBLIC_CATEGORIES)[number];
 export type CategoryKey = PublicCategory | 'private';
 
 export const CITIES = ['dhaka', 'chattogram', 'rajshahi', 'khulna', 'sylhet', 'barishal', 'rangpur', 'mymensingh'] as const;
-export type CityKey = (typeof CITIES)[number];
+export type BuiltInCity = (typeof CITIES)[number];
+/** A built-in city, or the address of one that a moderator added. */
+export type CityKey = BuiltInCity | (string & {});
+
+export interface CityNames {
+  en: string;
+  bn: string;
+}
+
+export interface City extends CityNames {
+  slug: string;
+}
+
+/** What to call a city. `added` holds the names of one a moderator added; the built-in ones are in the messages. */
+export function cityName(slug: string, t: Record<string, string>, added: CityNames | null | undefined, locale: 'en' | 'bn'): string {
+  return added?.[locale] ?? t[slug] ?? slug;
+}
 
 export interface EventHost {
   /** Empty when the host is not on Event Radar and only their name is known. */
@@ -34,6 +50,8 @@ export interface EventView {
   allDay: boolean;
   online: boolean;
   city: CityKey | null;
+  /** Set when `city` is one that a moderator added. */
+  cityName?: CityNames | null;
   area: string | null;
   venue: string | null;
   /** Whole taka. 0 means free. */
@@ -57,6 +75,8 @@ export interface EventView {
   previousStartsAt: string | null;
   featured: boolean;
   imageUrl: string | null;
+  /** Set while only the person who added it, or their team, can see it. */
+  unlisted: 'draft' | 'pending' | 'rejected' | null;
 }
 
 export type EventState = 'open' | 'full' | 'cancelled' | 'finished';

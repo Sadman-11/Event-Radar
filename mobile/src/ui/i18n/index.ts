@@ -26,4 +26,13 @@ export function priceText(price: NonNullable<PublicEvent['price']>, { t, f }: La
   return price.more ? t.discover.from(amount) : amount;
 }
 
+const CITIES: Record<string, string> = {
+  Dhaka: 'ঢাকা', Chattogram: 'চট্টগ্রাম', Rajshahi: 'রাজশাহী', Khulna: 'খুলনা', Sylhet: 'সিলেট', Barishal: 'বরিশাল', Rangpur: 'রংপুর', Mymensingh: 'ময়মনসিংহ',
+};
+
+/** The place of an event from the database, which ends with its city. Venues stay as the host wrote them. */
+export function placeText(place: string | undefined, { locale }: Pick<Language, 'locale'>): string | undefined {
+  return locale === 'bn' ? place?.replace(/[A-Z][a-z]+$/, (city) => CITIES[city] ?? city) : place;
+}
+
 export const isBangla = (value: string) => /[\u0980-\u09ff]/.test(value);

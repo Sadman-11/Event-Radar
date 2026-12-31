@@ -26,11 +26,12 @@ export async function LandingPage({ locale, landing }: { locale: Locale; landing
   const m = getMessages(locale);
   const t = m.places;
   const now = new Date();
-  const { place, category } = landing;
+  const { place, category, names } = landing;
+  const at = names ? { place, names } : { place };
   const { events } = await homeData(landingFilters(landing), now);
   const { title, lead } = landingText(landing, locale);
   const url = (path: string) => siteUrl() + href(locale, path);
-  const cityTitle = landingText({ place }, locale).title;
+  const cityTitle = landingText(at, locale).title;
   const listed = events.filter((e) => !e.teamOnly && !e.cancelled);
 
   return (
@@ -69,7 +70,7 @@ export async function LandingPage({ locale, landing }: { locale: Locale; landing
           <EventGrid events={events} locale={locale} now={now} empty={m.empty.none} />
         </section>
         <section aria-labelledby="types-title" className="mt-12 md:mt-18">
-          <h2 id="types-title" className="mb-5 text-[32px] md:text-[44px]">{fill(t.moreTypes, { place: placeName(place, locale) })}</h2>
+          <h2 id="types-title" className="mb-5 text-[32px] md:text-[44px]">{fill(t.moreTypes, { place: placeName(place, locale, names) })}</h2>
           <TypeLinks locale={locale} place={place} current={category} />
         </section>
         <section aria-labelledby="cities-title" className="mt-12 md:mt-18">

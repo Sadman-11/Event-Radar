@@ -1,6 +1,6 @@
 {
   "name": "event-radar-mobile",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@9.15.9",
@@ -11,6 +11,7 @@
     "dev": "vite --port 5174",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "walk": "node tests/walk/walk.mjs",
     "build": "tsc --noEmit && vite build",
     "sync": "cap sync android"
   },
@@ -21,6 +22,7 @@
     "@capacitor/local-notifications": "9",
     "@capacitor/preferences": "9",
     "@phosphor-icons/react": "^2.1.10",
+    "@supabase/supabase-js": "2.121.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

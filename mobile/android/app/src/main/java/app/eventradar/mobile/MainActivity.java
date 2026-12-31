@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         SplashScreen.installSplashScreen(this);
         registerPlugin(AppUpdatePlugin.class);
         registerPlugin(EventImportPlugin.class);
+        registerPlugin(PrivateStorePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

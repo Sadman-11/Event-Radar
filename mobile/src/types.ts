@@ -1,8 +1,8 @@
 /** Shared contract for the mobile app. Changing this file affects every module. */
 
-export type Locale = 'en' | 'bn';
+import type { ItemKind, Locale } from '../../shared/types';
 
-export type ItemKind = 'exam' | 'quiz' | 'assignment' | 'personal' | 'event';
+export type { ItemKind, Locale };
 
 /** Minutes before the start. 0 means "when it starts". */
 export type ReminderOffset = number;
@@ -17,6 +17,8 @@ export interface PlannerItem {
   /** ISO-8601 in UTC. Always shown in Asia/Dhaka. */
   startsAt: string;
   endsAt?: string;
+  /** `startsAt` is then midnight in Dhaka. Older versions of the app did not have this. */
+  allDay?: boolean;
   /** Room for a private date, venue for a public event. */
   place?: string;
   note?: string;

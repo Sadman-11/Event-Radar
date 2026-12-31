@@ -27,7 +27,7 @@ export function Sheet({ open, onClose, title, closeLabel, children }: SheetProps
       aria-labelledby={id}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-panel bg-paper text-ink backdrop:bg-coal/50 md:m-auto md:w-[480px] md:rounded-panel"
+      className="m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-panel bg-paper text-ink backdrop:bg-coal/45 backdrop:backdrop-blur-[6px] md:m-auto md:w-[480px] md:rounded-panel"
     >
       <div className="px-5 pt-5 pb-[max(20px,env(safe-area-inset-bottom))] md:px-7 md:pt-6 md:pb-7">
         <div className="mb-3 flex items-center justify-between gap-4">

@@ -132,3 +132,13 @@ describe('notification ids', () => {
     expect(ids.get('x')).toBe(7);
   });
 });
+
+describe('an event without a time', () => {
+  it('counts as 9 in the morning, and says "all day"', () => {
+    const { reminders } = planReminders([makeItem('2027-01-08 00:00', { kind: 'event', title: 'Campus fest', allDay: true, offsets: [1440, 120] })], { now: dhaka('2027-01-01 12:00'), locale: 'en' });
+    expect(reminders.map((r) => [r.fireAt, r.body])).toEqual([
+      [new Date(dhaka('2027-01-07 09:00')).toISOString(), 'Tomorrow, all day, Room 402'],
+      [new Date(dhaka('2027-01-08 07:00')).toISOString(), 'Today, all day, Room 402'],
+    ]);
+  });
+});

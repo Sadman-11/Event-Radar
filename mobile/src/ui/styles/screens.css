@@ -52,9 +52,11 @@
 .topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   min-height: 60px;
   padding: 8px 8px 0 20px;
+}
+.topbar .logo {
+  margin-right: auto;
 }
 .lang {
   min-width: 48px;
@@ -177,7 +179,11 @@
 
 /* Page titles and quiet states */
 .pagetitle {
-  padding: 20px 20px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 8px 4px 20px;
 }
 .pagetitle h1 {
   font-size: var(--t-h1);
@@ -245,6 +251,172 @@
 }
 .more {
   padding: 0 var(--gutter);
+}
+
+/* Team */
+.intro > div:last-child {
+  display: grid;
+  gap: 14px;
+  padding: 0 10px 8px;
+}
+.intro h2 {
+  padding: 0;
+  font-size: var(--t-h1);
+}
+.intro p {
+  font-size: var(--t-lead);
+}
+.team,
+.form,
+.form form,
+.signin,
+.signin form,
+.links form {
+  display: grid;
+  gap: 14px;
+}
+.form h1 {
+  font-size: var(--t-h2);
+}
+.people {
+  display: grid;
+}
+.people li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  border-top: 1.5px solid var(--rule);
+}
+.people li:last-child {
+  border-bottom: 1.5px solid var(--rule);
+}
+.people strong,
+.wrap {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.people span:last-child:not(:only-child) {
+  flex: none;
+}
+.people li > span,
+.soft {
+  color: var(--text-soft);
+  font-size: var(--t-small);
+}
+.textlink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+.or {
+  color: var(--text-soft);
+  text-align: center;
+}
+.panel > .lead {
+  margin: 8px 0 14px;
+}
+.panel > h2 + .signin {
+  margin-top: 14px;
+}
+.links form {
+  margin: 14px 0 8px;
+}
+
+/* Calendar */
+.month {
+  padding: 8px 8px 10px;
+}
+.month-bar {
+  display: flex;
+  gap: 4px;
+  min-height: 56px;
+  padding-right: 124px;
+}
+.month-bar .icon-btn,
+.month-today {
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  border-radius: var(--r-full);
+  background: rgb(0 0 0 / 0.2);
+}
+.month-today {
+  padding: 0 14px;
+  font-weight: 700;
+}
+.month h2 {
+  margin-top: 4px;
+}
+.month-names,
+.month-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.month-names {
+  margin: 12px 0 4px;
+  font-size: var(--t-small);
+  font-weight: 600;
+  text-align: center;
+}
+.month-days {
+  row-gap: 3px;
+  padding: 0;
+  list-style: none;
+}
+.month-days button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  border-radius: var(--r-field);
+}
+.month-days b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.month-days [data-other] b {
+  font-weight: 400;
+  opacity: 0.85;
+}
+.month-days [aria-current] b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.month-days [aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: var(--r-full);
+  background: var(--ink);
+}
+.dots[data-none] {
+  visibility: hidden;
+}
+.dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--card);
+}
+.quiet {
+  display: grid;
+  gap: 14px;
+  margin: 0 var(--gutter);
+  padding: 18px 20px;
+  border-radius: var(--r-card);
+  background: var(--panel);
 }
 
 /* Date detail */
@@ -328,11 +500,19 @@
 .about h2 {
   font-size: var(--t-h3);
 }
+.picture {
+  display: block;
+  width: calc(100% - 2 * var(--gutter)) !important;
+  border-radius: var(--r-card);
+}
 /* The bar overlaps the page by its corner radius, so content slides under the round corners. */
 .screen .scroll {
   padding-bottom: calc(24px + var(--r-card));
   /* A focused field stops above the bar, not under it, when the keyboard opens. */
   scroll-padding-bottom: calc(var(--r-card) + 12px);
+}
+.act:empty {
+  display: none;
 }
 .act {
   position: relative;
@@ -348,9 +528,16 @@
 }
 .act .btn[data-wide] {
   width: auto;
+  padding-inline: 14px;
 }
 .act .btn[data-full] {
   flex-basis: 100%;
+}
+.act-note {
+  flex-basis: 100%;
+  text-align: center;
+  color: var(--text-soft);
+  font-size: 14px;
 }
 
 /* Add or edit */
@@ -430,6 +617,10 @@ legend,
 }
 .field > label {
   display: block;
+}
+.field > div > small {
+  display: block;
+  margin-top: 6px;
 }
 .field small {
   color: var(--text-soft);

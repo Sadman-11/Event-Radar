@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { SavedItem } from '../../data/items';
-import { useLanguage } from '../i18n';
-import { BellIcon, BellSlashIcon, MapPinIcon } from '../icons';
+import { placeText, useLanguage } from '../i18n';
+import { BellIcon, BellSlashIcon, MapPinIcon, UsersIcon } from '../icons';
 import { useStore } from '../store';
 import { DatePill, NotchCard, UserText } from './basics';
 import { CardTitle } from './CardTitle';
@@ -12,8 +12,11 @@ interface CardProps {
   id: string;
   tone: string;
   startsAt: string;
+  allDay?: boolean | undefined;
   title: string;
   place?: string | undefined;
+  /** Which teammates are going, in words. */
+  people?: string | undefined;
   size: 'lg' | 'md';
   foot: ReactNode;
   corner?: ReactNode;
@@ -21,8 +24,8 @@ interface CardProps {
 }
 
 /** One dated card, used for private dates and public events alike. */
-export function DateCard({ id, tone, startsAt, title, place, size, foot, corner, onOpen }: CardProps) {
-  const { f } = useLanguage();
+export function DateCard({ id, tone, startsAt, allDay, title, place, people, size, foot, corner, onOpen }: CardProps) {
+  const { t, f } = useLanguage();
   return (
     <NotchCard
       as="article"
@@ -35,7 +38,7 @@ export function DateCard({ id, tone, startsAt, title, place, size, foot, corner,
       <p className="card-when">
         {f.weekday(startsAt)}
         <br />
-        {f.time(startsAt)}
+        {allDay ? t.time.allDay : f.time(startsAt)}
       </p>
       <h3>
         <button type="button" className="card-open" aria-label={title} onClick={onOpen}>
@@ -50,6 +53,14 @@ export function DateCard({ id, tone, startsAt, title, place, size, foot, corner,
           </span>
         </p>
       )}
+      {people && (
+        <p className="card-place">
+          <UsersIcon size={18} weight="fill" aria-hidden />
+          <span>
+            <UserText>{people}</UserText>
+          </span>
+        </p>
+      )}
       <div className="card-foot">
         {foot}
         {corner}
@@ -60,7 +71,8 @@ export function DateCard({ id, tone, startsAt, title, place, size, foot, corner,
 
 /** A saved date: its kind on the left, its next reminder on the right. */
 export function ItemCard({ item, size, onOpen }: { item: SavedItem; size: 'lg' | 'md'; onOpen: () => void }) {
-  const { t, f } = useLanguage();
+  const language = useLanguage();
+  const { t, f } = language;
   const { now, planned, status } = useStore();
   const kind = item.kind === 'event' ? t.categories[item.category ?? 'other'] : t.kinds[item.kind];
 
@@ -79,8 +91,9 @@ export function ItemCard({ item, size, onOpen }: { item: SavedItem; size: 'lg' |
       id={item.id}
       tone={toneOf(item)}
       startsAt={item.startsAt}
+      allDay={item.allDay}
       title={item.title}
-      place={item.place}
+      place={item.sourceId ? placeText(item.place, language) : item.place}
       size={size}
       onOpen={onOpen}
       foot={<span>{kind}</span>}

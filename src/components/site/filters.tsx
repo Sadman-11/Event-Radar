@@ -11,7 +11,8 @@ interface FilterSheetProps {
   action: string;
   filters: EventFilters;
   t: Messages['filters'];
-  cities: Messages['cities'];
+  /** Slug to name. */
+  cities: Record<string, string>;
   count: string;
 }
 

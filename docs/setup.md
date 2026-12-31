@@ -19,7 +19,7 @@ Copy `.env.example` to `.env.local` and fill in the project's URL and publishabl
 In Supabase, under Authentication, URL Configuration:
 
 - **Site URL:** the site's public address.
-- **Redirect URLs:** `http://localhost:3000/auth/confirm**`, and the same path on the public address.
+- **Redirect URLs:** `http://localhost:3000/auth/confirm**`, the same path on the public address, and `app.eventradar.mobile://signed-in` for the Android app.
 
 ## 5. Let teammates get the email
 
@@ -28,10 +28,10 @@ Supabase's own email service only writes to people in your Supabase organisation
 - **Google.** In Google Cloud, set up the Google Auth Platform (audience: external) with the site's home, `/privacy` and `/terms` addresses under Branding. Create a client of the type "Web application" with one redirect address, `https://YOUR-PROJECT.supabase.co/auth/v1/callback`. Enter its ID and secret in Supabase under Authentication, Sign In / Providers, Google. Then choose "Publish app" under Audience, or only the testers you list can sign in. The button appears on the site by itself, within ten minutes.
 - **Your own email sender.** Under Authentication, Emails, SMTP Settings, enter a sender. With Gmail that is `smtp.gmail.com`, port 465, your address, and an app password.
 
-Then change the link in the "Magic Link" and "Confirm signup" templates, so it also works when the email is opened in another browser:
+Then change the link in the "Magic Link" and "Confirm signup" templates, so it also works when the email is opened in another browser. The first half is for the Android app, because mail apps only open web addresses:
 
 ```html
-<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Sign in to Event Radar</a>
+<a href="{{ if eq .RedirectTo "app.eventradar.mobile://signed-in" }}{{ .ConfirmationURL }}{{ else }}{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email{{ end }}">Sign in to Event Radar</a>
 ```
 
 ## 6. Make yourself the admin
@@ -43,6 +43,47 @@ update public.profiles set role = 'admin'
 where id = (select id from auth.users where email = 'you@example.com');
 ```
 
+From then on, roles are given on the site: your account page, "Admin pages", People.
+
+| | Moderator | Admin |
+| --- | --- | --- |
+| Review, change, feature, cancel, archive and join public events | yes | yes |
+| Sources, history with undo, and whether reminders go out | yes | yes |
+| Everyone's name and email address, and giving roles | no | yes |
+| Teams' events, who is going where, private dates | no | no |
+
+**Hosts.** Anyone signed in can start a host page under "Your hosts". Its events wait for review until a moderator verifies it under "Hosts"; after that they are on the site at once. A new name takes the verification away. A host sees the names of people who say they are going to its events, never their email addresses.
+
+In the review queue on a computer: `A` approve, `X` reject, `E` edit, `M` compare with a likely repeat, `J` and `K` next and previous, `U` undo.
+
+## 7. Turn reminders on
+
+Once, in the SQL editor, with the address of the site. The first two lines add Supabase's scheduler and web caller, which both clocks need:
+
+```sql
+create extension if not exists pg_cron with schema pg_catalog;
+create extension if not exists pg_net with schema extensions;
+select private.start_reminders('https://YOUR-SITE');
+```
+
+Supabase Cron then calls `/api/reminders` every five minutes. The database makes the key for that call itself, and the site makes the keys for notifications on its first run, so there is nothing to copy. To stop it: `select cron.unschedule('send reminders');`
+
+**Emails** need a sender. Without one, notifications still work. On Vercel, set `SMTP_USER` to a Gmail address and `SMTP_PASSWORD` to an app password for it (Google Account, Security, 2-Step Verification, App passwords), then deploy. Gmail takes 500 emails a day and the site stops at 400; the rest go out the next day. For another provider set `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM` too, or change `src/lib/reminders/email.ts`.
+
+**Sources**, the calendars and news feeds that moderators add under `/admin/sources`, have a clock of their own. Once, with the address of the site:
+
+```sql
+select private.start_importer('https://YOUR-SITE');
+```
+
+It calls `/api/sources` every six hours, at 17 minutes past, with the same key. What a source brings waits in the review queue. Whether each one works, and when the clock last called, is on that page. To stop it: `select cron.unschedule('read sources');`
+
+What went out, and what did not:
+
+```sql
+select kind, channel, status, count(*), max(last_error) from public.reminders group by 1, 2, 3 order by 1, 2, 3;
+```
+
 ## The live site
 
 - **Address:** https://eventradar-bd.vercel.app. It is the Vercel project `event-radar`, and `event-radar-alpha-henna.vercel.app` forwards to it.
@@ -50,7 +91,8 @@ where id = (select id from auth.users where email = 'you@example.com');
 - **Settings on Vercel, production only:** `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`. A change needs a new deploy.
 - **Deploying:** `vercel deploy --prod` from this folder. The project is not connected to GitHub, so a push does not deploy. `.vercelignore` decides what is uploaded; it replaces `.gitignore` there.
 - **Google sign-in:** the Google Cloud project `sanguine-willow-404406`, client "Event Radar website".
-- **Left out of the live site:** `/admin` and `/submit`, which only ever saved to the visitor's own browser, and `/styleguide`, which shows made-up events.
+- **Left out of the live site:** `/styleguide`, which shows made-up events.
+- **What the first version left behind:** it kept everything in the browser. `/old-data` offers it as one JSON file. Open it in the browser, and at the address, where the old version was used, such as `http://localhost:3000/old-data`.
 
 ## Being found by search engines
 
@@ -69,13 +111,7 @@ where id = (select id from auth.users where email = 'you@example.com');
 
 ## Tests
 
-- `pnpm test:db` starts a temporary Postgres and tries all of the above as each kind of person. No Docker needed.
-- The browser test walks through sign-in, a team, an invite and "I'm going" as three people. Build the site, then use three terminals:
-
-```
-node tests/db/local-supabase.mjs 54321
-SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY=local pnpm start
-CHROME=path/to/chrome node tests/e2e/team.mjs
-```
+- `pnpm test:db` starts a temporary Postgres and tries all of the above as each kind of person. It also moves the clock to check that reminders go out once, at the right time, and follow a changed event. No Docker needed.
+- `pnpm test:e2e` walks through the built site in a real browser, as people would: sign-in, teams and invites, adding and cancelling events, private dates. It starts everything it needs. Run `pnpm build` first and set `CHROME` to the path of Chrome or Chromium.
 
 `tests/db/local-supabase.mjs` imitates the parts of Supabase this site uses. It is not Supabase, so try sign-in on the real project too.

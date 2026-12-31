@@ -80,7 +80,7 @@ export const bn: Messages = {
     invited: 'আপনাকে একটি টিমে ডাকা হয়েছে', invitedBody: 'টিমের কে কোথায় যাচ্ছে দেখুন, আর আপনি কোথায় যাচ্ছেন জানান।',
   },
   footer: {
-    line: 'কাছের ভালো কিছু যেন বাদ না যায়।', explore: 'ঘুরে দেখুন', hosts: 'আয়োজকদের জন্য', about: 'ইভেন্ট রাডার', aboutPage: 'পরিচিতি', terms: 'ব্যবহারের শর্ত', privacy: 'গোপনীয়তা', github: 'গিটহাব', language: 'ভাষা',
+    line: 'কাছের ভালো কিছু যেন বাদ না যায়।', explore: 'ঘুরে দেখুন', hosts: 'আয়োজকদের জন্য', about: 'ইভেন্ট রাডার', aboutPage: 'পরিচিতি', guide: 'ইভেন্ট যোগ করার নিয়ম', terms: 'ব্যবহারের শর্ত', privacy: 'গোপনীয়তা', github: 'গিটহাব', language: 'ভাষা',
   },
   signIn: {
     title: 'সাইন ইন', lead: 'টিমে যোগ দিতে বা যাচ্ছেন জানাতে সাইন ইন লাগে। শুধু দেখার জন্য লাগে না।',
@@ -101,7 +101,7 @@ export const bn: Messages = {
     rename: 'নাম বদলান', another: 'আরেকটি টিম শুরু করুন',
   },
   account: {
-    title: 'আপনার অ্যাকাউন্ট', signedIn: '{email} দিয়ে সাইন ইন করা', save: 'নাম সেভ করুন', signOut: 'সাইন আউট', delete: 'অ্যাকাউন্ট মুছুন', deleteTitle: 'অ্যাকাউন্ট মুছে ফেলবেন?',
+    title: 'আপনার অ্যাকাউন্ট', signedIn: '{email} দিয়ে সাইন ইন করা', save: 'নাম সেভ করুন', signOut: 'সাইন আউট', admin: 'অ্যাডমিন পাতা', delete: 'অ্যাকাউন্ট মুছুন', deleteTitle: 'অ্যাকাউন্ট মুছে ফেলবেন?',
     deleteBody: 'আপনার নাম, ব্যক্তিগত তারিখ ও সেভ করা ইভেন্ট একেবারে মুছে যাবে, আর আপনি সব টিম থেকে বাদ যাবেন। টিমের জন্য যোগ করা ইভেন্ট টিমেই থাকবে।', deleteConfirm: 'আমার অ্যাকাউন্ট মুছুন',
   },
   answers: {
@@ -111,7 +111,6 @@ export const bn: Messages = {
   },
   sample: 'এগুলো নমুনা ইভেন্ট ও মানুষ, শুধু ডিজাইন দেখার জন্য।',
   notFound: { title: 'পাতাটি এখানে নেই', body: 'লিংকটি পুরোনো হতে পারে, অথবা ইভেন্টটি সরিয়ে নেওয়া হয়েছে।', cta: 'এই সপ্তাহের ইভেন্ট দেখুন' },
-  soon: { title: 'এখনো তৈরি হয়নি', body: 'পাতাটি তৈরির কাজ চলছে।', cta: 'এই সপ্তাহে ফিরে যান' },
   cities: {
     dhaka: 'ঢাকা', chattogram: 'চট্টগ্রাম', rajshahi: 'রাজশাহী', khulna: 'খুলনা', sylhet: 'সিলেট', barishal: 'বরিশাল',
     rangpur: 'রংপুর', mymensingh: 'ময়মনসিংহ', online: 'অনলাইন',
@@ -122,10 +121,4 @@ export const bn: Messages = {
 export const bnInCity: Record<string, string> = {
   dhaka: 'ঢাকায়', chattogram: 'চট্টগ্রামে', rajshahi: 'রাজশাহীতে', khulna: 'খুলনায়', sylhet: 'সিলেটে', barishal: 'বরিশালে',
   rangpur: 'রংপুরে', mymensingh: 'ময়মনসিংহে', online: 'অনলাইনে',
-};
-
-/** Neighbourhood names. Anything not listed is shown the way the host typed it. */
-export const bnAreas: Record<string, string> = {
-  Aftabnagar: 'আফতাবনগর', Banani: 'বনানী', Dhanmondi: 'ধানমন্ডি', Mirpur: 'মিরপুর', Uttara: 'উত্তরা', 'Old Dhaka': 'পুরান ঢাকা',
-  Gulshan: 'গুলশান', Mohammadpur: 'মোহাম্মদপুর', Bashundhara: 'বসুন্ধরা', Agrabad: 'আগ্রাবাদ', Zindabazar: 'জিন্দাবাজার', Boyra: 'বয়রা',
 };

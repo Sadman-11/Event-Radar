@@ -14,8 +14,10 @@ import { CityLinks, TypeLinks } from '@/components/site/places';
 import { Shell } from '@/components/site/shell';
 import { bnInCity } from '@/i18n/bn';
 import { fill, getMessages, href, type Locale } from '@/i18n';
+import { addedCities, cityLabels } from '@/lib/events/cities';
+import { bnIn } from '@/lib/events/places';
 import { filterQuery, homeData, parseFilters, teamEvents } from '@/lib/events/query';
-import { PUBLIC_CATEGORIES } from '@/lib/events/types';
+import { cityName, PUBLIC_CATEGORIES, type City } from '@/lib/events/types';
 import { dayStart, formatDay, formatNumber, isWeekend } from '@/lib/format';
 import { pageMeta, SITE_NAME } from '@/lib/seo';
 import { GITHUB_URL, siteUrl } from '@/lib/site';
@@ -25,24 +27,26 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-function headline(city: string, locale: Locale): [string, string] {
+function headline(city: string, locale: Locale, added?: City): [string, string] {
   const t = getMessages(locale);
-  if (locale === 'bn') return [city === 'all' ? t.home.allPlaces : (bnInCity[city] ?? ''), 'এই সপ্তাহে'];
-  const name = city === 'all' ? t.home.allPlaces : t.cities[city as keyof typeof t.cities];
+  if (locale === 'bn') return [city === 'all' ? t.home.allPlaces : (bnInCity[city] ?? (added ? bnIn(added.bn) : '')), 'এই সপ্তাহে'];
+  const name = city === 'all' ? t.home.allPlaces : cityName(city, t.cities, added, locale);
   return ['This week', `in ${name}`];
 }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = getMessages(locale).seo;
-  const f = parseFilters(await searchParams);
+  const added = await addedCities();
+  const f = parseFilters(await searchParams, added.map((c) => c.slug));
   // The layout's title template skips a page in its own folder, so this one adds the name itself.
   const home = { locale, path: '/', title: `${t.home} | ${SITE_NAME}`, absolute: true, description: t.homeBody, card: 'home' };
   // A search or a single day is only of use to the person who asked for it.
   if (f.q || f.day || f.range || f.price || f.place) return pageMeta({ ...home, index: false });
   // A city or a type has a page of its own, and that is the one to find.
   if (!f.city && !f.category) return pageMeta(home);
-  return landingMeta(locale, { place: f.city === 'all' ? 'bangladesh' : (f.city ?? 'dhaka'), category: f.category });
+  const names = added.find((c) => c.slug === f.city);
+  return landingMeta(locale, { place: f.city === 'all' ? 'bangladesh' : (f.city ?? 'dhaka'), ...(f.category ? { category: f.category } : {}), ...(names ? { names } : {}) });
 }
 
 /** Who runs the site and how to search it. */
@@ -63,12 +67,13 @@ export default async function HomePage({ params, searchParams }: Props) {
   const { locale } = await params;
   const t = getMessages(locale);
   const now = new Date();
-  const filters = parseFilters(await searchParams);
+  const added = await addedCities();
+  const filters = parseFilters(await searchParams, added.map((c) => c.slug));
   const { week, events, otherCities } = await homeData(filters, now);
   const team = (await teamEvents(now)).filter((e) => !e.cancelled).slice(0, 3);
   const filtered = Boolean(filters.category || filters.day || filters.range || filters.price || filters.place || filters.q);
   const weekend = filtered ? [] : week.filter((d) => isWeekend(d.key)).flatMap((d) => d.events);
-  const [line1, line2] = headline(filters.city ?? 'dhaka', locale);
+  const [line1, line2] = headline(filters.city ?? 'dhaka', locale, added.find((c) => c.slug === filters.city));
   const sheetCount = [filters.range, filters.city, filters.price, filters.place].filter(Boolean).length;
   const longCity = line2.length > 12;
 
@@ -147,7 +152,7 @@ export default async function HomePage({ params, searchParams }: Props) {
               {t.categories[c]}
             </Link>
           ))}
-          <FilterSheet action={href(locale, '/')} filters={filters} t={t.filters} cities={t.cities} count={sheetCount ? formatNumber(sheetCount, locale) : ''} />
+          <FilterSheet action={href(locale, '/')} filters={filters} t={t.filters} cities={{ ...t.cities, ...(await cityLabels(locale)) }} count={sheetCount ? formatNumber(sheetCount, locale) : ''} />
         </nav>
 
         <section aria-labelledby="list-title">

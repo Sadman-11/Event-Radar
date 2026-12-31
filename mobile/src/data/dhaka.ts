@@ -3,11 +3,9 @@
  * Bangladesh is UTC+6 all year.
  */
 import type { PlannerItem } from '../types';
+import { DAY, DHAKA_OFFSET as DHAKA, HOUR } from '../../../shared/time';
 
-export const MINUTE = 60_000;
-export const HOUR = 60 * MINUTE;
-export const DAY = 24 * HOUR;
-const DHAKA = 6 * HOUR;
+export { DAY, HOUR, MINUTE, fromInputs, toInputs } from '../../../shared/time';
 
 /** Days since 1 January 1970 (a Thursday), counted in Dhaka. */
 export const dayIndex = (time: number) => Math.floor((time + DHAKA) / DAY);
@@ -17,24 +15,6 @@ export const dayToDate = (day: number) => new Date(day * DAY - DHAKA + 12 * HOUR
 
 /** The Saturday that starts this day's week. Friday is the last day. */
 export const weekStart = (day: number) => day - ((((day + 5) % 7) + 7) % 7);
-
-const pad = (n: number) => String(n).padStart(2, '0');
-
-/** ISO time to the values that date and time inputs expect. */
-export function toInputs(iso: string): { date: string; time: string } {
-  const d = new Date(Date.parse(iso) + DHAKA);
-  return {
-    date: `${String(d.getUTCFullYear()).padStart(4, '0')}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`,
-    time: `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`,
-  };
-}
-
-/** Input values to an ISO time in UTC, or null while either one is missing. */
-export function fromInputs(date: string, time: string): string | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}/.test(time)) return null;
-  const t = Date.parse(`${date}T${time.slice(0, 5)}:00+06:00`);
-  return Number.isNaN(t) ? null : new Date(t).toISOString();
-}
 
 type Timed = Pick<PlannerItem, 'kind' | 'startsAt' | 'endsAt'>;
 

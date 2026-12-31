@@ -6,6 +6,7 @@ A place where the owner and their teammates see the upcoming events they are tak
 
 - `src/`: the web app. Next.js 16, React 19, Tailwind 4, TypeScript.
 - `mobile/`: the Android app. Capacitor and Vite, with its own `package.json` and lockfile. Reminders are scheduled on the phone.
+- `shared/`: what both use, such as the reader for links and posts, Dhaka time and quiet hours. It imports from neither.
 - `supabase/migrations/`: the database and its access rules. Never edit one that exists, add a new one, and change `tests/db/access.test.mjs` with it. Setup is in `docs/setup.md`.
 - `fonts/`: shared by both. `reference/`: the direction board.
 - Package manager: `corepack pnpm`. Never commit secrets, `.env*` files, keystores or `design-samples/`.
@@ -28,7 +29,8 @@ A place where the owner and their teammates see the upcoming events they are tak
 
 ## Never
 
-- Generated illustrations, blobs, gradients, glass, glow, 3D, phone mockups, sparkles, radar circles, stock or AI people.
+- Glass anywhere but the menus. The menus and the space behind a sheet are a matte, see-through layer (`frost`), without shine, light edges or glow.
+- Generated illustrations, blobs, gradients, glow, 3D, phone mockups, sparkles, radar circles, stock or AI people.
 - Emoji as icons. Rows of identical icon cards. Small capital labels above headings. Monospace for small text. Facts strung together with dots.
 - Invented numbers, testimonials, partner logos or sample events in production.
 - "Unlock", "seamless", "elevate", "all in one place", or lorem ipsum.

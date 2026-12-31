@@ -21,6 +21,7 @@ const id = (name) => {
 export async function startSupabase(port = 0) {
   const db = await startPostgres();
   const mail = new Map();
+  const files = new Map();
   const refresh = new Map();
 
   const session = (user) => {
@@ -69,30 +70,37 @@ export async function startSupabase(port = 0) {
     const bind = (v) => `$${values.push(v)}`;
     if (path.startsWith('rpc/')) {
       const name = path.slice(4);
-      const args = Object.entries(body).map(([k, v]) => `${id(k)} => ${bind(v)}`);
+      // A list is JSON for one argument and a Postgres array for another, so the types decide.
+      const [types] = await db.admin(`select coalesce(json_object_agg(a.name, a.type::regtype::text), '{}') as of from pg_proc p,
+        unnest(p.proargnames, coalesce(p.proallargtypes, p.proargtypes::oid[])) as a(name, type) where p.pronamespace = 'public'::regnamespace and p.proname = $1`, [name]);
+      const args = Object.entries(body).map(([k, v]) => `${id(k)} => ${bind(/^jsonb?$/.test(types.of[k] ?? '') ? JSON.stringify(v) : v)}`);
       const rows = await db.as(person, `select * from public.${id(name)}(${args.join(', ')})`, values);
       const single = rows.length === 1 && Object.keys(rows[0]).length === 1 && name in rows[0];
       return [200, single ? rows[0][name] : rows];
     }
     const filters = [];
     for (const [key, raw] of q) {
-      if (['select', 'order', 'limit', 'columns'].includes(key)) continue;
+      if (['select', 'order', 'limit', 'offset', 'columns'].includes(key)) continue;
       const not = raw.startsWith('not.');
       const [, op, value] = /^(\w+)\.([\s\S]*)$/.exec(not ? raw.slice(4) : raw);
       const sql =
         op === 'is' && value === 'null' ? `${id(key)} is null`
         : op === 'in' ? `${id(key)}::text = any(${bind(value.slice(1, -1).split(',').map((s) => s.replace(/^"|"$/g, '')))})`
-        : { eq: '=', gte: '>=', lte: '<=' }[op] ? `${id(key)} ${{ eq: '=', gte: '>=', lte: '<=' }[op]} ${bind(value)}`
+        : { eq: '=', gt: '>', lt: '<', gte: '>=', lte: '<=', ilike: 'ilike' }[op] ? `${id(key)} ${{ eq: '=', gt: '>', lt: '<', gte: '>=', lte: '<=', ilike: 'ilike' }[op]} ${bind(value)}`
         : null;
       if (!sql) throw Object.assign(new Error(`filter ${op} is not in the stand-in`), { status: 400 });
       filters.push(not ? `not (${sql})` : sql);
     }
     const where = filters.length ? ` where ${filters.join(' and ')}` : '';
     const table = `public.${id(path)}`;
+    if (method === 'HEAD') {
+      const [{ n }] = await db.as(person, `select count(*)::int as n from ${table}${where}`, values);
+      return [200, null, { 'Content-Range': `*/${n}` }];
+    }
     if (method === 'GET') {
       const columns = (q.get('select') ?? '*') === '*' ? '*' : q.get('select').split(',').map(id).join(', ');
       const order = q.get('order')?.split(',').map((o) => { const [c, way] = o.split('.'); return `${id(c)} ${way === 'desc' ? 'desc' : 'asc'}`; }).join(', ');
-      const rows = await db.as(person, `select ${columns} from ${table}${where}${order ? ` order by ${order}` : ''}${q.get('limit') ? ` limit ${Number(q.get('limit'))}` : ''}`, values);
+      const rows = await db.as(person, `select ${columns} from ${table}${where}${order ? ` order by ${order}` : ''}${q.get('limit') ? ` limit ${Number(q.get('limit'))}` : ''}${q.get('offset') ? ` offset ${Number(q.get('offset'))}` : ''}`, values);
       if (!req.headers.accept?.includes('vnd.pgrst.object')) return [200, rows];
       return rows.length === 1 ? [200, rows[0]] : [406, { code: 'PGRST116', message: 'not one row', details: `The result contains ${rows.length} rows` }];
     }
@@ -110,15 +118,35 @@ export async function startSupabase(port = 0) {
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
-    let text = '';
-    for await (const chunk of req) text += chunk;
-    let status, data;
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const raw = Buffer.concat(chunks);
+    let status, data, more;
     try {
-      const body = text ? JSON.parse(text) : {};
+      if (url.pathname.startsWith('/storage/v1/object/public/')) {
+        const file = files.get(url.pathname.slice(26));
+        res.writeHead(file ? 200 : 404, { 'Content-Type': 'image/webp' });
+        return res.end(file);
+      }
+      const upload = req.method === 'POST' && /^\/storage\/v1\/object\/(posters\/.+)$/.exec(url.pathname)?.[1];
+      if (upload) {
+        const me = claims(req)?.sub;
+        await db.as(me ?? null, "insert into storage.objects (bucket_id, name) values ('posters', $1)", [upload.slice(8)]);
+        // The library sends a form for a Blob and the bare bytes for a Buffer.
+        files.set(upload, raw);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ Key: upload, Id: randomUUID() }));
+      }
+      const body = raw.length ? JSON.parse(raw.toString()) : {};
+      if (req.method === 'DELETE' && url.pathname === '/storage/v1/object/posters') {
+        for (const name of body.prefixes) files.delete(`posters/${name}`);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end('[]');
+      }
       if (url.pathname === '/test/mail') [status, data] = [200, mail.get(url.searchParams.get('to')) ?? null];
       else if (url.pathname === '/test/sql') [status, data] = [200, await db.admin(body.sql, body.values)];
       else if (url.pathname.startsWith('/auth/v1/')) [status, data] = await auth(url.pathname.slice(9), url.searchParams, body, req);
-      else if (url.pathname.startsWith('/rest/v1/')) [status, data] = await rest(req.method, url.pathname.slice(9), url.searchParams, body, req);
+      else if (url.pathname.startsWith('/rest/v1/')) [status, data, more] = await rest(req.method, url.pathname.slice(9), url.searchParams, body, req);
       else if (url.pathname.startsWith('/storage/v1/object/list/')) [status, data] = [200, []];
       else [status, data] = [404, { message: 'not in the stand-in' }];
     } catch (error) {
@@ -126,8 +154,8 @@ export async function startSupabase(port = 0) {
       status = error.status ?? (denied ? (claims(req) ? 403 : 401) : error.code === '23505' ? 409 : error.code === 'PT429' ? 429 : 400);
       data = { code: error.code ?? 'XX000', message: error.message, details: null, hint: null };
     }
-    res.writeHead(status, { 'Content-Type': 'application/json' });
-    res.end(data === null && status === 204 ? undefined : JSON.stringify(data));
+    res.writeHead(status, { 'Content-Type': 'application/json', ...more });
+    res.end(req.method === 'HEAD' || (data === null && status === 204) ? undefined : JSON.stringify(data));
   });
   await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
   return { url: `http://127.0.0.1:${server.address().port}`, db, stop: async () => { server.closeAllConnections(); server.close(); await db.stop(); } };

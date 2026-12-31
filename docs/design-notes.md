@@ -14,9 +14,16 @@ What that changes:
   - A team's event is private to the team. Any teammate can fix a detail. Only the person who added it, or whoever runs the team, can delete it.
   - An invite link lasts 14 days and stops when somebody leaves or is removed. If the person who runs a team leaves, the longest-standing member takes over. An empty team is deleted.
   - Following hosts, host accounts with several people, and guest lists are not in the database. They serve public organisers, see below.
-- **Phase 4 (pages)** lets any teammate add an event, usually one that somebody else runs, with a link to its own page. It starts from a pasted link or post, as the app already does: `mobile/src/import` reads a Luma or other event page, a public LinkedIn post, or pasted text in English or Bangla, and the person checks it before saving. On the website the server opens the link, so a site that is blocked on someone's own connection still works. Facebook often shows a sign-in page instead of the event; then the text has to be pasted.
+- **Phase 4 (pages, done)** lets any teammate add an event, usually one that somebody else runs, with a link to its own page. An event for a team is on at once; one for everyone waits for review. It starts from a pasted link or post, as the app already does: `shared/import` reads a Luma or other event page, a public LinkedIn post, or pasted text in English or Bangla, and the person checks it before saving. On the website the server opens the link, so a site that is blocked on someone's own connection still works. Facebook often shows a sign-in page instead of the event; then the text has to be pasted.
 - **Registration** at an official page, such as a hackathon's own site, is a separate link with its own "Register" button. "I'm going" does not register anybody there.
-- **Later, and only if wanted:** following hosts, follower counts, guest list export and verified hosts. These serve public organisers. Ask before building them.
+- **Phase 5 (reminders, done).** The database plans every message, so the plan is right even when the site is down, and hands each one to one sender only. Quiet hours follow the same rule as the app, and a test compares the two. Whoever moves or cancels an event is not told about it; everyone else going is, once.
+- **Phase 6 (admin, done).** Moderators only deal with public events. The history, the review queue and the reminder numbers never show a team's events, who is going, or private dates. There is no page for hosts, because verified hosts are not built.
+- **Phase 7 (clean-up, done).** The first version's pages, packages and pictures are gone. Fonts carry only the weights and widths in use.
+- **The app** reads the same database as the website, with the same access rules and the same menus. Private dates stay on the phone.
+- **Hosts (built when the owner asked for all features, 31 December 2026).** They come after the team everywhere: no host page is in the menus, only behind a host's name.
+  - A host sees the name of somebody who is going only when the page said so before they tapped. Everyone else still gets a number, and the host never gets an email address.
+  - Followers are a number, to the host too. They hear about a new event once.
+  - Only a teammate can be brought in to look after a host, so nobody can find out who has an account.
 
 ## Where the app stands today
 

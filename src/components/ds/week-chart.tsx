@@ -28,7 +28,7 @@ export function WeekChart({ week, filters, locale }: { week: HomeData['week']; f
                 <span key={e.id} data-cat={e.category} className="h-6.5 rounded-[9px] bg-(--card) transition-transform duration-150 group-hover:-translate-y-0.5" />
               ))}
               <span className={`mt-1 grid justify-items-center rounded-field py-1.5 ${on ? 'bg-white text-coal' : ''}`}>
-                <span className="text-[20px] leading-[1.1] font-black [font-stretch:125%]">{pillParts(date, locale, false).day}</span>
+                <span className="font-pill text-[20px] leading-[1.1] font-black [font-stretch:125%]">{pillParts(date, locale, false).day}</span>
                 {formatWeekday(date, locale, 'short')}
               </span>
             </Link>

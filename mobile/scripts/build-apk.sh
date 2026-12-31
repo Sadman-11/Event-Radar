@@ -44,6 +44,8 @@ case "$kind" in
   debug) task=assembleDebug ;;
   release)
     task=assembleRelease
+    grep -qs '^VITE_SUPABASE_URL=https://' .env.local && grep -qs '^VITE_SUPABASE_KEY=.' .env.local ||
+      fail "mobile/.env.local does not name the database, so this version would show no events" "see README.md, Connect it to the website"
     [ -f "${EVENT_RADAR_KEYSTORE:-}" ] || fail "set EVENT_RADAR_KEYSTORE to the path of your signing key" "see README.md, Publish an update"
     if [ -z "${EVENT_RADAR_KEYSTORE_PASSWORD:-}" ]; then
       read -rsp "Password of the signing key: " EVENT_RADAR_KEYSTORE_PASSWORD && echo

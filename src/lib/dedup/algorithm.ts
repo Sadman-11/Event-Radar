@@ -16,7 +16,9 @@ const STOP_WORDS = new Set([
 export function extractTrigrams(input: string): Set<string> {
   const normalized = input
     .toLowerCase()
-    .replace(/[^\w\s]/g, '')
+    .normalize('NFC')
+    // Letters of every script. With only Latin ones kept, any two Bangla titles looked the same.
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, '')
     .split(/\s+/)
     .filter((w) => !STOP_WORDS.has(w) && w.length > 0)
     .join(' ');
