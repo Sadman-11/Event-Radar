@@ -70,7 +70,10 @@ export async function startSupabase(port = 0) {
     const bind = (v) => `$${values.push(v)}`;
     if (path.startsWith('rpc/')) {
       const name = path.slice(4);
-      const args = Object.entries(body).map(([k, v]) => `${id(k)} => ${bind(v)}`);
+      // A list is JSON for one argument and a Postgres array for another, so the types decide.
+      const [types] = await db.admin(`select coalesce(json_object_agg(a.name, a.type::regtype::text), '{}') as of from pg_proc p,
+        unnest(p.proargnames, coalesce(p.proallargtypes, p.proargtypes::oid[])) as a(name, type) where p.pronamespace = 'public'::regnamespace and p.proname = $1`, [name]);
+      const args = Object.entries(body).map(([k, v]) => `${id(k)} => ${bind(/^jsonb?$/.test(types.of[k] ?? '') ? JSON.stringify(v) : v)}`);
       const rows = await db.as(person, `select * from public.${id(name)}(${args.join(', ')})`, values);
       const single = rows.length === 1 && Object.keys(rows[0]).length === 1 && name in rows[0];
       return [200, single ? rows[0][name] : rows];

@@ -13,6 +13,8 @@ interface TextInput {
   startsAt: number;
   /** When the notification rings. "Today" and "tomorrow" are relative to this. */
   fireAt: number;
+  /** It has a day but no hour. */
+  allDay?: boolean;
 }
 
 type When = 'now' | 'today' | 'tonight' | 'tomorrow' | 'date';
@@ -20,7 +22,7 @@ type When = 'now' | 'today' | 'tonight' | 'tomorrow' | 'date';
 export function reminderText(input: TextInput, locale: Locale): NotificationText {
   const when = relativeDay(input.fireAt, input.startsAt);
   const due = input.kind === 'assignment';
-  const sentence = locale === 'bn' ? banglaSentence(when, input.startsAt, due) : englishSentence(when, input.startsAt, due);
+  const sentence = input.allDay ? allDaySentence(input, locale) : locale === 'bn' ? banglaSentence(when, input.startsAt, due) : englishSentence(when, input.startsAt, due);
   const place = tidy(input.place);
   return {
     title: tidy(input.title) || (locale === 'bn' ? 'রিমাইন্ডার' : 'Reminder'),
@@ -28,10 +30,37 @@ export function reminderText(input: TextInput, locale: Locale): NotificationText
   };
 }
 
+/** News about an event somebody is going to. */
+export function changeText(input: { title: string; change: 'moved' | 'cancelled'; startsAt: number; before?: number; allDay?: boolean }, locale: Locale): NotificationText {
+  const day = (at: number) => calendarDate(at, locale === 'bn' ? 'bn-BD' : 'en-GB');
+  const moment = (at: number) => (input.allDay ? day(at) : `${day(at)}, ${clockTime(at, locale)}`);
+  const body =
+    input.change === 'cancelled'
+      ? locale === 'bn' ? `বাতিল হয়েছে। হওয়ার কথা ছিল ${moment(input.startsAt)}` : `Cancelled. It was planned for ${moment(input.startsAt)}`
+      : locale === 'bn'
+        ? `নতুন সময়: ${moment(input.startsAt)}${input.before ? `। আগে ছিল ${moment(input.before)}` : ''}`
+        : `New time: ${moment(input.startsAt)}${input.before ? `. It was ${moment(input.before)}` : ''}`;
+  return { title: tidy(input.title), body };
+}
+
 export function testText(locale: Locale): NotificationText {
   return locale === 'bn'
     ? { title: 'রিমাইন্ডার কাজ করছে', body: 'আপনার রিমাইন্ডার এভাবেই আসবে' }
     : { title: 'Reminders are working', body: 'This is how your reminders will arrive' };
+}
+
+function allDaySentence({ startsAt, fireAt }: TextInput, locale: Locale): string {
+  const days = dhakaDay(startsAt) - dhakaDay(fireAt);
+  if (locale === 'bn') return `${days <= 0 ? 'আজ' : days === 1 ? 'আগামীকাল' : calendarDate(startsAt, 'bn-BD')}, সারা দিন`;
+  return `${days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : calendarDate(startsAt, 'en-GB')}, all day`;
+}
+
+/** "9:00 AM" or "সকাল ৯টা ৩০ মিনিট". */
+function clockTime(at: number, locale: Locale): string {
+  const { hour, minute } = dhakaClock(at);
+  if (locale === 'en') return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+  const clock = `${banglaPeriod(hour)} ${banglaNumber(hour % 12 || 12)}টা`;
+  return minute ? `${clock} ${banglaNumber(minute)} মিনিট` : clock;
 }
 
 function relativeDay(fireAt: number, startsAt: number): When {
@@ -46,8 +75,7 @@ function relativeDay(fireAt: number, startsAt: number): When {
 }
 
 function englishSentence(when: When, startsAt: number, due: boolean): string {
-  const { hour, minute } = dhakaClock(startsAt);
-  const time = `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+  const time = clockTime(startsAt, 'en');
   // The clock time stays in the text because Android may deliver this late.
   if (when === 'now') return `${due ? 'Due' : 'Starting'} now, ${time}`;
   const day = when === 'date' ? `on ${calendarDate(startsAt, 'en-GB')}` : when;
@@ -55,9 +83,8 @@ function englishSentence(when: When, startsAt: number, due: boolean): string {
 }
 
 function banglaSentence(when: When, startsAt: number, due: boolean): string {
-  const { hour, minute } = dhakaClock(startsAt);
-  const clock = `${banglaPeriod(hour)} ${banglaNumber(hour % 12 || 12)}টা`;
-  const time = minute ? `${clock} ${banglaNumber(minute)} মিনিট` : clock;
+  const { minute } = dhakaClock(startsAt);
+  const time = clockTime(startsAt, 'bn');
   if (when === 'now') return `${due ? 'জমা দেওয়ার সময় শেষ হচ্ছে' : 'এখন শুরু হচ্ছে'}, ${time}`;
   const day = {
     today: 'আজ',

@@ -38,8 +38,7 @@ const en = {
     more: 'Add an end or a note', moreNote: 'Add a note', endDate: 'End date', endTime: 'End time', endHint: 'Leave the date empty if it ends on the same day.',
     place: 'Room or place (optional)', note: 'Note',
     remind: 'Remind me', dayBefore: '1 day before', twoHours: '2 hours before', atStart: 'When it starts', atDue: 'When it is due',
-    /** Until the website can send reminders. Then this becomes `event.remindHint`. */
-    remindHint: 'The website cannot send reminders yet. Your choice is kept for when it can.',
+    remindHint: 'We send nothing between 11 PM and 7 AM. Choose how they reach you on your account page.',
     save: 'Save date', saving: 'Saving', saved: 'Saved',
     delete: 'Delete', deleteLabel: 'Delete {title}', deleteTitle: 'Delete this date?', deleteBody: '“{title}”, {day}, {time}. You cannot bring it back.', deleteYes: 'Delete it',
   },
@@ -87,7 +86,7 @@ const bn: DatesText = {
     more: 'শেষের সময় বা নোট যোগ করুন', moreNote: 'নোট যোগ করুন', endDate: 'শেষের তারিখ', endTime: 'শেষের সময়', endHint: 'একই দিনে শেষ হলে তারিখ দিতে হবে না।',
     place: 'রুম বা জায়গা (না দিলেও চলবে)', note: 'নোট',
     remind: 'মনে করিয়ে দিন', dayBefore: '১ দিন আগে', twoHours: '২ ঘণ্টা আগে', atStart: 'শুরুর সময়', atDue: 'জমা দেওয়ার সময়',
-    remindHint: 'ওয়েবসাইট এখনো রিমাইন্ডার পাঠাতে পারে না। চালু হলে আপনার পছন্দ অনুযায়ী পাঠানো হবে।',
+    remindHint: 'রাত ১১টা থেকে সকাল ৭টার মধ্যে আমরা কিছু পাঠাই না। কীভাবে জানাব তা অ্যাকাউন্ট পাতায় বেছে নিন।',
     save: 'তারিখ সেভ করুন', saving: 'সেভ হচ্ছে', saved: 'সেভ হয়েছে',
     delete: 'মুছুন', deleteLabel: '{title} মুছুন', deleteTitle: 'তারিখটি মুছে ফেলবেন?', deleteBody: '“{title}”, {day}, {time}। পরে আর ফেরানো যাবে না।', deleteYes: 'মুছে ফেলুন',
   },

@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { deleteAccount, saveName, signOut } from '@/app/actions';
+import { deleteAccount, saveName } from '@/app/actions';
 import { ActionForm } from '@/components/account/action-form';
 import { ConfirmAction } from '@/components/account/confirm-action';
-import { Button } from '@/components/ds/button';
+import { SignOut } from '@/components/account/sign-out';
 import { Field } from '@/components/ds/field';
+import { ReminderSettings } from '@/components/reminders/settings';
 import { Shell } from '@/components/site/shell';
 import { fill, getMessages, href, type Locale } from '@/i18n';
+import { notifyText } from '@/i18n/notify';
+import { emailIsSetUp } from '@/lib/reminders/setup';
 import { getViewer } from '@/lib/viewer';
 
 type Props = { params: Promise<{ locale: Locale }> };
@@ -21,6 +24,7 @@ export default async function AccountPage({ params }: Props) {
   if (!viewer) redirect(href(locale, `/sign-in?next=${encodeURIComponent(href(locale, '/account'))}`));
   const m = getMessages(locale);
   const t = m.account;
+  const notify = notifyText[locale];
   return (
     <Shell locale={locale} path="/account">
       <div className="mx-auto max-w-[720px] px-3.5 pt-6 md:pt-10">
@@ -30,13 +34,15 @@ export default async function AccountPage({ params }: Props) {
             <Field id="name" name="name" label={m.team.yourName} hint={m.team.yourNameHint} defaultValue={viewer.name ?? ''} maxLength={60} required autoComplete="name" />
           </ActionForm>
         </section>
+        <section id="reminders" aria-labelledby="reminders-title" className="mt-3.5 scroll-mt-4 rounded-panel bg-paper p-5 md:p-9">
+          <h2 id="reminders-title" className="text-[32px]">{notify.title}</h2>
+          <p className="mt-2 mb-5 max-w-[36em]">{notify.lead}</p>
+          <ReminderSettings t={notify} email={viewer.emailReminders} emailReady={emailIsSetUp()} />
+        </section>
         <section className="mt-3.5 grid gap-5 rounded-panel bg-paper p-5 md:p-9">
           {viewer.email && <p className="[overflow-wrap:anywhere]">{fill(t.signedIn, { email: viewer.email })}</p>}
           <div className="flex flex-wrap gap-2.5">
-            <form action={signOut}>
-              <input type="hidden" name="locale" value={locale} />
-              <Button type="submit" size="sm">{t.signOut}</Button>
-            </form>
+            <SignOut locale={locale} label={t.signOut} />
             <ConfirmAction action={deleteAccount} label={t.delete} title={t.deleteTitle} body={t.deleteBody} confirm={t.deleteConfirm} closeLabel={m.filters.close} messages={m.answers} hidden={{ locale }} />
           </div>
         </section>

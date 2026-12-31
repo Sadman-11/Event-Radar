@@ -13,15 +13,18 @@ import { breadcrumbs, JsonLd } from '@/components/site/json-ld';
 import { Shell } from '@/components/site/shell';
 import { fill, getMessages, href, type Locale } from '@/i18n';
 import { createText } from '@/i18n/create';
+import { notifyText } from '@/i18n/notify';
 import { googleCalendarUrl, outlookCalendarUrl, venueText } from '@/lib/calendar/links';
 import { landingPath, landingText, type Landing } from '@/lib/events/places';
 import { getEvent, similarEvents } from '@/lib/events/query';
-import { eventAccess, getTeam } from '@/lib/events/source';
+import { eventAccess, getTeam, myReminders } from '@/lib/events/source';
 import { sampleEventsEnabled } from '@/lib/events/sample';
 import { eventState, type EventView } from '@/lib/events/types';
 import { formatDay, formatNumber, formatTime } from '@/lib/format';
 import { pageMeta, shorten, SITE_NAME } from '@/lib/seo';
+import { emailIsSetUp } from '@/lib/reminders/setup';
 import { siteUrl } from '@/lib/site';
+import { getViewer } from '@/lib/viewer';
 
 type Props = { params: Promise<{ locale: Locale; slug: string }> };
 
@@ -129,7 +132,6 @@ export default async function EventPage({ params }: Props) {
             </Fact>
             {event.teamOnly && <Fact icon={<LockSimpleIcon size={24} aria-hidden />} title={e.teamOnly}><p>{e.teamOnlyHint}</p></Fact>}
           </ul>
-          <OwnerTools event={event} access={access} locale={locale} />
           {!event.unlisted && <EventActions
             eventId={event.id}
             t={e}
@@ -143,8 +145,13 @@ export default async function EventPage({ params }: Props) {
             registerUrl={event.registrationUrl}
             pageUrl={event.websiteUrl}
             moreHref={href(locale, '/')}
+            reminders={await myReminders(event)}
+            notify={notifyText[locale]}
+            accountHref={href(locale, '/account#reminders')}
+            emailOn={emailIsSetUp() && ((await getViewer())?.emailReminders ?? false)}
             links={{ google: googleCalendarUrl(event, url, city), outlook: outlookCalendarUrl(event, url, city), ics: href(locale, `/e/${slug}/calendar.ics`) }}
           />}
+          <OwnerTools event={event} access={access} locale={locale} />
         </div>
 
         <section className="px-1.5 pt-2 lg:px-0">

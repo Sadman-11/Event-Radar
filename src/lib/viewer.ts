@@ -8,6 +8,7 @@ export interface Viewer {
   /** Empty until they have said what their team should call them. */
   name: string | null;
   role: 'member' | 'moderator' | 'admin';
+  emailReminders: boolean;
 }
 
 /** Who is signed in. Asked once per request, however many components need it. */
@@ -18,10 +19,10 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   const { data } = await db.auth.getClaims();
   const id = data?.claims.sub;
   if (!id) return null;
-  const { data: profile } = await db.from('profiles').select('display_name,role').eq('id', id).maybeSingle();
+  const { data: profile } = await db.from('profiles').select('display_name,role,email_reminders').eq('id', id).maybeSingle();
   // The account was deleted on another device while this session was still open.
   if (!profile) return null;
-  return { id, email: data.claims.email ?? null, name: profile.display_name, role: profile.role };
+  return { id, email: data.claims.email ?? null, name: profile.display_name, role: profile.role, emailReminders: profile.email_reminders };
 });
 
 export interface Member {

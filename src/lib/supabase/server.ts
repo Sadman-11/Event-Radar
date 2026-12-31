@@ -27,7 +27,18 @@ export async function sessionClient() {
 
 export const EVENTS_TAG = 'events';
 
-/** Acts as a visitor. What it reads is the same for everyone, so it is shared for a minute. */
+/** Acts as a visitor and always asks the database. For anything that changes something. */
+export function visitorClient() {
+  const env = supabaseEnv();
+  if (!env) return null;
+  return createClient(env.url, env.key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    db: patience.db,
+    global: { fetch: (input, init) => patience.global.fetch(input, { ...init, cache: 'no-store' }) },
+  });
+}
+
+/** Acts as a visitor, for reading only. The answers are the same for everyone, so they are shared for a minute. */
 export function publicClient() {
   const env = supabaseEnv();
   if (!env) return null;

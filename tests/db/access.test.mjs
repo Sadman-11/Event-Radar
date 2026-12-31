@@ -39,9 +39,9 @@ describe('every table', () => {
     const rows = await db.admin(`select n.nspname || '.' || c.relname as name, c.relrowsecurity as on,
       (select count(*)::int from pg_policy where polrelid = c.oid) as policies
       from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and n.nspname in ('public', 'private')`);
-    assert.equal(rows.length, 22);
+    assert.equal(rows.length, 23);
     assert.deepEqual(rows.filter((r) => !r.on).map((r) => r.name), []);
-    assert.deepEqual(rows.filter((r) => r.policies === 0).map((r) => r.name), ['private.rate_limits']);
+    assert.deepEqual(rows.filter((r) => r.policies === 0).map((r) => r.name).sort(), ['private.rate_limits', 'private.secrets']);
   });
   it('gives a visitor no way to write', async () => {
     const rows = await db.admin(`select table_name, privilege_type from information_schema.role_table_grants
@@ -49,12 +49,12 @@ describe('every table', () => {
       union select table_name, privilege_type from information_schema.column_privileges where grantee = 'anon' and table_schema = 'public' and privilege_type <> 'SELECT'`);
     assert.deepEqual(rows, []);
   });
-  it('gives a visitor one function, and members only the ones the app uses', async () => {
+  it('gives visitors and members only the functions the app uses', async () => {
     const may = async (role) => (await db.admin(`select p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       left join pg_depend d on d.objid = p.oid and d.deptype = 'e'
       where n.nspname = 'public' and d.objid is null and has_function_privilege($1, p.oid, 'execute') order by 1`, [role])).map((r) => r.name);
-    assert.deepEqual(await may('anon'), ['invite_details']);
-    assert.deepEqual(await may('authenticated'), ['create_team', 'delete_account', 'event_access', 'invite_details', 'join_team', 'my_events', 'new_invite', 'set_going', 'use_tool']);
+    assert.deepEqual(await may('anon'), ['claim_reminders', 'finish_reminders', 'invite_details', 'push_keys', 'push_public_key', 'unsubscribe']);
+    assert.deepEqual(await may('authenticated'), ['add_push', 'claim_reminders', 'create_team', 'delete_account', 'event_access', 'finish_reminders', 'invite_details', 'join_team', 'my_events', 'my_reminders', 'new_invite', 'push_keys', 'push_public_key', 'set_going', 'set_reminders', 'unsubscribe', 'use_tool']);
   });
   it('never runs with the owner’s rights from the public schema', async () => {
     assert.deepEqual(await db.admin(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -192,10 +192,10 @@ describe('private dates, saves, reminders and push', () => {
   it('belong to one person, and not even an admin can read them', async () => {
     await db.as(p.mate, "insert into public.private_dates (kind, title, starts_at) values ('exam', 'CSE 246 midterm', now() + interval '3 days')");
     await db.as(p.mate, 'insert into public.saved_events (event_id) values ($1)', [publicEvent]);
-    await db.as(p.mate, "insert into public.push_subscriptions (endpoint, p256dh, auth) values ('https://push.example.com/1', 'k', 'a')");
-    await db.admin("insert into public.reminders (user_id, event_id, channel, offset_minutes, send_at) values ($1, $2, 'push', 120, now())", [p.mate, publicEvent]);
+    await db.as(p.mate, "select public.add_push('https://push.example.com/1', 'k', 'a')");
+    // The exam made its own reminders.
     for (const table of ['private_dates', 'saved_events', 'push_subscriptions', 'reminders']) {
-      assert.equal(await count(p.mate, `public.${table}`), 1, table);
+      assert.ok((await count(p.mate, `public.${table}`)) > 0, table);
       for (const who of [p.owner, p.other, p.moderator, p.admin]) assert.equal(await count(who, `public.${table}`), 0, table);
     }
   });

@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core';
 
 export const SITE = process.env.SITE ?? 'http://localhost:3000';
 export const API = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
-const shots = process.argv[2];
+const shots = process.env.SHOTS ?? process.argv[2];
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
 const errors = [];
 let failures = 0;

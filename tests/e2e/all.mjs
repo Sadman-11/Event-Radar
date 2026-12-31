@@ -8,15 +8,17 @@ import { spawn } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startSupabase } from '../db/local-supabase.mjs';
+import { startMailbox } from './mailbox.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const names = process.argv.slice(2).length ? process.argv.slice(2) : ['team', 'adding', 'dates'];
+const names = process.argv.slice(2).length ? process.argv.slice(2) : ['team', 'adding', 'dates', 'reminders'];
 const PORT = 3000;
 const SITE = `http://localhost:${PORT}`;
 // Lists are kept for a minute, across restarts too, so the last run's events would show up in this one.
 rmSync(new URL('../../.next/cache/fetch-cache', import.meta.url), { recursive: true, force: true });
 const supabase = await startSupabase(54321);
-const env = { ...process.env, SITE, SUPABASE_URL: supabase.url, SUPABASE_PUBLISHABLE_KEY: 'local', NEXT_PUBLIC_SITE_URL: SITE };
+const mailbox = await startMailbox();
+const env = { ...process.env, ...mailbox.env, SITE, SUPABASE_URL: supabase.url, SUPABASE_PUBLISHABLE_KEY: 'local', NEXT_PUBLIC_SITE_URL: SITE };
 const site = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(PORT)], { cwd: root, env, stdio: ['ignore', 'ignore', 'inherit'] });
 let failed = [];
 try {
@@ -32,6 +34,7 @@ try {
   }
 } finally {
   site.kill();
+  mailbox.stop();
   await supabase.stop();
 }
 console.log(failed.length ? `\nFAILED: ${failed.join(', ')}` : '\nEverything passed');

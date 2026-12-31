@@ -30,7 +30,7 @@ const en = {
   } satisfies Record<DraftError, string>,
   answers: { signIn: 'Sign in again, then save. What you typed is kept.', tooMany: 'Too many tries. Wait a while, then try again.', failed: 'That did not work. Please try again.', badImage: 'We cannot use this file. Choose a JPG, PNG or WebP picture.' },
   own: {
-    title: 'Your event', edit: 'Change it', copy: 'Add one like it', cancel: 'Cancel event', cancelTitle: 'Cancel this event?', cancelBody: 'It stays on people’s lists, marked as cancelled, so nobody turns up.', cancelConfirm: 'Cancel event', restore: 'Put it back on',
+    title: 'Your event', teamTitle: 'Your team’s event', otherTitle: 'As a moderator', edit: 'Change it', copy: 'Add one like it', cancel: 'Cancel event', cancelTitle: 'Cancel this event?', cancelBody: 'It stays on people’s lists, marked as cancelled, so nobody turns up.', cancelConfirm: 'Cancel event', restore: 'Put it back on',
     remove: 'Delete', removeTitle: 'Delete this event?', removeBody: '“{title}” disappears for everyone, and this cannot be undone. If people are going already, cancel it instead.', removeConfirm: 'Delete event',
     pending: 'Waiting for review', pendingBody: 'Only you can see this page until we have checked the event.', draft: 'Not published yet', draftBody: 'Only you and your team can see this page.', rejected: 'Not accepted', rejectedBody: 'Only you can see this page.',
   },
@@ -67,7 +67,7 @@ const bn: CreateText = {
   },
   answers: { signIn: 'আবার সাইন ইন করে সেভ করুন। আপনার লেখা রাখা আছে।', tooMany: 'অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার করুন।', failed: 'কাজটি হয়নি। আবার চেষ্টা করুন।', badImage: 'এই ফাইলটি ব্যবহার করা যাচ্ছে না। JPG, PNG বা WebP ছবি দিন।' },
   own: {
-    title: 'আপনার ইভেন্ট', edit: 'বদলান', copy: 'এমন আরেকটি যোগ করুন', cancel: 'ইভেন্ট বাতিল করুন', cancelTitle: 'ইভেন্টটি বাতিল করবেন?', cancelBody: 'সবার তালিকায় এটি “বাতিল” লেখা হয়ে থাকবে, যাতে কেউ ভুল করে না যায়।', cancelConfirm: 'বাতিল করুন', restore: 'আবার চালু করুন',
+    title: 'আপনার ইভেন্ট', teamTitle: 'আপনার টিমের ইভেন্ট', otherTitle: 'মডারেটর হিসেবে', edit: 'বদলান', copy: 'এমন আরেকটি যোগ করুন', cancel: 'ইভেন্ট বাতিল করুন', cancelTitle: 'ইভেন্টটি বাতিল করবেন?', cancelBody: 'সবার তালিকায় এটি “বাতিল” লেখা হয়ে থাকবে, যাতে কেউ ভুল করে না যায়।', cancelConfirm: 'বাতিল করুন', restore: 'আবার চালু করুন',
     remove: 'মুছুন', removeTitle: 'ইভেন্টটি মুছবেন?', removeBody: '“{title}” সবার কাছ থেকে মুছে যাবে, আর ফেরানো যাবে না। কেউ যাচ্ছে বলে থাকলে না মুছে বাতিল করুন।', removeConfirm: 'ইভেন্ট মুছুন',
     pending: 'যাচাই চলছে', pendingBody: 'আমরা দেখে নেওয়ার আগে পর্যন্ত এই পাতা শুধু আপনিই দেখতে পাচ্ছেন।', draft: 'এখনো প্রকাশ হয়নি', draftBody: 'এই পাতা শুধু আপনি ও আপনার টিম দেখতে পাচ্ছেন।', rejected: 'গ্রহণ করা হয়নি', rejectedBody: 'এই পাতা শুধু আপনিই দেখতে পাচ্ছেন।',
   },

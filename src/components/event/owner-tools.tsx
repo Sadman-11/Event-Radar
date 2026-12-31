@@ -15,7 +15,7 @@ export function OwnerTools({ event, access, locale }: { event: EventView; access
   const form = { messages: m.answers, hidden: { id: event.id, slug: event.slug, locale }, closeLabel: m.filters.close };
   return (
     <section className="grid gap-4 rounded-card bg-paper p-5">
-      <h2 className="text-[22px]">{access.mine ? t.title : t.edit}</h2>
+      <h2 className="text-[22px]">{access.mine ? t.title : event.teamOnly ? t.teamTitle : t.otherTitle}</h2>
       <div className="flex flex-wrap gap-2.5">
         {access.edit && !event.cancelled && <ButtonLink size="sm" href={href(locale, `/e/${event.slug}/edit`)}>{t.edit}</ButtonLink>}
         <ButtonLink size="sm" variant="line" href={href(locale, `/create?from=${event.slug}`)}>{t.copy}</ButtonLink>

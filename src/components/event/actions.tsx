@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { setGoing as store, type GoingAnswer } from '@/app/actions';
+import { setReminders as storeReminders } from '@/app/reminder-actions';
 import { useSignIn } from '@/components/account/use-sign-in';
 import { Button, buttonClass } from '@/components/ds/button';
 import { ArrowSquareOutIcon, CalendarPlusIcon, CheckCircleIcon, ShareNetworkIcon } from '@/components/ds/icons';
@@ -9,7 +10,9 @@ import { Notice } from '@/components/ds/notice';
 import { PeopleNames } from '@/components/ds/people';
 import { DEFAULT_REMINDERS, ReminderPanel } from '@/components/ds/reminder-panel';
 import { Sheet } from '@/components/ds/sheet';
+import { DeviceNotifications } from '@/components/reminders/device';
 import { fill, type Messages } from '@/i18n';
+import type { NotifyText } from '@/i18n/notify';
 import type { EventState, Teammate } from '@/lib/events/types';
 
 interface EventActionsProps {
@@ -29,25 +32,46 @@ interface EventActionsProps {
   pageUrl: string | null;
   links: { google: string; outlook: string; ics: string };
   moreHref: string;
+  /** The viewer's own choice, or null when they are not going. */
+  reminders: number[] | null;
+  notify: NotifyText;
+  accountHref: string;
+  /** Emails reach this person, so a reminder can arrive without notifications. */
+  emailOn: boolean;
 }
 
 const row = 'tear-x flex min-h-13 w-full items-center font-semibold';
 
 /** RSVP, reminders, calendar and share. On phones the main button stays in a bar at the bottom. */
-export function EventActions({ eventId, t, teamText, team, teamGoing, closeLabel, state, title, url, registerUrl, pageUrl, links, moreHref }: EventActionsProps) {
+export function EventActions({ eventId, t, teamText, team, teamGoing, closeLabel, state, title, url, registerUrl, pageUrl, links, moreHref, reminders: chosen, notify, accountHref, emailOn }: EventActionsProps) {
   const [going, setGoing] = useState(() => team.some((p) => p.me && teamGoing.includes(p.id)));
-  const [reminders, setReminders] = useState(DEFAULT_REMINDERS);
+  const [reminders, setReminders] = useState(chosen ?? DEFAULT_REMINDERS);
+  const [deviceOn, setDeviceOn] = useState(true);
   const [sheet, setSheet] = useState<'share' | 'calendar' | null>(null);
   const [copied, setCopied] = useState(false);
   const [answer, setAnswer] = useState<GoingAnswer | null>(null);
   const [busy, startSaving] = useTransition();
   const goToSignIn = useSignIn();
-  // Sample events only change on screen. Reminders on the website come with Phase 5.
+  // Sample events only change on screen.
   const sample = eventId.startsWith('sample-');
   const live = state === 'open' || state === 'full';
 
+  const changeReminders = (next: number[]) => {
+    const before = reminders;
+    setReminders(next);
+    if (sample) return;
+    startSaving(async () => {
+      const result = await storeReminders(eventId, next).catch(() => 'failed' as const);
+      if (result === 'ok') return;
+      setReminders(before);
+      if (result === 'signIn') goToSignIn();
+      else setAnswer('failed');
+    });
+  };
+
   const toggleGoing = () => {
     const next = !going;
+    if (next) setReminders(DEFAULT_REMINDERS);
     setGoing(next);
     setAnswer(null);
     if (sample) return;
@@ -95,7 +119,18 @@ export function EventActions({ eventId, t, teamText, team, teamGoing, closeLabel
         </section>
       )}
       <div aria-live="polite">{answer && answer !== 'signIn' && <Notice kind="error" title={answer === 'full' ? t.full : answer === 'closed' ? t.closed : t.goingFailed} />}
-        {sample && going && live && <ReminderPanel value={reminders} onChange={setReminders} t={t} />}</div>
+      </div>
+      {going && live && (
+        <ReminderPanel value={reminders} onChange={changeReminders} t={t}>
+          {!sample && reminders.length > 0 && (
+            <div className={deviceOn ? 'hidden' : 'tear-x mt-3 grid gap-2 pt-4'}>
+              {!emailOn && <p className="font-semibold">{notify.noChannel}</p>}
+              <DeviceNotifications t={notify.device} compact onReady={setDeviceOn} />
+              <a href={accountHref} className="inline-flex min-h-11 items-center justify-self-start font-semibold underline underline-offset-4">{notify.settings}</a>
+            </div>
+          )}
+        </ReminderPanel>
+      )}
       {live && (
         <button type="button" onClick={() => setSheet('calendar')} className="flex min-h-11 items-center gap-3.5 px-1 font-semibold underline-offset-4 hover:underline">
           <CalendarPlusIcon size={24} aria-hidden />

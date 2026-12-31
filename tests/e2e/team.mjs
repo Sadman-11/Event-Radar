@@ -73,7 +73,7 @@ await owner.getByRole('button', { name: "I'm going" }).click();
 await counted(owner).waitFor();
 await owner.reload();
 ok('going is still on after a reload', (await pressed(owner)) === 'true');
-ok('the website does not show reminders it cannot send yet', (await owner.getByText('1 day before').count()) === 0);
+ok('and the reminders are there to choose', await owner.getByText('1 day before').isVisible());
 await owner.goto(`${SITE}/e/${slugs.team}`);
 ok('a team event says it is private', await owner.getByText('Your team only').first().isVisible());
 await owner.getByRole('button', { name: "I'm going" }).click();

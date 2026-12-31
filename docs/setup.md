@@ -43,6 +43,24 @@ update public.profiles set role = 'admin'
 where id = (select id from auth.users where email = 'you@example.com');
 ```
 
+## 7. Turn reminders on
+
+Once, in the SQL editor, with the address of the site:
+
+```sql
+select private.start_reminders('https://YOUR-SITE');
+```
+
+Supabase Cron then calls `/api/reminders` every five minutes. The database makes the key for that call itself, and the site makes the keys for notifications on its first run, so there is nothing to copy. To stop it: `select cron.unschedule('send reminders');`
+
+**Emails** need a sender. Without one, notifications still work. On Vercel, set `SMTP_USER` to a Gmail address and `SMTP_PASSWORD` to an app password for it (Google Account, Security, 2-Step Verification, App passwords), then deploy. Gmail takes 500 emails a day and the site stops at 400; the rest go out the next day. For another provider set `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM` too, or change `src/lib/reminders/email.ts`.
+
+What went out, and what did not:
+
+```sql
+select kind, channel, status, count(*), max(last_error) from public.reminders group by 1, 2, 3 order by 1, 2, 3;
+```
+
 ## The live site
 
 - **Address:** https://eventradar-bd.vercel.app. It is the Vercel project `event-radar`, and `event-radar-alpha-henna.vercel.app` forwards to it.
@@ -69,7 +87,7 @@ where id = (select id from auth.users where email = 'you@example.com');
 
 ## Tests
 
-- `pnpm test:db` starts a temporary Postgres and tries all of the above as each kind of person. No Docker needed.
+- `pnpm test:db` starts a temporary Postgres and tries all of the above as each kind of person. It also moves the clock to check that reminders go out once, at the right time, and follow a changed event. No Docker needed.
 - `pnpm test:e2e` walks through the built site in a real browser, as people would: sign-in, teams and invites, adding and cancelling events, private dates. It starts everything it needs. Run `pnpm build` first and set `CHROME` to the path of Chrome or Chromium.
 
 `tests/db/local-supabase.mjs` imitates the parts of Supabase this site uses. It is not Supabase, so try sign-in on the real project too.

@@ -168,6 +168,13 @@ export const myEventIds = cache(async (): Promise<{ going: string[]; saved: stri
   };
 });
 
+/** Minutes before the start that the viewer chose for an event, or null when they are not going. */
+export async function myReminders(event: EventView): Promise<number[] | null> {
+  const db = event.id.startsWith('sample-') || !(await getViewer()) ? null : await sessionClient();
+  const answer = await db?.rpc('my_reminders', { event: event.id });
+  return Array.isArray(answer?.data) ? (answer.data as number[]) : null;
+}
+
 export interface EventAccess { mine: boolean; edit: boolean; remove: boolean }
 
 /** What the viewer may do with an event. The database decides again when they do it. */
