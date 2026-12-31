@@ -62,7 +62,10 @@ function toCard(d: EventDraft, t: CreateText, cities: Record<string, string>): E
   };
 }
 
-export function EventForm({ locale, t, start, eventId, teams, hosts = [], trusted, categories, cities, root, after }: EventFormProps) {
+/** One list for everybody without a host. A new one on every draw would restore the draft again and again. */
+const NO_HOSTS: NonNullable<EventFormProps['hosts']> = [];
+
+export function EventForm({ locale, t, start, eventId, teams, hosts = NO_HOSTS, trusted, categories, cities, root, after }: EventFormProps) {
   const router = useRouter();
   const [draft, setDraft] = useState(start);
   const [step, setStep] = useState(0);

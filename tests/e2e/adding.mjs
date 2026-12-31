@@ -58,6 +58,7 @@ await step(owner, 'Where is it?');
 ok('takes the place from the post', (await owner.getByLabel('City').inputValue()) === 'khulna' && (await owner.getByLabel('Area').inputValue()) === 'Fulbarigate');
 await shot(owner, 'create-where');
 await owner.reload();
+await owner.getByText('We kept what you typed').waitFor();
 ok('keeps what was typed after the page is closed', (await owner.getByLabel('Event name').inputValue()).startsWith('KUET BitFest') && await owner.getByText('We kept what you typed').isVisible());
 for (const name of ['When is it?', 'Where is it?', 'What should people know?']) { await next(owner); await step(owner, name); }
 ok('takes the sign-up link from the post', (await owner.getByLabel('Where people register').inputValue()) === 'https://bitfest.example.com/register');

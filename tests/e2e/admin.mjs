@@ -128,6 +128,8 @@ await shot(mod, 'admin-history');
 await mod.getByRole('button', { name: `Undo the change to Old Dhaka photo walk ${run}` }).first().click();
 await mod.waitForTimeout(900);
 ok('the history can bring it back', (await visitor.goto(`${SITE}/e/walk-${run}`)).status() === 200);
+// Another walkthrough may have been the clock before this one.
+await sql("delete from private.clock where name = 'reminders'");
 await mod.goto(`${SITE}/admin/reminders`);
 ok('the reminders page says when the clock is silent', await mod.getByText('The clock has never called.').isVisible());
 await shot(mod, 'admin-reminders');
