@@ -1,119 +1,66 @@
-# EventRadar
-
 <p align="center">
-  <img src="public/brand/banner.jpg" alt="EventRadar Mockup Banner" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-banner-dark.png">
+    <img src="docs/images/readme-banner-light.png" alt="Event Radar: the upcoming events you and your teammates are going to" width="100%">
+  </picture>
 </p>
 
-> High-density, low-latency aggregator and discovery engine for developer-centric technical gatherings, exams, hackathons, and local engineering meetups in Dhaka.
+# Event Radar
 
-Built for technical power users who prioritize speed, information density, sub-150ms perceived search latency, and keyboard velocity over marketing carousels.
+See the upcoming events you and your teammates are taking part in, and get reminded in time. You can also look through public events in Bangladesh by city, date and type.
 
----
+**[Open the website](https://eventradar-bd.vercel.app)** in English or Bangla.
 
-## Features
+## The website
 
-- **Three Zero-Reload Views over One Dataset**:
-  - **Dense List View (`[1]`)**: Tabular layout designed for rapid scanning of 30+ events per screenfold with responsive column degradation.
-  - **Visual Grid View (`[2]`)**: 3-column responsive card layout with 16:9 banner media, format chips, and direct export actions.
-  - **Interactive Calendar View (`[3]`)**: Month and Week views featuring per-day event density heat indicators and an inline agenda drawer.
-- **Composable Filter Engine**:
-  - Format (In-Person, Virtual, Hybrid)
-  - Time Horizon (This Week, This Month, Next 90 Days)
-  - Free Admission Only
-  - Topic Categories & Taxonomy Tags
-  - Typo-tolerant search with trigram matching
-- **Keyboard-First Operation**: Complete interface operable via keyboard shortcuts (`/` search, `1`/`2`/`3` views, `j`/`k` list navigation, `Enter` inspect, `s` bookmark, `t` UTC toggle, `?` cheatsheet).
-- **Calendar Integrations**:
-  - One-click RFC 5545 `.ics` export file generation
-  - Direct web intent links for Google Calendar and Outlook Web Calendar
-- **Dual-Tier Bookmarks**: Instant `localStorage` saving for anonymous sessions, designed for seamless Supabase Auth account migration.
-- **Dual Timezone Display**: Automatic browser timezone resolution via `Intl` API with persistent side-by-side UTC toggle chip.
-- **Multi-Signal Deduplication Engine**: Evaluates title trigram similarity ($S_{\text{title}}$), temporal delta decay ($S_{\text{date}}$), and geodesic/string location distance ($S_{\text{loc}}$) with an annual recurring conference guardrail.
-- **Admin Moderation Console (`/admin`)**:
-  - Split-pane queue navigation (`j`/`k`)
-  - Single-key actions: Approve (`a`), Reject (`x`), Merge (`m`), Edit (`e`), Undo (`u`)
-  - Side-by-side diff resolution screen
-  - Real-time ingestion source health monitoring (error rates, yield, staleness)
-  - Immutable audit trail with full-row snapshots
+![The home page on a wide screen and a phone, with sample events](docs/images/readme-website.png)
 
----
+- Start a team and send your teammates one link. Everyone sees who is going to what for the next 30 days.
+- A team's own events stay inside the team. People outside it cannot open them.
+- Look around without an account. Sign in with a link by email, with no password.
+- Register on the host's own page. Event Radar does not sell tickets.
 
-## Getting Started
+Adding events on the website, the calendar and website reminders are still being built.
 
-### Prerequisites
-- Node.js 18+ (tested on Node.js 20 LTS & 24)
-- `pnpm` (or `npm`)
+## The Android app
 
-### Installation
-```bash
-pnpm install
-```
+![Screens of the Android app, with sample dates](docs/images/readme-app.png)
 
-### Development Server
-```bash
-pnpm dev
-```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+- Keep your own dates, such as exams, quizzes and assignments.
+- Fill in an event from a Luma, LinkedIn or Facebook link, or from the text of a post.
+- Get reminders that work without a connection, because the phone schedules them itself.
 
-### Run Deduplication Unit Tests
-```bash
-pnpm test
-```
+It has no public release yet. [mobile/README.md](mobile/README.md) shows how to build it.
 
----
+The events in these pictures are samples.
 
-## Keyboard Shortcuts
+## Run it
 
-| Key | Description |
-| :--- | :--- |
-| `/` or `⌘K` | Focus search input |
-| `1` | Switch to Dense List View |
-| `2` | Switch to Visual Grid View |
-| `3` | Switch to Interactive Calendar View |
-| `j` / `k` | Navigate events down / up |
-| `Enter` | Inspect selected event |
-| `s` | Bookmark / save selected event |
-| `t` | Toggle local timezone vs UTC |
-| `?` | Show keyboard shortcuts guide |
-| `Esc` | Clear search / close modals |
-
-### Admin Shortcuts (`/admin`)
-| Key | Description |
-| :--- | :--- |
-| `a` | Approve & Publish submission |
-| `x` | Reject & Archive submission |
-| `m` | Open side-by-side merge resolution modal |
-| `e` | Edit inline |
-| `u` | Undo last moderation action via snapshot |
-
----
-
-## Project Structure
+You need Node.js 22 or later.
 
 ```
-├── plan.md                 # Complete technical & architectural blueprint
-├── src/
-│   ├── app/
-│   │   ├── page.tsx        # Public discovery page (List, Grid, Calendar)
-│   │   ├── submit/page.tsx # Community submission form
-│   │   ├── admin/page.tsx  # Keyboard-first moderation & health console
-│   │   ├── globals.css     # Semantic design tokens (Dark & Light)
-│   │   └── api/v1/         # Public & Admin REST endpoints
-│   ├── components/
-│   │   ├── events/         # FilterBar, DenseList, VisualGrid, CalendarView
-│   │   ├── navigation/     # Header with Timezone Toggle & Bookmarks
-│   │   ├── modals/         # Shortcuts cheatsheet
-│   │   └── ui/             # MetadataChip, TagPill, KbdBadge
-│   ├── lib/
-│   │   ├── calendar/       # RFC 5545 .ics generator & calendar intents
-│   │   ├── dedup/          # Multi-signal deduplication scoring algorithm
-│   │   ├── data/           # Repository layer & 50+ rich seed events
-│   │   └── supabase/       # Supabase client utilities
-│   └── types/
-│       └── event.ts        # TypeScript domain models & DDL interfaces
+corepack pnpm install
+corepack pnpm dev
 ```
 
----
+Open http://localhost:3000. Without a database it shows sample events. [docs/setup.md](docs/setup.md) covers the database, sign-in and putting it online, and [.env.example](.env.example) lists the settings.
+
+| Command | What it does |
+| --- | --- |
+| `corepack pnpm test` | Dates, search rules, share cards and finding duplicate events |
+| `corepack pnpm test:db` | Who can read and change what, on a temporary Postgres |
+| `corepack pnpm typecheck` | Types |
+| `corepack pnpm lint` | Code style |
+
+## What is where
+
+| Path | What it holds |
+| --- | --- |
+| `src/` | The website: Next.js 16, React 19, Tailwind 4 |
+| `mobile/` | The Android app: Capacitor 9 and Vite |
+| `supabase/migrations/` | The database and its access rules |
+| `docs/` | Setup, design notes and pictures |
+| `scripts/brand-images/` | Makes the pictures in `docs/images/` |
 
 ## License
 

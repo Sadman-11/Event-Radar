@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<!--
+  The layouts of docs/images. make.mjs opens this page once per image, as ?image=<name>, and keeps only that section.
+  Pictures come from shots/. Colours, .notch and .date-pill come from src/app/globals.css.
+  data-safe="top right bottom left" on a section: no text may come closer than that to the edges. make.mjs says so if it does.
+-->
+<meta charset="utf-8" />
+<style>
+@font-face { font-family: Bricolage; src: url(../../../fonts/BricolageGrotesque-var-latin.woff2); font-weight: 200 800; }
+@font-face { font-family: Archivo; src: url(../../../fonts/Archivo-var-latin.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
+@font-face { font-family: Anek; src: url(../../../fonts/AnekBangla-var-bengali.woff2); font-weight: 100 800; unicode-range: U+0964-0965, U+0980-09F2, U+09F4-09FE, U+200C-200D; }
+:root { --ff-bricolage: Bricolage; --ff-archivo: Archivo; --ff-anek: Anek; --ff-taka: Anek; }
+/* brand */
+
+* { box-sizing: border-box; margin: 0; }
+body { font-family: var(--font-text); -webkit-font-smoothing: antialiased; }
+section { position: relative; width: 100vw; height: 100vh; overflow: hidden; color: var(--color-ink); }
+section[hidden] { display: none; }
+h1 { font: 800 80px/0.98 var(--font-display); letter-spacing: -0.03em; }
+h1:lang(bn) { letter-spacing: 0; line-height: 1.16; }
+h2 { font: 800 30px/1.05 var(--font-display); letter-spacing: -0.02em; }
+img { display: block; }
+.abs, .shape, .shape > svg, .slot { position: absolute; }
+.shape > svg { inset: 0; width: 100%; height: 100%; }
+.slot { top: 0; }
+.violet { background: var(--color-violet); color: var(--color-white); }
+.sky { background: var(--color-sky); }
+.white { color: var(--color-white); }
+.addr { font-weight: 700; letter-spacing: -0.01em; }
+.note { font-weight: 500; }
+.muted { color: var(--color-muted); }
+.shot { overflow: hidden; }
+.shot > img { width: 100%; margin-bottom: -4px; }
+.logo > svg { display: block; height: 100%; }
+.foot { position: absolute; display: flex; justify-content: space-between; align-items: center; }
+.foot > div { text-align: right; }
+
+/* A category as a flat block, like the blocks in the site's week chart. */
+.cat { position: absolute; display: flex; align-items: flex-end; background: var(--card); color: var(--color-coal); font: 800 44px/1 var(--font-display); letter-spacing: -0.03em; border-radius: 28px; padding: 0 0 22px 26px; }
+.dot { border-radius: 50%; background: var(--color-yellow); }
+</style>
+
+<!-- GitHub: the picture shown when somebody shares the repository. -->
+<section id="github-social" class="sky" data-safe="40 40 40 40">
+  <div class="shape white" data-fill="var(--color-violet)" data-corner="right" data-r="44" style="inset: 40px">
+    <div class="slot"><span class="date-pill" style="zoom: 1.25">{{week}}</span></div>
+    <div class="abs logo" style="left: 52px; top: 50px; height: 56px">{{logoOnViolet}}</div>
+    <h1 class="abs" style="left: 49px; top: 146px; font-size: 98px">See where<br />your team<br />is going</h1>
+    <p class="abs addr" style="left: 52px; bottom: 34px; font-size: 32px">eventradar-bd.vercel.app</p>
+    <img class="abs" src="row-team.png" style="right: 44px; top: 100px; width: 460px" />
+    <img class="abs" src="row-team2.png" style="right: 44px; top: 292px; width: 460px" />
+    <p class="abs note" style="right: 48px; bottom: 34px; font-size: 28px">Sample events</p>
+  </div>
+</section>
+
+<!-- README: the top of the page, for the light and the dark theme. -->
+<section id="readme-banner-light" data-safe="28 40 40 40">
+  <div class="abs sky" style="inset: 0; border-radius: 36px">
+    <h1 class="abs" style="left: 42px; top: 40px; font-size: 84px">Upcoming events<br />for you and your team</h1>
+    <img class="abs" src="../../../public/brand/lockup.svg" style="right: 44px; top: 48px; height: 50px" />
+    <p class="abs note muted" style="right: 44px; top: 176px; font-size: 22px">Sample events</p>
+    <div class="abs" style="left: 44px; right: 44px; bottom: 44px; display: flex; gap: 14px">
+      <img src="card-hackathon.png" style="flex: 556 1 0; min-width: 0" /><img src="card-meetup.png" style="flex: 442 1 0; min-width: 0" /><img src="card-fest.png" style="flex: 326 1 0; min-width: 0" />
+    </div>
+  </div>
+</section>
+<section id="readme-banner-dark" data-theme="dark" data-safe="28 40 40 40">
+  <div class="abs sky" style="inset: 0; border-radius: 36px">
+    <h1 class="abs" style="left: 42px; top: 40px; font-size: 84px">Upcoming events<br />for you and your team</h1>
+    <img class="abs" src="../../../public/brand/lockup-on-dark.svg" style="right: 44px; top: 48px; height: 50px" />
+    <p class="abs note muted" style="right: 44px; top: 176px; font-size: 22px">Sample events</p>
+    <div class="abs" style="left: 44px; right: 44px; bottom: 44px; display: flex; gap: 14px">
+      <img src="card-dark-hackathon.png" style="flex: 556 1 0; min-width: 0" /><img src="card-dark-meetup.png" style="flex: 442 1 0; min-width: 0" /><img src="card-dark-fest.png" style="flex: 326 1 0; min-width: 0" />
+    </div>
+  </div>
+</section>
+
+<!-- README: the website. The gaps are see-through, so it sits on GitHub's light and dark page. -->
+<section id="readme-website" class="white" data-safe="30 30 0 30">
+  <div class="shape" data-fill="var(--color-violet)" data-corner="right" data-r="36" style="left: 0; right: 0; top: 0; height: 150px">
+    <div class="slot"><div class="dot" style="width: 58px; height: 58px"></div></div>
+    <h1 class="abs" style="left: 42px; top: 48px; font-size: 56px">What is on this week, and who is going</h1>
+    <p class="abs note" style="right: 44px; top: 80px; font-size: 22px">Sample events</p>
+  </div>
+  <div class="abs shot" style="left: 0; top: 174px; width: 840px; height: 778px; border-radius: 36px"><img src="home-wide.png" /></div>
+  <div class="abs shot" style="right: 0; top: 174px; width: 416px; height: 778px; border-radius: 36px"><img src="team-narrow.png" /></div>
+</section>
+
+<!-- README: the app. Lilac is the colour of a person's own dates. -->
+<section id="readme-app" data-safe="30 40 0 40">
+  <div class="abs" style="inset: 0; border-radius: 36px; background: var(--color-lilac)">
+    <h1 class="abs" style="left: 42px; top: 42px; font-size: 64px">Your own dates, on your phone</h1>
+    <p class="abs note" style="right: 46px; top: 74px; font-size: 22px">Sample events</p>
+    <h2 class="abs" style="left: 46px; top: 140px">Fill it in from a post</h2>
+    <h2 class="abs" style="left: 456px; top: 140px">See what comes next</h2>
+    <h2 class="abs" style="left: 866px; top: 140px">Choose your reminders</h2>
+    <div class="abs shot" style="left: 44px; top: 188px; width: 372px; border-radius: 34px"><img src="app-add.png" /></div>
+    <div class="abs shot" style="left: 454px; top: 188px; width: 372px; border-radius: 34px"><img src="app-list.png" /></div>
+    <div class="abs shot" style="left: 864px; top: 188px; width: 372px; border-radius: 34px"><img src="app-detail.png" /></div>
+  </div>
+</section>
+
+<!-- Social: a wide post. -->
+<section id="post-landscape-1200x675" class="violet" data-safe="48 48 48 48">
+  <div class="abs logo" style="left: 60px; top: 60px; height: 58px">{{logoOnViolet}}</div>
+  <h1 class="abs" style="left: 57px; top: 162px; font-size: 104px">Never miss<br />a good thing<br />near you</h1>
+  <p class="abs addr" style="left: 60px; bottom: 102px; font-size: 42px">eventradar-bd.vercel.app</p>
+  <p class="abs note" style="left: 60px; bottom: 50px; font-size: 42px">Sample events</p>
+  <div class="abs shot sky" style="right: 60px; top: 60px; bottom: -40px; width: 484px; border-radius: 40px"><img src="list-narrow.png" style="width: 101.2%" /></div>
+</section>
+
+<!-- Social: a square post, one card and one question. -->
+<section id="post-square-1080" class="sky" data-safe="38 56 44 56">
+  <h1 class="abs" style="left: 80px; top: 52px; font-size: 104px">Your team is going.<br />Are you?</h1>
+  <img class="abs" src="card-hackathon.png" style="left: 84px; top: 282px; width: 912px" />
+  <div class="foot" style="left: 84px; right: 84px; bottom: 46px"><img src="../../../public/brand/lockup.svg" style="height: 60px" /><div><p class="addr" style="font-size: 40px">eventradar-bd.vercel.app</p><p class="note muted" style="font-size: 40px">Sample events</p></div></div>
+</section>
+<section id="post-square-bn-1080" lang="bn" class="sky" data-safe="50 56 50 56">
+  <h1 class="abs" style="left: 68px; top: 54px; font-size: 112px">আপনার টিম যাচ্ছে।<br />আপনি যাচ্ছেন তো?</h1>
+  <img class="abs" src="card-bn-hackathon2.png" style="left: 70px; top: 362px; width: 940px" />
+  <div class="foot" style="left: 70px; right: 70px; bottom: 50px"><img src="../../../public/brand/lockup.svg" style="height: 60px" /><div><p class="addr" lang="en" style="font-size: 40px">eventradar-bd.vercel.app</p><p class="note muted" style="font-size: 40px">নমুনা ইভেন্ট</p></div></div>
+</section>
+
+<!-- Social: a tall post. The whole picture is one of the app's own date cards. -->
+<section id="post-portrait-1080x1350" class="sky" data-safe="60 60 60 60">
+  <div class="shape" data-fill="var(--color-lilac)" data-corner="left" data-r="60" data-n="52" style="inset: 44px">
+    <div class="slot"><span class="date-pill" data-cat="private" style="zoom: 2.4">{{exam}}</span></div>
+    <p class="abs" style="right: 52px; top: 44px; text-align: right; font-size: 40px; line-height: 1.2; font-weight: 600">{{examDay}}<br />9:00 AM</p>
+    <h1 class="abs" style="left: 48px; top: 186px; font-size: 106px">Your phone<br />reminds you,<br />even offline</h1>
+    <div class="abs shot" style="left: 52px; right: 52px; top: 516px; border-radius: 68px"><img src="app-remind.png" /></div>
+    <div class="foot" style="left: 52px; right: 52px; bottom: 32px"><img src="../../../public/brand/lockup.svg" style="height: 62px" /><div><p class="addr" style="font-size: 40px">eventradar-bd.vercel.app</p><p class="note" style="font-size: 40px">Sample events</p></div></div>
+  </div>
+</section>
+
+<!-- Social: a story. The top and bottom 250 px stay free of text; the shape there is the logo's own. -->
+<section id="story-1080x1920" class="sky" data-safe="250 60 250 60">
+  <div class="shape white" data-fill="var(--color-violet)" data-corner="right" data-r="0" data-n="110" data-gap="34" style="inset: 0">
+    <div class="slot"><div class="dot" style="width: 300px; height: 300px; margin: 0 0 0 0"></div></div>
+    <div class="abs logo" style="left: 80px; top: 256px; height: 72px">{{logoOnViolet}}</div>
+    <h1 class="abs" style="left: 75px; top: 368px; font-size: 140px">See where<br />your team<br />is going</h1>
+    <img class="abs" src="row-team.png" style="left: 80px; top: 830px; width: 920px" />
+    <img class="abs" src="row-team2.png" style="left: 80px; top: 1212px; width: 920px" />
+    <div class="foot" style="left: 84px; right: 84px; top: 1606px"><p class="addr" style="font-size: 42px">eventradar-bd.vercel.app</p><p class="note" style="font-size: 40px">Sample events</p></div>
+  </div>
+</section>
+
+<!-- Social: covers. They stay up for months, so they show no dates and no events. -->
+<section id="cover-x-1500x500" class="violet" data-safe="44 0 0 44">
+  <h1 class="abs" style="left: 60px; top: 56px; font-size: 100px">See where your<br />team is going</h1>
+  <p class="abs addr" style="left: 63px; top: 275px; font-size: 38px">eventradar-bd.vercel.app</p>
+  <div class="cat" data-cat="hackathons" style="left: 860px; top: 56px; width: 330px; height: 120px">Hackathons</div>
+  <div class="cat" data-cat="workshops" style="left: 1204px; top: 56px; width: 340px; height: 120px">Workshops</div>
+  <div class="cat" data-cat="fests" style="left: 920px; top: 190px; width: 330px; height: 120px">Campus fests</div>
+  <div class="cat" data-cat="meetups" style="left: 1264px; top: 190px; width: 300px; height: 120px">Meetups</div>
+  <div class="cat" data-cat="conferences" style="left: 860px; top: 324px; width: 330px; height: 120px">Conferences</div>
+  <div class="cat" data-cat="private" style="left: 1204px; top: 324px; width: 340px; height: 120px">My dates</div>
+</section>
+<section id="cover-facebook-1640x624" class="sky" data-safe="50 0 50 0">
+  <div class="shape white" data-fill="var(--color-violet)" data-corner="right" data-r="48" data-n="40" data-gap="18" style="left: 300px; right: 300px; top: 56px; bottom: 56px" data-middle="265">
+    <div class="slot"><div class="dot" style="width: 104px; height: 104px"></div></div>
+    <h1 class="abs" style="left: 54px; top: 138px; font-size: 112px">Never miss a good<br />thing near you</h1>
+    <p class="abs addr" style="left: 60px; bottom: 56px; font-size: 38px">eventradar-bd.vercel.app</p>
+  </div>
+  <div class="cat" data-cat="hackathons" style="left: -40px; width: 326px; padding-left: 70px; top: 56px; height: 160px; font-size: 37px">Hackathons</div>
+  <div class="cat" data-cat="meetups" style="left: -40px; width: 326px; padding-left: 70px; top: 232px; height: 160px; font-size: 37px">Meetups</div>
+  <div class="cat" data-cat="workshops" style="left: -40px; width: 326px; padding-left: 70px; top: 408px; height: 160px; font-size: 37px">Workshops</div>
+  <div class="cat" data-cat="conferences" style="right: -40px; width: 326px; top: 56px; height: 160px; font-size: 37px">Conferences</div>
+  <div class="cat" data-cat="fests" style="right: -40px; width: 326px; top: 232px; height: 160px; font-size: 37px">Campus fests</div>
+  <div class="cat" data-cat="private" style="right: -40px; width: 326px; top: 408px; height: 160px; font-size: 37px">My dates</div>
+</section>
+<section id="cover-linkedin-1128x191" class="sky" data-safe="20 20 20 200">
+  <div class="shape white" data-fill="var(--color-violet)" data-corner="right" data-r="0" data-n="24" data-gap="10" style="inset: 0">
+    <div class="slot"><div class="dot" style="width: 72px; height: 72px"></div></div>
+    <h1 class="abs" style="left: 218px; top: 48px; font-size: 54px">See where your team is going</h1>
+    <p class="abs addr" style="left: 221px; top: 117px; font-size: 28px">eventradar-bd.vercel.app</p>
+  </div>
+</section>
+
+<script>
+const wanted = new URLSearchParams(location.search).get('image');
+for (const s of document.querySelectorAll('section')) if (s.id !== wanted) s.remove();
+
+/* The brand shape as an outline with a real hole, so it also works on a see-through picture. */
+document.fonts.ready.then(() => {
+  for (const el of document.querySelectorAll('.shape')) {
+    const { width: W, height: H } = el.getBoundingClientRect();
+    const slot = el.querySelector('.slot');
+    const right = el.dataset.corner === 'right';
+    const zoom = +getComputedStyle(slot.firstElementChild).zoom || 1;
+    const isPill = slot.firstElementChild.matches('.date-pill');
+    const gap = +(el.dataset.gap ?? 14 * zoom);
+    const shadow = isPill ? 3 * zoom : 0;
+    slot.style[right ? 'right' : 'left'] = `${right ? shadow : 0}px`;
+    const { width, height } = slot.firstElementChild.getBoundingClientRect();
+    const w = width + shadow + gap;
+    const h = height + gap;
+    const n = +(el.dataset.n ?? 26 * zoom);
+    const r = +el.dataset.r;
+    const c = Math.min(n, r || n);
+    const d = `M${r} 0H${W - w - n}A${n} ${n} 0 0 1 ${W - w} ${n}V${h - n}A${n} ${n} 0 0 0 ${W - w + n} ${h}H${W - n}A${n} ${n} 0 0 1 ${W} ${h + n}V${H - r}${r ? `A${r} ${r} 0 0 1 ${W - r} ${H}` : ''}H${r}${r ? `A${r} ${r} 0 0 1 0 ${H - r}` : ''}V${r}${r ? `A${r} ${r} 0 0 1 ${r} 0` : ''}Z`;
+    el.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 ${W} ${H}"><path d="${d}" style="fill:${el.dataset.fill}"${right ? '' : ` transform="matrix(-1 0 0 1 ${W} 0)"`}/></svg>`);
+  }
+});
+
+/** What a person would see as a mistake: missing pictures, text outside its safe area, text on text. */
+window.problems = () => {
+  const out = [];
+  const section = document.querySelector('section');
+  for (const i of document.images) if (!i.naturalWidth) out.push(`missing picture ${i.getAttribute('src')}`);
+  const [t, r, b, l] = section.dataset.safe.split(' ').map(Number);
+  const middle = +(document.querySelector('[data-middle]')?.dataset.middle ?? 0);
+  const texts = [...section.querySelectorAll('h1, h2, p, .cat')].map((e) => {
+    const range = document.createRange();
+    range.selectNodeContents(e);
+    return { e, box: range.getBoundingClientRect(), name: e.textContent.trim().slice(0, 30) };
+  });
+  for (const { e, box, name } of texts) {
+    const side = e.closest('[data-middle]') ? middle : 0;
+    if (box.top < t || box.left < Math.max(l, side) || box.bottom > innerHeight - b || box.right > innerWidth - Math.max(r, side)) out.push(`"${name}" is outside the safe area: ${[box.left, box.top, box.right, box.bottom].map(Math.round)}`);
+    if (parseFloat(getComputedStyle(e).fontSize) < 22) out.push(`"${name}" is small`);
+  }
+  const things = [...texts, ...[...document.images].map((e) => ({ e, box: (e.closest('.shot') ?? e).getBoundingClientRect(), name: e.getAttribute('src') }))];
+  for (const [i, a] of things.entries()) for (const c of things.slice(i + 1)) {
+    const x = Math.min(a.box.right, c.box.right) - Math.max(a.box.left, c.box.left);
+    const y = Math.min(a.box.bottom, c.box.bottom) - Math.max(a.box.top, c.box.top);
+    if (x > 1 && y > 1) out.push(`"${a.name}" and "${c.name}" overlap by ${Math.round(x)}x${Math.round(y)}`);
+  }
+  return out;
+};
+</script>
+</html>
