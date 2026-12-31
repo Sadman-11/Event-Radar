@@ -28,11 +28,11 @@ type Props = {
 };
 
 /** "Next 30 days / in Bangladesh", or "This week / in Khulna" for somebody who chose that. */
-function headline(city: string, week: boolean, locale: Locale, added?: City): [string, string] {
+function headline(city: string, show: 'month' | 'week' | 'deadlines', locale: Locale, added?: City): [string, string] {
   const t = getMessages(locale);
-  if (locale === 'bn') return [city === 'all' ? t.home.allPlaces : (bnInCity[city] ?? (added ? bnIn(added.bn) : '')), week ? 'এই সপ্তাহে' : 'আগামী ৩০ দিনে'];
+  if (locale === 'bn') return [city === 'all' ? t.home.allPlaces : (bnInCity[city] ?? (added ? bnIn(added.bn) : '')), show === 'deadlines' ? t.home.deadlines : show === 'week' ? 'এই সপ্তাহে' : 'আগামী ৩০ দিনে'];
   const name = city === 'all' ? t.home.allPlaces : cityName(city, t.cities, added, locale);
-  return [week ? 'This week' : 'Next 30 days', `in ${name}`];
+  return [show === 'deadlines' ? t.home.deadlines : show === 'week' ? 'This week' : 'Next 30 days', `in ${name}`];
 }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
@@ -43,7 +43,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // The layout's title template skips a page in its own folder, so this one adds the name itself.
   const home = { locale, path: '/', title: `${t.home} | ${SITE_NAME}`, absolute: true, description: t.homeBody, card: 'home' };
   // A search or a single day is only of use to the person who asked for it.
-  if (f.q || f.day || f.range || f.price || f.place) return pageMeta({ ...home, index: false });
+  if (f.q || f.day || f.range || f.price || f.place || f.sort) return pageMeta({ ...home, index: false });
   // A city or a type has a page of its own, and that is the one to find.
   if (!f.city && !f.category) return pageMeta(home);
   const names = added.find((c) => c.slug === f.city);
@@ -74,15 +74,15 @@ export default async function HomePage({ params, searchParams }: Props) {
   const now = new Date();
   const added = await addedCities();
   const filters = parseFilters(await searchParams, added.map((c) => c.slug));
-  const { week, events, later: allLater, otherCities } = await homeData(filters, now);
+  const { week, events, later: allLater, closing, otherCities } = await homeData(filters, now);
   const team = (await teamEvents(now)).filter((e) => !e.cancelled).slice(0, 3);
   const filtered = Boolean(filters.category || filters.day || filters.range || filters.price || filters.place || filters.q);
-  const weekend = filtered ? [] : week.filter((d) => isWeekend(d.key)).flatMap((d) => d.events);
+  const weekend = filtered || closing ? [] : week.filter((d) => isWeekend(d.key)).flatMap((d) => d.events);
   // Somebody who asked for a day, a price or a word wants only that.
-  const later = filters.day || filters.range || filters.price || filters.place || filters.q ? [] : allLater;
+  const later = filters.day || filters.range || filters.price || filters.place || filters.q || closing ? [] : allLater;
   const thisWeek = Boolean(filters.range || filters.day);
-  const lastDay = thisWeek ? week[6]!.key : addDays(week[0]!.key, 29);
-  const [line1, line2] = headline(filters.city ?? 'all', thisWeek, locale, added.find((c) => c.slug === filters.city));
+  const lastDay = thisWeek ? week[6]!.key : addDays(week[0]!.key, closing ? 59 : 29);
+  const [line1, line2] = headline(filters.city ?? 'all', thisWeek ? 'week' : closing ? 'deadlines' : 'month', locale, added.find((c) => c.slug === filters.city));
   const sheetCount = [filters.range, filters.city, filters.price, filters.place].filter(Boolean).length;
   const longLine = Math.max(line1.length, line2.length) > 10;
 
@@ -96,7 +96,9 @@ export default async function HomePage({ params, searchParams }: Props) {
           ? t.home.weekend
           : filters.range === 'week'
             ? t.home.nextUp
-            : t.filters.month;
+            : closing
+              ? t.home.deadlines
+              : t.filters.month;
 
   return (
     <Shell locale={locale} path={filterQuery(filters)} active="discover">
@@ -126,6 +128,7 @@ export default async function HomePage({ params, searchParams }: Props) {
                 <label className="sr-only" htmlFor="q">{t.nav.search}</label>
                 {filters.category && <input type="hidden" name="category" value={filters.category} />}
                 {filters.city && <input type="hidden" name="city" value={filters.city} />}
+                {filters.sort && <input type="hidden" name="sort" value={filters.sort} />}
                 <input id="q" name="q" type="search" defaultValue={filters.q} placeholder={t.home.searchPlaceholder} className="h-full min-w-0 flex-1 bg-transparent text-ellipsis placeholder:text-muted focus:outline-none" />
                 <button type="submit" aria-label={t.nav.search} className={buttonClass({ size: 'sm' }, 'max-sm:size-11 max-sm:px-0!')}>
                   <span className="max-sm:hidden">{t.nav.search}</span>
@@ -164,14 +167,52 @@ export default async function HomePage({ params, searchParams }: Props) {
           <FilterSheet action={href(locale, '/')} filters={filters} t={t.filters} cities={{ ...t.cities, ...(await cityLabels(locale)) }} count={sheetCount ? formatNumber(sheetCount, locale) : ''} />
         </nav>
 
+        <nav aria-label={t.filters.sort} className="mb-4 flex rounded-full bg-paper p-1 sm:w-fit md:mb-5">
+          {([[undefined, t.filters.byDate], ['closing', t.filters.byDeadline]] as const).map(([sort, label]) => (
+            <Link
+              key={label}
+              scroll={false}
+              href={href(locale, filterQuery(filters, { sort }))}
+              aria-current={filters.sort === sort ? 'true' : undefined}
+              className={`inline-flex h-11 flex-auto items-center justify-center rounded-full px-4 text-[16px] font-semibold whitespace-nowrap sm:px-5 ${filters.sort === sort ? 'bg-ink text-on-ink' : 'text-ink'}`}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+
         <section aria-labelledby="list-title">
           <div className={filtered ? 'mb-5 flex flex-wrap items-center justify-between gap-3' : ''}>
             <h2 id="list-title" className={filtered ? 'text-[32px] [overflow-wrap:anywhere]' : 'sr-only'}>{listTitle}</h2>
-            {filtered && <ButtonLink variant="line" size="sm" href={href(locale, '/')}>{t.home.showAll}</ButtonLink>}
+            {filtered && <ButtonLink variant="line" size="sm" href={href(locale, filterQuery({ sort: filters.sort }))}>{t.home.showAll}</ButtonLink>}
           </div>
-          <EventGrid events={events.slice(0, SOON)} locale={locale} now={now} empty={filtered ? t.empty.filtered : t.empty.none} />
-          {events.length > SOON && <ButtonLink variant="line" href={href(locale, '/calendar')} className="mt-5 max-md:w-full">{t.home.laterMore}</ButtonLink>}
+          {closing && closing.open.length === 0 && closing.unknown.length + closing.closed.length > 0 ? (
+            <p className="text-[18px]">{t.home.noneOpen}</p>
+          ) : (
+            <EventGrid events={(closing?.open ?? events).slice(0, SOON)} locale={locale} now={now} deadline={closing !== null} empty={filtered ? t.empty.filtered : t.empty.none} />
+          )}
+          {(closing?.open ?? events).length > SOON && <ButtonLink variant="line" href={href(locale, '/calendar')} className="mt-5 max-md:w-full">{t.home.laterMore}</ButtonLink>}
         </section>
+
+        {closing && closing.unknown.length > 0 && (
+          <section aria-labelledby="unknown-title" className="mt-12 md:mt-18">
+            <h2 id="unknown-title" className="mb-2 text-[32px] md:text-[44px]">{t.home.noDeadline}</h2>
+            <p className="mb-5 text-[18px]">{t.home.noDeadlineBody}</p>
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {closing.unknown.slice(0, LATER).map((e) => <EventRow key={e.id} event={e} locale={locale} />)}
+            </div>
+            {closing.unknown.length > LATER && <ButtonLink variant="line" href={href(locale, '/calendar')} className="mt-5 max-md:w-full">{t.home.laterMore}</ButtonLink>}
+          </section>
+        )}
+
+        {closing && closing.closed.length > 0 && (
+          <section aria-labelledby="closed-title" className="mt-12 md:mt-18">
+            <h2 id="closed-title" className="mb-5 text-[32px] md:text-[44px]">{t.home.closed}</h2>
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {closing.closed.slice(0, LATER).map((e) => <EventRow key={e.id} event={e} locale={locale} />)}
+            </div>
+          </section>
+        )}
 
         {weekend.length > 0 && (
           <section aria-labelledby="weekend-title" className="mt-12 md:mt-18">

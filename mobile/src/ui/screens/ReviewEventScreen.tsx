@@ -76,6 +76,7 @@ export function ReviewEventScreen({ event, waiting, onBack, onDone }: Props) {
             <Fact icon={ClockIcon} title={waiting.from ? <UserText>{t.review.from(waiting.from, f.dayTime(waiting.sentAt, now))}</UserText> : t.review.sent(f.dayTime(waiting.sentAt, now))} />
           )}
           <Fact icon={CalendarBlankIcon} title={f.fullDate(event.startsAt, now)}>{hoursText(event, language)}</Fact>
+          {event.registerBy && <Fact icon={ClockIcon} title={t.detail.registerBy(f.fullDate(event.registerBy, now))}>{f.time(event.registerBy)}</Fact>}
           {place && <Fact icon={MapPinIcon} title={<UserText>{place}</UserText>} />}
           <Fact icon={TicketIcon} title={event.price ? priceText(event.price, language) : t.detail.feeUnknown} />
           {event.host && <Fact icon={UserCircleIcon} title={<UserText>{event.host}</UserText>}>{t.detail.host}</Fact>}

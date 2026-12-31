@@ -88,6 +88,19 @@ describe('history', () => {
     assert.equal(await call(p.moderator, 'public.undo_change($1)', [undo.id]), 'done');
     assert.equal((await event(id)).title, 'Second');
   });
+  it('takes back a new last day to register, and leaves one alone that an old entry knows nothing about', async () => {
+    const id = await send(p.member, 'Zig meetup');
+    await db.as(p.moderator, "update public.events set register_by = '2027-01-05T17:59:00Z' where id = $1", [id]);
+    await db.as(p.moderator, "update public.events set register_by = '2027-01-08T17:59:00Z' where id = $1", [id]);
+    const latest = async () => (await db.as(p.moderator, 'select * from public.history(null, $1)', [id]))[0];
+    assert.deepEqual(Object.keys((await latest()).changes), ['register_by']);
+    assert.equal(await call(p.moderator, 'public.undo_change($1)', [(await latest()).id]), 'done');
+    assert.equal((await event(id)).register_by.toISOString(), '2027-01-05T17:59:00.000Z');
+    const last = (await latest()).id;
+    await db.admin("update public.event_audit_log set snapshot_json = snapshot_json - 'register_by' where id = $1", [last]);
+    assert.equal(await call(p.moderator, 'public.undo_change($1)', [last]), 'done');
+    assert.equal((await event(id)).register_by.toISOString(), '2027-01-05T17:59:00.000Z');
+  });
   it('undoes an approval', async () => {
     const id = await send(p.member, 'Approved by mistake');
     await call(p.moderator, 'public.review_event($1, true)', [id]);
@@ -117,6 +130,15 @@ describe('merging two entries', () => {
     assert.equal((await db.admin("select count(*)::int as n from public.reminders where event_id = $1 and user_id = $2 and kind = 'reminder'", [keep, p.other]))[0].n, 2);
     assert.deepEqual(await db.as(null, 'select old_slug, new_slug from public.event_slug_redirects'), [{ old_slug: o.slug, new_slug: k.slug }]);
     assert.equal(await call(p.moderator, "public.merge_events($1, $2, '{}')", [keep, other]), 'gone');
+  });
+  it('keeps the last day to register that one of them has', async () => {
+    const [keep, other, third] = [await send(p.member, 'CTF night'), await send(p.other, 'Night CTF'), await send(p.other, 'CTF at night')];
+    await db.admin("update public.events set register_by = '2027-01-05T17:59:00Z' where id = $1", [other]);
+    await db.admin("update public.events set register_by = '2027-01-07T17:59:00Z' where id = $1", [third]);
+    assert.equal(await call(p.moderator, "public.merge_events($1, $2, '{}')", [keep, other]), 'done');
+    assert.equal((await event(keep)).register_by.toISOString(), '2027-01-05T17:59:00.000Z');
+    assert.equal(await call(p.moderator, 'public.merge_events($1, $2, $3)', [keep, third, JSON.stringify({ register_by: '2027-01-07T17:59:00Z' })]), 'done');
+    assert.equal((await event(keep)).register_by.toISOString(), '2027-01-07T17:59:00.000Z');
   });
   it('turns a waiting one into the one on the site, and tells its sender', async () => {
     const live = await send(p.member, 'CTF night');

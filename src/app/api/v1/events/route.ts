@@ -20,6 +20,8 @@ const toJson = (e: EventView) => ({
   status: e.cancelled ? 'cancelled' : 'published',
   website_url: `${siteUrl()}/e/${e.slug}`,
   registration_url: e.registrationUrl,
+  // Null when nobody has said when it closes.
+  register_by: e.registerBy,
   category: { slug: e.category, name: en.category[e.category] },
   location: e.online ? null : { venue_name: e.venue ?? e.area, city: e.city ? cityName(e.city, en.cities, e.cityName, 'en') : null },
   organizer: e.host ? { name: e.host.name } : null,

@@ -51,6 +51,7 @@ export function FilterSheet({ action, filters, t, cities, count }: FilterSheetPr
         <form action={action} method="get">
           {filters.category && <input type="hidden" name="category" value={filters.category} />}
           {filters.q && <input type="hidden" name="q" value={filters.q} />}
+          {filters.sort && <input type="hidden" name="sort" value={filters.sort} />}
           <Group name="range" legend={t.date} value={filters.range ?? ''} options={[['', t.month], ['week', t.week], ['weekend', t.weekend], ['today', t.today]]} />
           <Group name="city" legend={t.city} value={filters.city ?? ''} options={[['', t.allCities], ...Object.entries(places)]} />
           <Group name="price" legend={t.price} value={filters.price ?? ''} options={[['', t.any], ['free', t.free], ['paid', t.paid]]} />

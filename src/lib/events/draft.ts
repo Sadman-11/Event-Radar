@@ -26,6 +26,9 @@ export interface EventDraft {
   priceMax: string;
   websiteUrl: string;
   registrationUrl: string;
+  /** The last day to register. Without a time it means all of that day. */
+  closeDate: string;
+  closeTime: string;
   capacity: string;
   description: string;
   imageUrl: string;
@@ -33,11 +36,14 @@ export interface EventDraft {
 
 export const emptyDraft = (audience: string): EventDraft => ({
   title: '', category: '', audience, date: '', time: '', endDate: '', endTime: '', allDay: false, online: false, city: '', area: '', venue: '',
-  host: '', paid: false, feeUnknown: false, priceMin: '', priceMax: '', websiteUrl: '', registrationUrl: '', capacity: '', description: '', imageUrl: '',
+  host: '', paid: false, feeUnknown: false, priceMin: '', priceMax: '', websiteUrl: '', registrationUrl: '', closeDate: '', closeTime: '', capacity: '', description: '', imageUrl: '',
 });
 
+/** What a last day without a time means. */
+const LAST_MINUTE = '23:59';
+
 export type DraftError =
-  | 'needTitle' | 'longTitle' | 'needType' | 'needDate' | 'needTime' | 'past' | 'endBefore' | 'tooLong' | 'needCity' | 'badLink' | 'badPrice' | 'priceOrder' | 'badPlaces' | 'longText';
+  | 'needTitle' | 'longTitle' | 'needType' | 'needDate' | 'needTime' | 'past' | 'endBefore' | 'tooLong' | 'needCity' | 'badLink' | 'badPrice' | 'priceOrder' | 'badPlaces' | 'longText' | 'closeLate';
 export type DraftErrors = Partial<Record<keyof EventDraft, DraftError>>;
 
 /** Bangla numerals are welcome in every number field. */
@@ -67,6 +73,14 @@ export function draftTimes(d: EventDraft): { start: string; end: string } | null
   return { start, end: !d.endDate && end <= start ? new Date(Date.parse(end) + DAY).toISOString() : end };
 }
 
+/** When registration closes, or null when it was left empty or makes no sense. */
+export function draftClosing(d: EventDraft): string | null {
+  const at = fromInputs(d.closeDate, d.closeTime || LAST_MINUTE);
+  const end = !d.closeTime && at ? draftTimes(d)?.end : undefined;
+  // "On the day itself" ends with the event, not at midnight after it.
+  return at && end && end < at && toInputs(end).date === d.closeDate ? end : at;
+}
+
 /** Runs in the form as people go along, and again on the server before anything is saved. `editing` allows a date that has begun. */
 export function checkDraft(d: EventDraft, now: number, editing = false): DraftErrors {
   const e: DraftErrors = {};
@@ -85,6 +99,11 @@ export function checkDraft(d: EventDraft, now: number, editing = false): DraftEr
 
   if (!d.online && !d.city) e.city = 'needCity';
   for (const k of ['websiteUrl', 'registrationUrl'] as const) if (fixLink(d[k]) === null) e[k] = 'badLink';
+  if (d.closeDate || d.closeTime) {
+    const closes = draftClosing(d);
+    if (!closes) e.closeDate = 'needDate';
+    else if (times && closes > times.end) e.closeDate = 'closeLate';
+  }
   if (d.paid) {
     const min = whole(d.priceMin);
     const max = d.priceMax.trim() ? whole(d.priceMax) : min;
@@ -123,6 +142,7 @@ export function draftRow(d: EventDraft) {
     host_name: text(d.host),
     website_url: fixLink(d.websiteUrl) || null,
     registration_url: fixLink(d.registrationUrl) || null,
+    register_by: draftClosing(d),
     capacity: d.capacity.trim() ? whole(d.capacity) : null,
     banner_image_url: d.imageUrl || null,
   };
@@ -131,6 +151,7 @@ export function draftRow(d: EventDraft) {
 export function draftFromEvent(event: EventView, audience: string): EventDraft {
   const start = toInputs(event.startsAt);
   const end = toInputs(event.endsAt);
+  const closes = event.registerBy ? toInputs(event.registerBy) : { date: '', time: '' };
   return {
     ...emptyDraft(audience),
     title: event.title, category: event.category,
@@ -138,7 +159,7 @@ export function draftFromEvent(event: EventView, audience: string): EventDraft {
     endDate: end.date === start.date ? '' : end.date, endTime: event.allDay ? '' : end.time,
     allDay: event.allDay, online: event.online, city: event.city ?? '', area: event.area ?? '', venue: event.venue ?? '',
     host: event.host?.name ?? '', paid: event.priceMin > 0, feeUnknown: event.feeUnknown ?? false, priceMin: event.priceMin ? String(event.priceMin) : '', priceMax: event.priceMax > event.priceMin ? String(event.priceMax) : '',
-    websiteUrl: event.websiteUrl ?? '', registrationUrl: event.registrationUrl ?? '', capacity: event.capacity ? String(event.capacity) : '',
+    websiteUrl: event.websiteUrl ?? '', registrationUrl: event.registrationUrl ?? '', closeDate: closes.date, closeTime: closes.time === LAST_MINUTE ? '' : closes.time, capacity: event.capacity ? String(event.capacity) : '',
     description: event.description, imageUrl: event.imageUrl ?? '',
   };
 }
@@ -200,6 +221,11 @@ export function draftFromFound(found: Found): Partial<EventDraft> {
   if (found.note) out.description = found.note;
   if (found.url) out.websiteUrl = found.url;
   if (found.registerUrl) out.registrationUrl = found.registerUrl;
+  if (found.registerBy) {
+    const closes = toInputs(found.registerBy);
+    out.closeDate = closes.date;
+    out.closeTime = closes.time === LAST_MINUTE ? '' : closes.time;
+  }
   return out;
 }
 

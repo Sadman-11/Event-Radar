@@ -29,6 +29,8 @@ export interface PublicEvent {
   url?: string;
   /** The official sign-up page. */
   registerUrl?: string;
+  /** When registration closes. Undefined when nobody has said. */
+  registerBy?: string;
   imageUrl?: string;
   cancelled: boolean;
   /** How many people are going, and how many can. */
@@ -39,7 +41,7 @@ export interface PublicEvent {
 }
 
 /** What the website lists: 60 days ahead, at most 500. */
-const DAYS_AHEAD = 60;
+export const DAYS_AHEAD = 60;
 const LIMIT = 500;
 const SHOWN = ['published', 'cancelled'];
 
@@ -111,6 +113,8 @@ export function parseEvent(raw: unknown, states = SHOWN): PublicEvent | null {
   const registerUrl = link(raw.registration_url);
   if (url && url !== registerUrl) event.url = url;
   if (registerUrl) event.registerUrl = registerUrl;
+  const registerBy = iso(raw.register_by);
+  if (registerBy) event.registerBy = registerBy;
   const imageUrl = link(raw.image_url);
   if (imageUrl?.startsWith('https:')) event.imageUrl = imageUrl;
   const capacity = count(raw.capacity);
@@ -155,17 +159,19 @@ async function askCards(db: Database, question: Question): Promise<unknown[]> {
 export const fetchCards = async (db: Database, question: Question, states = SHOWN) => parseEvents(await askCards(db, question), states);
 
 /**
- * The website's list: public, not over yet, 60 days ahead. A moderator could also read events that
+ * The website's list: public, not over yet, 60 days ahead. One that is further away is in it too when
+ * its registration closes within that time; when that question fails, the others still show. A moderator could also read events that
  * wait for review, so the states are named here. Those do not belong in anybody's list.
  */
 export async function fetchPublicRows(db: Database, now: number): Promise<unknown[]> {
-  return askCards(
-    db,
-    db.from('event_cards').select('*').is('team_id', null).in('status', SHOWN)
-      .gte('ends_at', new Date(now).toISOString())
-      .lte('starts_at', new Date(now + DAYS_AHEAD * DAY).toISOString())
-      .order('starts_at').limit(LIMIT),
-  );
+  const today = new Date(now).toISOString();
+  const last = new Date(now + DAYS_AHEAD * DAY).toISOString();
+  const cards = () => db.from('event_cards').select('*').is('team_id', null).in('status', SHOWN);
+  const both = Promise.all([
+    cards().gte('ends_at', today).lte('starts_at', last).order('starts_at').limit(LIMIT),
+    cards().gt('starts_at', last).gte('register_by', today).lte('register_by', last).order('starts_at').limit(LIMIT),
+  ]).then(([near, far]) => ({ error: near.error, data: near.error ? null : [...(near.data ?? []), ...(far.data ?? [])] }));
+  return askCards(db, both);
 }
 
 /** Everything of the person's own teams that is not over yet. */

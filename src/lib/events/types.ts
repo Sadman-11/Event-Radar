@@ -63,6 +63,8 @@ export interface EventView {
   websiteUrl: string | null;
   /** The host's official sign-up page. */
   registrationUrl: string | null;
+  /** When registration closes. Null when nobody has said. */
+  registerBy: string | null;
   going: number;
   /** Teammates who are going. Only ever filled for the viewer's own team. */
   team: Teammate[];
@@ -100,4 +102,6 @@ export interface EventFilters {
   price?: 'free' | 'paid';
   place?: 'online' | 'in-person';
   q?: string;
+  /** Nothing means by the date of the event. `closing` puts what closes first on top. */
+  sort?: 'closing';
 }

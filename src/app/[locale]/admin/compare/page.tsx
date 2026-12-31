@@ -28,6 +28,7 @@ export default async function ComparePage({ searchParams }: Props) {
   const [keep, other] = !second.unlisted && first.unlisted ? [second, first] : [first, second];
   const t = getMessages('en');
   const when = (e: EventView) => `${formatDay(new Date(e.startsAt), 'en')}, ${e.allDay ? 'all day' : `${formatTime(new Date(e.startsAt), 'en')} to ${formatTime(new Date(e.endsAt), 'en')}`}`;
+  const closes = (e: EventView) => e.registerBy && `${formatDay(new Date(e.registerBy), 'en')}, ${formatTime(new Date(e.registerBy), 'en')}`;
   const parts: [name: string, label: string, a: ReactNode, b: ReactNode][] = [
     ['title', 'Name', keep.title, other.title],
     ['when', 'When', when(keep), when(other)],
@@ -36,6 +37,7 @@ export default async function ComparePage({ searchParams }: Props) {
     ['host', 'Run by', keep.host?.name, other.host?.name],
     ['website', 'Page', keep.websiteUrl, other.websiteUrl],
     ['register', 'Register', keep.registrationUrl, other.registrationUrl],
+    ['closes', 'Registration closes', closes(keep), closes(other)],
     ['poster', 'Poster', keep.imageUrl && <Poster key="a" url={keep.imageUrl} />, other.imageUrl && <Poster key="b" url={other.imageUrl} />],
     ['about', 'About', keep.description.slice(0, 600), other.description.slice(0, 600)],
   ];

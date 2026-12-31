@@ -54,12 +54,12 @@ export default async function CreatePage({ params, searchParams }: Props) {
   const like = found && (theirs || access?.mine || access?.edit || access?.remove) ? found : null;
   const asHost = (typeof host === 'string' ? hosts.find((h) => h.slug === host) : undefined) ?? theirs;
   const audience = asHost ? `host:${asHost.id}` : (teams[0]?.id ?? 'public');
-  const start = like ? { ...draftFromEvent(like, audience), date: '', endDate: '', imageUrl: '' } : emptyDraft(audience);
+  const start = like ? { ...draftFromEvent(like, audience), date: '', endDate: '', closeDate: '', closeTime: '', imageUrl: '' } : emptyDraft(audience);
   return (
     <Shell locale={locale} path="/create" active="create" tabBar={false}>
       <div className="mx-auto max-w-[1200px] px-3.5 pt-4 md:px-10 md:pt-8">
         <h1 className="mb-5 px-1.5 text-[clamp(40px,6vw,84px)] md:mb-8 md:px-0">{t.title}</h1>
-        <EventForm locale={locale} t={t} start={start} teams={teams} hosts={hosts.map(({ id, name, verified }) => ({ id, name, verified }))} trusted={viewer !== null && viewer.role !== 'member'} categories={m.category} cities={await cityLabels(locale)} root={locale === 'bn' ? '/bn' : ''} />
+        <EventForm locale={locale} t={t} start={start} teams={teams} hosts={hosts.map(({ id, name, verified }) => ({ id, name, verified }))} trusted={viewer !== null && viewer.role !== 'member'} categories={m.category} cities={await cityLabels(locale)} root={locale === 'bn' ? '/bn' : ''} gemini={Boolean(process.env.GEMINI_API_KEY)} />
       </div>
     </Shell>
   );

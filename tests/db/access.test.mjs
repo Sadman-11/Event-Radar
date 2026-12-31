@@ -34,6 +34,19 @@ before(async () => {
 });
 after(() => db?.stop());
 
+describe('the last day to register', () => {
+  it('is set by whoever may add the event, and read by everyone who sees it', async () => {
+    const id = await addEvent(p.owner, { slug: 'closes', team });
+    await db.as(p.mate, "update public.events set register_by = '2027-01-05T17:59:00Z' where id = $1", [id]);
+    assert.equal((await one(p.owner, 'select register_by from public.event_cards where id = $1', [id])).toISOString(), '2027-01-05T17:59:00.000Z');
+    assert.equal(await one(null, "select register_by from public.event_cards where slug = 'open'"), null);
+    await untouched(p.other, 'update public.events set register_by = now() where id = $1', [id]);
+    await untouched(p.other, 'update public.events set register_by = now() where id = $1', [publicEvent]);
+    await refused(db.as(null, 'update public.events set register_by = now()'));
+    await db.as(p.owner, 'delete from public.events where id = $1', [id]);
+  });
+});
+
 describe('every table', () => {
   it('has row level security and at least one policy', async () => {
     const rows = await db.admin(`select n.nspname || '.' || c.relname as name, c.relrowsecurity as on,

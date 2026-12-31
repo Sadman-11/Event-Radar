@@ -68,6 +68,8 @@ select private.start_reminders('https://YOUR-SITE');
 
 Supabase Cron then calls `/api/reminders` every five minutes. The database makes the key for that call itself, and the site makes the keys for notifications on its first run, so there is nothing to copy. To stop it: `select cron.unschedule('send reminders');`
 
+**Filling in from a post** works without any setup. With `GEMINI_API_KEY` set, Google's Gemini reads the pasted text as well, and our own reader only steps in when it gives no answer. Its details are used only when they are really in the text (`src/lib/import/fill.ts`). On Google's free plan the text may be used to improve their products; the form and the privacy page say so. Never put the key in a variable that starts with `NEXT_PUBLIC_`.
+
 **Emails** need a sender. Without one, notifications still work. On Vercel, set `SMTP_USER` to a Gmail address and `SMTP_PASSWORD` to an app password for it (Google Account, Security, 2-Step Verification, App passwords), then deploy. Gmail takes 500 emails a day and the site stops at 400; the rest go out the next day. For another provider set `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM` too, or change `src/lib/reminders/email.ts`.
 
 **Sources**, the calendars and news feeds that moderators add under `/admin/sources`, have a clock of their own. Once, with the address of the site:

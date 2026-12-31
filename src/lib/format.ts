@@ -55,6 +55,12 @@ export function formatDay(date: Date, locale: Locale): string {
   return `${part({ weekday: 'long' })} ${part({ day: 'numeric' })} ${part({ month: 'long' })}`;
 }
 
+/** "2 January", where the weekday would take too much room. */
+export function formatShortDay(date: Date, locale: Locale): string {
+  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(tag(locale), { ...o, timeZone: TZ }).format(date);
+  return `${part({ day: 'numeric' })} ${part({ month: 'long' })}`;
+}
+
 /** English "9:00 AM". Bangla names the part of the day: "সকাল ৯টা", "বিকাল ৫:৩০". */
 export function formatTime(date: Date, locale: Locale): string {
   if (locale === 'en') {

@@ -10,7 +10,8 @@ import { finish, ok, person, shot, signIn, SITE, sql } from './people.mjs';
 const run = Date.now().toString(36);
 const soon = new Date(Date.now() + 9 * 86_400_000);
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' }).format(soon);
-const post = `KUET BitFest ${run}, a national hackathon\nDate: ${day}\nTime: 9:00 AM - 6:00 PM\nVenue: Main auditorium, KUET, Fulbarigate, Khulna\nRegister: https://bitfest.example.com/register\nBring a laptop.`;
+const lastDay = new Date(soon.getTime() - 3 * 86_400_000);
+const post = `KUET BitFest ${run}, a national hackathon\nDate: ${day}\nLast date to register: ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' }).format(lastDay)}\nTime: 9:00 AM - 6:00 PM\nVenue: Main auditorium, KUET, Fulbarigate, Khulna\nRegister: https://bitfest.example.com/register\nBring a laptop.`;
 
 const visitor = await person();
 const owner = await person(360);
@@ -62,6 +63,12 @@ await owner.getByText('We kept what you typed').waitFor();
 ok('keeps what was typed after the page is closed', (await owner.getByLabel('Event name').inputValue()).startsWith('KUET BitFest') && await owner.getByText('We kept what you typed').isVisible());
 for (const name of ['When is it?', 'Where is it?', 'What should people know?']) { await next(owner); await step(owner, name); }
 ok('takes the sign-up link from the post', (await owner.getByLabel('Where people register').inputValue()) === 'https://bitfest.example.com/register');
+const dhakaDay = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(date);
+ok('and the last day to register', (await owner.getByLabel('Last day to register').inputValue()) === dhakaDay(lastDay));
+await owner.getByLabel('Last day to register').fill(dhakaDay(new Date(soon.getTime() + 5 * 86_400_000)));
+await next(owner);
+ok('which cannot be after the event', await owner.getByText('This is after the event is over.').isVisible());
+await owner.getByLabel('Last day to register').fill(dhakaDay(lastDay));
 const poster = await sharp({ create: { width: 900, height: 1200, channels: 3, background: '#0a5' } }).withExif({ IFD0: { Copyright: 'secret place' } }).jpeg().toBuffer();
 await owner.locator('input[type=file]').setInputFiles({ name: 'poster.jpg', mimeType: 'image/jpeg', buffer: poster });
 await owner.getByText('Change picture').waitFor();
@@ -78,6 +85,7 @@ const stored = await fetch(row.banner_image_url);
 const picture = await sharp(Buffer.from(await stored.arrayBuffer())).metadata();
 ok('the poster is a small WebP without its hidden details', picture.format === 'webp' && !picture.exif, JSON.stringify(picture.format));
 ok('the form is empty again afterwards', await owner.evaluate(() => localStorage.getItem('er_event_draft')) === null);
+ok('the page says until when people can register', /Register by \w+ \d+ \w+\s+11:59 PM/.test(await main(owner).innerText()));
 await shot(owner, 'event-mine');
 ok('a visitor cannot open it', (await visitor.goto(`${SITE}/e/${slug}`)).status() === 404);
 
@@ -119,13 +127,14 @@ ok('something sent by mistake can be deleted', (await sql("select 1 from public.
 // the next change made on the site, because the lists are shared for a minute unless something changes.
 const later = `later-${run}`;
 await sql(
-  `insert into public.events (slug, title, description, status, category_id, city, venue, start_time_utc, end_time_utc, all_day, price_min_cents, price_max_cents, pricing)
-   select v.slug, v.title, 'Bring a laptop.', 'published', c.id, 'rajshahi', 'RUET', v.a at time zone 'Asia/Dhaka', v.b at time zone 'Asia/Dhaka', v.all_day, v.cents, v.cents, v.pricing::public.event_pricing
+  `insert into public.events (slug, title, description, status, category_id, city, venue, start_time_utc, end_time_utc, all_day, price_min_cents, price_max_cents, pricing, register_by)
+   select v.slug, v.title, 'Bring a laptop.', 'published', c.id, 'rajshahi', 'RUET', v.a at time zone 'Asia/Dhaka', v.b at time zone 'Asia/Dhaka', v.all_day, v.cents, v.cents, v.pricing::public.event_pricing, v.closes at time zone 'Asia/Dhaka'
    from public.categories c, (values
-     ($1, $2, current_date + 20 + time '21:00', current_date + 21 + time '21:00', false, null::int, 'paid'),
-     ($1 || '-days', $2 || ' days', current_date + 45 + time '00:00', current_date + 46 + time '23:59', true, 0, 'free'),
-     ($1 || '-far', $2 || ' far', current_date + 80 + time '10:00', current_date + 80 + time '12:00', false, 0, 'free')
-   ) v(slug, title, a, b, all_day, cents, pricing) where c.slug = 'hackathons'`,
+     ($1, $2, current_date + 20 + time '21:00', current_date + 21 + time '21:00', false, null::int, 'paid', current_date + 5 + time '18:00'),
+     ($1 || '-days', $2 || ' days', current_date + 45 + time '00:00', current_date + 46 + time '23:59', true, 0, 'free', null::timestamp),
+     ($1 || '-far', $2 || ' far', current_date + 80 + time '10:00', current_date + 80 + time '12:00', false, 0, 'free', current_date + 2 + time '23:59'),
+     ($1 || '-shut', $2 || ' shut', current_date + 21 + time '10:00', current_date + 21 + time '12:00', false, 0, 'free', current_date - 1 + time '23:59')
+   ) v(slug, title, a, b, all_day, cents, pricing, closes) where c.slug = 'hackathons'`,
   [later, `Night CTF ${run}`],
 );
 
@@ -147,6 +156,23 @@ ok('the home page opens on 30 days in all of Bangladesh', await mate.getByRole('
 ok('and shows below it what comes later', await mate.getByRole('region', { name: 'Later on' }).getByText(`Night CTF ${run} days`).isVisible());
 ok('but nothing more than 60 days away', (await mate.getByText(`Night CTF ${run} far`).count()) === 0);
 await shot(mate, 'home-later');
+await mate.getByRole('navigation', { name: 'Sort by' }).getByRole('link', { name: 'Registration deadline' }).click();
+await mate.waitForURL(/sort=closing/);
+await mate.getByRole('heading', { level: 1, name: /Next deadlines/ }).waitFor();
+const inOrder = await mate.getByRole('region', { name: 'Next deadlines' }).getByRole('heading', { level: 3 }).allInnerTexts();
+const place = (name) => inOrder.indexOf(name);
+ok('the other order puts what closes first on top, however far away the event is', place(`Night CTF ${run} far`) >= 0 && place(`Night CTF ${run} far`) < place(`Night CTF ${run}`), inOrder.join(' / '));
+ok('and says by when to register', await mate.getByRole('region', { name: 'Next deadlines' }).getByText(/^Register by \d+ \w+$/).first().isVisible());
+ok('an event without a deadline is not mixed in', await mate.getByRole('region', { name: 'No deadline given' }).getByText(`Night CTF ${run} days`).isVisible());
+ok('and one that has closed is at the end', await mate.getByRole('region', { name: 'Registration closed' }).getByText(`Night CTF ${run} shut`).isVisible());
+await shot(mate, 'home-deadlines');
+await mate.getByRole('link', { name: 'Hackathons', exact: true }).first().click();
+await mate.waitForURL(/category=hackathons/);
+ok('the order stays when a type is chosen', /sort=closing/.test(mate.url()));
+await mate.goto(`${SITE}/e/${later}-shut`);
+ok('a page whose registration is over says so', await main(mate).getByText(/^Registration closed on/).isVisible());
+await mate.goto(`${SITE}/bn?sort=closing`);
+await shot(mate, 'home-deadlines-bangla');
 await mate.goto(`${SITE}/?city=khulna`);
 ok('a chosen city keeps the others out', (await mate.getByText(`Night CTF ${run}`).count()) === 0);
 await mate.goto(`${SITE}/?range=week`);

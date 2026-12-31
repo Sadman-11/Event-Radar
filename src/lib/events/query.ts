@@ -1,4 +1,5 @@
 import { addDays, dayKey, isWeekend } from '@/lib/format';
+import { byClosing, type ByClosing } from '@shared/closing';
 import { eventBySlug, upcomingEvents } from './source';
 import { CITIES, PUBLIC_CATEGORIES, type EventFilters, type EventView } from './types';
 
@@ -28,6 +29,8 @@ export interface HomeData {
   events: EventView[];
   /** After the next 30 days, up to 60 days ahead. */
   later: EventView[];
+  /** By when registration closes. Only when somebody asked for that order. Then `events` and `later` are not needed. */
+  closing: ByClosing<EventView> | null;
   otherCities: { city: NonNullable<EventView['city']>; count: number }[];
 }
 
@@ -56,13 +59,17 @@ export async function homeData(filters: EventFilters, now: Date): Promise<HomeDa
   };
   const lastDay = filters.range === 'week' ? days[6]! : addDays(today, 29);
 
-  const events = base.filter((e) => {
+  const inRange = (e: EventView) => {
     const key = dayOf(e);
     if (filters.day) return key === filters.day;
     if (filters.range === 'today') return key === today;
     if (filters.range === 'weekend') return key <= days[6]! && isWeekend(key);
     return key <= lastDay;
-  });
+  };
+  const events = base.filter(inRange);
+  // Registration closes long before the event, so without a chosen day this looks at everything ahead.
+  const chosen = Boolean(filters.day || filters.range);
+  const closing = filters.sort === 'closing' ? byClosing(base.filter((e) => !e.cancelled && (!chosen || inRange(e))), now.getTime()) : null;
 
   const counts = new Map<NonNullable<EventView['city']>, number>();
   for (const e of upcoming) if (e.city && e.city !== city && !e.cancelled) counts.set(e.city, (counts.get(e.city) ?? 0) + 1);
@@ -70,6 +77,7 @@ export async function homeData(filters: EventFilters, now: Date): Promise<HomeDa
   return {
     week: days.map((key) => ({ key, events: base.filter((e) => !e.cancelled && dayOf(e) === key) })),
     events,
+    closing,
     later: upcoming.filter((e) => !e.cancelled && dayOf(e) > addDays(today, 29) && dayOf(e) <= addDays(today, 59) && inCity(e) && (!filters.category || e.category === filters.category)),
     otherCities: [...counts].map(([c, count]) => ({ city: c, count })).sort((a, b) => b.count - a.count),
   };
@@ -92,6 +100,7 @@ export function parseFilters(params: Params, added: string[] = []): EventFilters
     price: pick(one('price'), ['free', 'paid'] as const),
     place: pick(one('place'), ['online', 'in-person'] as const),
     q: one('q')?.slice(0, 80).trim() || undefined,
+    sort: pick(one('sort'), ['closing'] as const),
   };
 }
 

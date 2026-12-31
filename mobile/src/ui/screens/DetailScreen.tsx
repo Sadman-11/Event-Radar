@@ -90,6 +90,8 @@ export function DetailScreen({ item, event: current, own, onBack, onEdit, onSave
   };
 
   const hours = hoursText(source, language);
+  const registerBy = event?.registerBy;
+  const registerClosed = registerBy !== undefined && Date.parse(registerBy) <= now;
 
   const remove = async () => {
     if (!item) return;
@@ -163,6 +165,11 @@ export function DetailScreen({ item, event: current, own, onBack, onEdit, onSave
           <Fact icon={CalendarBlankIcon} title={f.fullDate(startsAt, now)}>
             {hours}
           </Fact>
+          {registerBy && !past && !cancelled && (
+            <Fact icon={ClockIcon} title={(registerClosed ? t.detail.registerClosed : t.detail.registerBy)(f.fullDate(registerBy, now))}>
+              {registerClosed ? t.detail.registerClosedHint : f.time(registerBy)}
+            </Fact>
+          )}
           {place && (
             <Fact icon={MapPinIcon} title={<UserText>{place}</UserText>}>
               {isEvent && source.place && !event?.online && (
@@ -245,7 +252,7 @@ export function DetailScreen({ item, event: current, own, onBack, onEdit, onSave
 
       <footer className="act">
         {registerUrl && !past && !cancelled && (
-          <LinkButton href={registerUrl} look={next ? 'ink' : 'main'} icon={ArrowSquareOutIcon} full>
+          <LinkButton href={registerUrl} look={registerClosed ? 'line' : next ? 'ink' : 'main'} icon={ArrowSquareOutIcon} full>
             {t.detail.register}
           </LinkButton>
         )}

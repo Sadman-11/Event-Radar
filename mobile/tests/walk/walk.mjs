@@ -78,10 +78,10 @@ const WORD = 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeam
 const BANGLA = 'বর্ষাকালের আলোকচিত্র নিয়ে কর্মশালা ও প্রদর্শনী';
 const add = (slug, title, days, more = {}) =>
   supabase.sql(
-    `insert into public.events (slug, title, description, status, category_id, city, area, venue, start_time_utc, end_time_utc, price_min_cents, price_max_cents, pricing, capacity, team_id, registration_url, all_day)
+    `insert into public.events (slug, title, description, status, category_id, city, area, venue, start_time_utc, end_time_utc, price_min_cents, price_max_cents, pricing, capacity, team_id, registration_url, all_day, register_by)
      select $1, $2, 'Bring a laptop and a charger.', $3::public.event_status, id, 'dhaka', $4, $5, date_trunc('hour', now()) + $6 * interval '1 day', date_trunc('hour', now()) + $6 * interval '1 day' + interval '3 hours',
-       $7::int, $7::int, (case when $7::int > 0 then 'paid' else 'free' end)::public.event_pricing, $8::int, $9::uuid, $10, $11 from public.categories where slug = $12 returning id`,
-    [slug, title, more.status ?? 'published', more.area ?? 'Palashi', more.venue ?? 'BUET', days, more.price ?? 0, more.capacity ?? null, more.team ?? null, more.register ?? null, more.allDay ?? false, more.type ?? 'hackathons'],
+       $7::int, $7::int, (case when $7::int > 0 then 'paid' else 'free' end)::public.event_pricing, $8::int, $9::uuid, $10, $11, now() + $13 * interval '1 day' from public.categories where slug = $12 returning id`,
+    [slug, title, more.status ?? 'published', more.area ?? 'Palashi', more.venue ?? 'BUET', days, more.price ?? 0, more.capacity ?? null, more.team ?? null, more.register ?? null, more.allDay ?? false, more.type ?? 'hackathons', more.closes ?? null],
   );
 
 try {
@@ -93,19 +93,35 @@ try {
   await shot(nadia, 'discover-empty');
 
   await add('bitfest', 'KUET BitFest', 3, { register: 'https://example.com/register', capacity: 40 });
-  await add('long', LONG, 4, { type: 'conferences', price: 20000 });
+  await add('long', LONG, 4, { type: 'conferences', price: 20000, closes: -1 });
   await add('word', WORD, 5, { type: 'meetups' });
-  await add('bangla', BANGLA, 12, { type: 'workshops', area: 'শাহবাগ', venue: 'চারুকলা' });
+  await add('bangla', BANGLA, 12, { type: 'workshops', closes: 4, area: 'শাহবাগ', venue: 'চারুকলা' });
   await add('fest', 'All-day campus fest', 20, { type: 'fests', allDay: true });
   await add('full', 'Tiny workshop', 6, { type: 'workshops', capacity: 1 });
   await add('hidden', 'Waiting for review', 3, { status: 'pending' });
   await add('far', 'Next season', 90);
+  await add('early', 'Season opener', 85, { closes: 2, type: 'fests' });
   await pane(nadia).getByRole('button', { name: 'Look again' }).click();
   ok('public events show once they are published', await seen(card(nadia, 'KUET BitFest')));
   ok('nothing that waits for review, or is too far away', (await pane(nadia).getByText(/Waiting for review|Next season/).count()) === 0);
   await shot(nadia, 'discover');
   await nadia.evaluate(() => document.querySelector('.pane:not([hidden]) .scroll').scrollTo(0, 620));
   await shot(nadia, 'discover-lower');
+  ok('an event far away is not in the list by date', (await pane(nadia).getByText('Season opener').count()) === 0);
+  await pane(nadia).getByRole('button', { name: 'Registration deadline' }).click();
+  await pane(nadia).getByRole('heading', { name: 'Next deadlines' }).waitFor();
+  const titles = await pane(nadia).locator('.card h3').allInnerTexts();
+  const flat = titles.map((x) => x.replace(/[\s\u00ad]+/g, ' ').trim());
+  ok('the other order puts what closes first on top', flat[0] === 'Season opener' && flat[1] === BANGLA && flat.at(-1).startsWith(LONG.slice(0, 30)), flat.join(' / '));
+  ok('and says by when to register', await seen(pane(nadia).getByText(/^Register by \d+ \w+$/).first()));
+  ok('events without a deadline have a place of their own', await seen(pane(nadia).getByRole('heading', { name: 'No deadline given' })));
+  await nadia.evaluate(() => document.querySelector('.pane:not([hidden]) .scroll').scrollTo(0, 0));
+  await shot(nadia, 'discover-deadlines');
+  await card(nadia, 'Season opener').getByRole('button', { name: 'Season opener', exact: true }).click();
+  ok('its page names the day and time', await seen(top(nadia).getByText(/^Register by \w+ \d+ \w+/)));
+  await shot(nadia, 'event-deadline');
+  await back(nadia);
+  await pane(nadia).getByRole('button', { name: 'Event date' }).click();
 
   // Without a connection
   const gone = (route) => route.abort();

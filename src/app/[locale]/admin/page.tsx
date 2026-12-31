@@ -96,6 +96,7 @@ function Detail({ waiting: { event, sentAt, from, lookalike }, queue, hiddenOnPh
         <Row label="Run by">{event.host?.name ?? <span className="font-normal text-muted">Not given</span>}</Row>
         <Row label="Page">{event.websiteUrl ? <Out to={event.websiteUrl} /> : <span className="font-normal text-muted">Not given</span>}</Row>
         <Row label="Register">{event.registrationUrl ? <Out to={event.registrationUrl} /> : <span className="font-normal text-muted">Not given</span>}</Row>
+        <Row label="Registration closes">{event.registerBy ? `${formatDay(new Date(event.registerBy), 'en')}, ${formatTime(new Date(event.registerBy), 'en')}` : <span className="font-normal text-muted">Not given</span>}</Row>
       </dl>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {event.imageUrl && <img src={event.imageUrl} alt="The poster that was sent" className="mt-5 max-h-[420px] rounded-[18px]" />}

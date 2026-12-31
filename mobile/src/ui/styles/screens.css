@@ -41,7 +41,7 @@
   margin-inline: auto;
 }
 /* Panels keep their side margin inside the centred column. */
-.scroll > :is(.panel, .notice, .hero, .state, .poster, .title-card, .kinds, .when, .field) {
+.scroll > :is(.panel, .notice, .segments, .hero, .state, .poster, .title-card, .kinds, .when, .field) {
   width: calc(100% - 2 * var(--gutter));
 }
 .pane .scroll {
@@ -235,6 +235,26 @@
   scroll-snap-align: start;
 }
 .chip[aria-pressed='true'] {
+  background: var(--button);
+  color: var(--button-text);
+}
+/* Two ways to order one list */
+.segments {
+  display: flex;
+  padding: 4px;
+  border-radius: var(--r-full);
+  background: var(--panel);
+}
+.segments button {
+  flex: auto;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-full);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+.segments [aria-pressed='true'] {
   background: var(--button);
   color: var(--button-text);
 }

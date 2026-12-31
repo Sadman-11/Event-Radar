@@ -42,6 +42,15 @@ describe('dates in a post', () => {
     expect(readText('Meetup\n30 December', NOW, Date.parse('2026-12-20T00:00:00Z')).date).toBe('2026-12-30');
   });
 
+  it('finds the last day to register, and nothing that only looks like it', () => {
+    const closes = (line: string) => read(`Code sprint\nDate: 28 January 2027, 9 AM\n${line}`).registerBy;
+    const day = (n: number) => `2027-01-${n}T17:59:00.000Z`;
+    for (const line of ['Register by 12 January', 'Registration deadline: 12 January 2027', 'Registration closes on 12 January.', 'Last date of registration: 12 January', 'Registration open till 12 January', 'Deadline: 12 January', 'Apply before 12 January', 'রেজিস্ট্রেশনের শেষ তারিখ: ১২ জানুয়ারি'])
+      expect(closes(line), line).toBe(day(12));
+    expect(closes('Registration closes 12 January, 6 PM')).toBe('2027-01-12T12:00:00.000Z');
+    for (const line of ['Early bird registration ends 12 January', 'Registration opens 12 January', 'Registration: 5 January to 12 January', 'Registration from 5 January until 12 January', 'Project submission deadline: 12 January', 'Registration fee 200', 'Register by 30 January'])
+      expect(closes(line), line).toBeUndefined();
+  });
   it('never takes a deadline for the event', () => {
     expect(when('Code sprint\nRegister by 3 January. The sprint is on 18 January at 9 AM.')).toEqual(['2027-01-18', '09:00']);
     expect(when('Code sprint\nRegistration deadline: 3 January 2027, 11:59 PM')).toEqual([undefined, undefined]);
@@ -76,7 +85,7 @@ describe('times', () => {
 describe('whole posts', () => {
   it('a LinkedIn post with styled letters and emoji labels', () => {
     const post = '🚀 𝗢𝗽𝗲𝗻 𝗛𝗮𝗿𝗱𝘄𝗮𝗿𝗲 𝗗𝗮𝘆 is here! 🚀\n\nBuild something with your team.\n\n📅 𝗗𝗮𝘁𝗲: 16 January 2027 ⏰ 9:00 AM – 5:00 PM\n📍 𝗩𝗲𝗻𝘂𝗲: Room 402, Sample University, Dhaka\n🔗 Register by 12 January: https://example.com/form\n#hardware #dhaka';
-    expect(read(post)).toEqual({ title: 'Open Hardware Day is here!', date: '2027-01-16', time: '09:00', endsAt: '2027-01-16T11:00:00.000Z', place: 'Room 402, Sample University, Dhaka', registerUrl: 'https://example.com/form' });
+    expect(read(post)).toEqual({ title: 'Open Hardware Day is here!', date: '2027-01-16', time: '09:00', endsAt: '2027-01-16T11:00:00.000Z', place: 'Room 402, Sample University, Dhaka', registerUrl: 'https://example.com/form', registerBy: '2027-01-12T17:59:00.000Z' });
   });
   it('a Bangla post', () => {
     const post = 'ওয়েবে বাংলা মিটআপ\nসবাইকে আমন্ত্রণ।\nতারিখ: ১৫ জানুয়ারি ২০২৭, শুক্রবার\nসময়: বিকাল ৫:৩০\nস্থান: রোড ১১, বনানী, ঢাকা'.normalize('NFKC');

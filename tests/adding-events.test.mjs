@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import './alias.mjs';
 
 const { isPublicAddress, openLink, safeLink } = await import('../src/lib/import/open-link.ts');
-const { checkDraft, draftFromFound, draftRow, draftTimes, emptyDraft, fixLink, makeSlug } = await import('../src/lib/events/draft.ts');
+const { checkDraft, draftFromEvent, draftFromFound, draftRow, draftTimes, emptyDraft, fixLink, makeSlug } = await import('../src/lib/events/draft.ts');
 const { importEvent } = await import('../shared/import/index.ts');
 
 const now = Date.parse('2026-12-31T06:00:00Z');
@@ -52,6 +52,24 @@ describe('checking an event', () => {
     assert.deepEqual(checkDraft(draft({ paid: true, priceMin: '৳১,৫০০', capacity: '১২০' }), now), {});
     assert.deepEqual(checkDraft(draft({ capacity: '0' }), now), { capacity: 'badPlaces' });
   });
+  it('takes the last day to register, with or without a time', () => {
+    const closes = (change) => draftRow(draft(change)).register_by;
+    assert.equal(closes({}), null);
+    assert.equal(closes({ closeDate: '2027-01-05' }), '2027-01-05T17:59:00.000Z', 'all of that day in Dhaka');
+    assert.equal(closes({ closeDate: '2027-01-05', closeTime: '18:00' }), '2027-01-05T12:00:00.000Z');
+    // On the day itself without a time: until the event is over, not until midnight after it.
+    assert.equal(closes({ endTime: '17:00', closeDate: '2027-01-10' }), '2027-01-10T11:00:00.000Z');
+    assert.deepEqual(checkDraft(draft({ closeDate: '2027-01-10' }), now), {});
+    assert.deepEqual(checkDraft(draft({ closeDate: '2027-01-11' }), now), { closeDate: 'closeLate' });
+    assert.deepEqual(checkDraft(draft({ closeTime: '18:00' }), now), { closeDate: 'needDate' });
+  });
+  it('shows the same last day again when the event is changed', () => {
+    const event = (registerBy) => ({ title: 'X', category: 'hackathons', startsAt: '2027-01-10T03:00:00.000Z', endsAt: '2027-01-10T05:00:00.000Z', priceMin: 0, priceMax: 0, description: '', registerBy });
+    const read = (at) => { const d = draftFromEvent(event(at), 'public'); return [d.closeDate, d.closeTime]; };
+    assert.deepEqual(read(null), ['', '']);
+    assert.deepEqual(read('2027-01-05T17:59:00.000Z'), ['2027-01-05', '']);
+    assert.deepEqual(read('2027-01-05T12:00:00.000Z'), ['2027-01-05', '18:00']);
+  });
   it('saves Dhaka times in UTC, and lets a night end the next day', () => {
     assert.deepEqual(draftTimes(draft({ time: '20:00', endTime: '01:00' })), { start: '2027-01-10T14:00:00.000Z', end: '2027-01-10T19:00:00.000Z' });
     assert.deepEqual(draftTimes(draft({ allDay: true, endDate: '2027-01-11' })), { start: '2027-01-09T18:00:00.000Z', end: '2027-01-11T17:59:00.000Z' });
@@ -83,6 +101,11 @@ describe('filling the form from a link or a post', () => {
     const page = `<script type="application/ld+json">${JSON.stringify({ '@type': 'Event', name: 'Global summit', startDate: '2027-02-01T10:00Z', offers: { price: 20, priceCurrency: 'USD' } })}</script>`;
     const answer = await importEvent('https://lu.ma/g', now, async () => page);
     assert.equal(answer.found.price, undefined);
+  });
+  it('takes the last day to register from a post', async () => {
+    const answer = await importEvent('KUET BitFest\nDate: 18 January 2027, 9 AM\nVenue: KUET, Khulna\nRegistration deadline: 12 January 2027', now, () => Promise.reject(new Error('no link here')));
+    const found = draftFromFound(answer.found);
+    assert.deepEqual([found.date, found.closeDate, found.closeTime], ['2027-01-18', '2027-01-12', '']);
   });
   it('reads a Bangla post', async () => {
     const answer = await importEvent('আন্তঃবিশ্ববিদ্যালয় প্রোগ্রামিং প্রতিযোগিতা\nতারিখ: ১৫ জানুয়ারি ২০২৭\nসময়: সকাল ১০টা\nস্থান: বুয়েট অডিটোরিয়াম, পলাশী, ঢাকা', now, async () => null);

@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { chipClass } from '@/components/ds/button';
 import { EventCard, placeText, priceText } from '@/components/ds/event-card';
-import { CalendarBlankIcon, LockSimpleIcon, MapPinIcon, SealCheckIcon, TicketIcon, UsersIcon, VideoCameraIcon } from '@/components/ds/icons';
+import { CalendarBlankIcon, ClockIcon, LockSimpleIcon, MapPinIcon, SealCheckIcon, TicketIcon, UsersIcon, VideoCameraIcon } from '@/components/ds/icons';
 import { Notice } from '@/components/ds/notice';
 import { EventActions } from '@/components/event/actions';
 import { OwnerTools } from '@/components/event/owner-tools';
@@ -116,6 +116,8 @@ export default async function EventPage({ params }: Props) {
   const place = event.city ?? 'bangladesh';
   const names = event.cityName ? { names: event.cityName } : {};
   const lists: Landing[] = [{ place, ...names }, { place, category: event.category, ...names }];
+  const closes = event.registerBy ? new Date(event.registerBy) : null;
+  const registerClosed = closes !== null && closes <= now;
   const steps: [string, string][] = [[SITE_NAME, siteUrl() + href(locale, '/')], ...lists.map((l): [string, string] => [landingText(l, locale).title, siteUrl() + href(locale, landingPath(l))]), [event.title, url]];
 
   return (
@@ -138,6 +140,11 @@ export default async function EventPage({ params }: Props) {
             <Fact icon={<CalendarBlankIcon size={24} aria-hidden />} title={<time dateTime={event.startsAt} className={event.cancelled ? 'line-through' : ''}>{formatDay(start, locale)}</time>}>
               <p>{timeText(event, e, locale)}</p>
             </Fact>
+            {closes && (state === 'open' || state === 'full') && (
+              <Fact icon={<ClockIcon size={24} aria-hidden />} title={<time dateTime={closes.toISOString()}>{fill(registerClosed ? e.registerClosed : e.registerBy, { day: formatDay(closes, locale) })}</time>}>
+                <p>{registerClosed ? e.registerClosedHint : formatTime(closes, locale)}</p>
+              </Fact>
+            )}
             {event.online ? (
               <Fact icon={<VideoCameraIcon size={24} aria-hidden />} title={e.online}><p>{e.onlineLink}</p></Fact>
             ) : (
@@ -166,6 +173,7 @@ export default async function EventPage({ params }: Props) {
             title={event.title}
             url={url}
             registerUrl={event.registrationUrl}
+            registerClosed={registerClosed}
             pageUrl={event.websiteUrl}
             moreHref={href(locale, '/')}
             reminders={await myReminders(event)}
