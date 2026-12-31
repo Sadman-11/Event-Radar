@@ -1,21 +1,28 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import type { Icon } from '@phosphor-icons/react';
+import { SITE } from '../../data/backend';
 import { readDamaged } from '../../data/items';
-import { Button, Notice } from '../components/basics';
+import type { Problem } from '../../data/team';
+import { problemOf, rename, signOut, useAccount } from '../account';
+import { Button, IconButton, Notice, Sheet } from '../components/basics';
+import { Mistake, TextField } from '../components/PageParts';
+import { SignInForm } from '../components/SignIn';
 import { UpdatePanel } from '../components/UpdatePanel';
 import { ReminderHealth } from '../components/RemindPanel';
 import { useLanguage } from '../i18n';
 import { GITHUB } from '../../data/updates';
-import { ArrowSquareOutIcon, CaretRightIcon, CheckCircleIcon, FileTextIcon, GithubLogoIcon, InfoIcon, LockSimpleIcon, MoonIcon, SunIcon, WarningCircleIcon } from '../icons';
+import { ArrowLeftIcon, ArrowSquareOutIcon, CaretRightIcon, CheckCircleIcon, FileTextIcon, GithubLogoIcon, GlobeIcon, InfoIcon, LockSimpleIcon, MoonIcon, ShieldCheckIcon, SignOutIcon, SunIcon, UserCircleIcon, WarningCircleIcon } from '../icons';
+import { useBack } from '../lib/navigation';
 import { NotificationsNotAllowedError } from '../../reminders/service';
 import { reminders } from '../reminder-service';
 import { useStore } from '../store';
 
-export function SettingsScreen({ onInfo }: { onInfo: (page: 'about' | 'terms') => void }) {
+export function SettingsScreen({ onInfo, onBack }: { onInfo: (page: 'about' | 'terms') => void; onBack: () => void }) {
   const { t, locale } = useLanguage();
   const { settings, change, status, syncFailed, damaged, checkStatus } = useStore();
   const [test, setTest] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'blocked'>('idle');
   const on = status?.notifications === 'granted';
+  useBack(true, onBack);
 
   const sendTest = async () => {
     setTest('sending');
@@ -31,92 +38,189 @@ export function SettingsScreen({ onInfo }: { onInfo: (page: 'about' | 'terms') =
   };
 
   return (
-    <div className="scroll">
-      <header className="pagetitle">
+    <div className="screen">
+      <header className="screenbar">
+        <IconButton icon={ArrowLeftIcon} label={t.common.back} onClick={onBack} />
         <h1>{t.settings.title}</h1>
       </header>
+      <div className="scroll">
+        <AccountPanel />
 
-      <section className="panel">
-        <h2>{t.settings.reminders}</h2>
-        {!status && !syncFailed && <p>{t.settings.checking}</p>}
-        {on && (
-          <div className="fact">
-            <CheckCircleIcon size={24} weight="fill" aria-hidden />
-            <div>
-              <strong>{t.settings.on}</strong>
-              {t.settings.onBody}
+        <section className="panel">
+          <h2>{t.settings.reminders}</h2>
+          {!status && !syncFailed && <p>{t.settings.checking}</p>}
+          {on && (
+            <div className="fact">
+              <CheckCircleIcon size={24} weight="fill" aria-hidden />
+              <div>
+                <strong>{t.settings.on}</strong>
+                {t.settings.onBody}
+              </div>
             </div>
+          )}
+          <ReminderHealth />
+          {on && (
+            <div className="test">
+              <Button look="line" onClick={() => void sendTest()} disabled={test === 'sending'} wide>
+                {t.settings.test}
+              </Button>
+            </div>
+          )}
+          <p className="after" role="status">
+            {on && test === 'sent' && t.settings.testSent}
+            {on && test === 'failed' && t.settings.testFailed}
+            {!on && test === 'blocked' && t.settings.testBlocked}
+          </p>
+        </section>
+
+        {damaged && <DamagedNotice />}
+
+        <section className="panel">
+          <Choice
+            legend={t.settings.language}
+            name="locale"
+            value={settings.locale}
+            onChange={(value) => change({ locale: value })}
+            options={[
+              { value: 'en', label: <span lang="en">English</span> },
+              { value: 'bn', label: <span lang="bn">বাংলা</span> },
+            ]}
+          />
+          <Choice
+            legend={t.settings.theme}
+            name="theme"
+            value={settings.theme}
+            onChange={(value) => change({ theme: value })}
+            options={[
+              { value: 'light', label: t.settings.light, icon: SunIcon },
+              { value: 'dark', label: t.settings.dark, icon: MoonIcon },
+            ]}
+          />
+        </section>
+
+        <section className="panel fact">
+          <LockSimpleIcon size={24} aria-hidden />
+          <div>
+            <strong>{t.settings.privacy}</strong>
+            {t.settings.privacyBody}
           </div>
-        )}
-        <ReminderHealth />
-        {on && (
-          <div className="test">
-            <Button look="line" onClick={() => void sendTest()} disabled={test === 'sending'} wide>
-              {t.settings.test}
-            </Button>
-          </div>
-        )}
-        <p className="after" role="status">
-          {on && test === 'sent' && t.settings.testSent}
-          {on && test === 'failed' && t.settings.testFailed}
-          {!on && test === 'blocked' && t.settings.testBlocked}
-        </p>
-      </section>
+        </section>
 
-      {damaged && <DamagedNotice />}
+        <UpdatePanel />
 
-      <section className="panel">
-        <Choice
-          legend={t.settings.language}
-          name="locale"
-          value={settings.locale}
-          onChange={(value) => change({ locale: value })}
-          options={[
-            { value: 'en', label: <span lang="en">English</span> },
-            { value: 'bn', label: <span lang="bn">বাংলা</span> },
-          ]}
-        />
-        <Choice
-          legend={t.settings.theme}
-          name="theme"
-          value={settings.theme}
-          onChange={(value) => change({ theme: value })}
-          options={[
-            { value: 'light', label: t.settings.light, icon: SunIcon },
-            { value: 'dark', label: t.settings.dark, icon: MoonIcon },
-          ]}
-        />
-      </section>
-
-      <section className="panel fact">
-        <LockSimpleIcon size={24} aria-hidden />
-        <div>
-          <strong>{t.settings.privacy}</strong>
-          {t.settings.privacyBody}
-        </div>
-      </section>
-
-      <UpdatePanel />
-
-      <section className="panel links">
-        <h2>{t.info.heading}</h2>
-        <button type="button" onClick={() => onInfo('about')}>
-          <InfoIcon size={24} aria-hidden />
-          <span>{t.info.about}</span>
-          <CaretRightIcon size={20} aria-hidden />
-        </button>
-        <button type="button" onClick={() => onInfo('terms')}>
-          <FileTextIcon size={24} aria-hidden />
-          <span>{t.info.terms}</span>
-          <CaretRightIcon size={20} aria-hidden />
-        </button>
-        <a href={GITHUB} target="_blank" rel="noopener noreferrer">
-          <GithubLogoIcon size={24} aria-hidden />
-          <span>GitHub</span>
-          <ArrowSquareOutIcon size={20} aria-hidden />
-        </a>
-      </section>
+        <section className="panel links">
+          <h2>{t.info.heading}</h2>
+          <button type="button" onClick={() => onInfo('about')}>
+            <InfoIcon size={24} aria-hidden />
+            <span>{t.info.about}</span>
+            <CaretRightIcon size={20} aria-hidden />
+          </button>
+          <button type="button" onClick={() => onInfo('terms')}>
+            <FileTextIcon size={24} aria-hidden />
+            <span>{t.info.terms}</span>
+            <CaretRightIcon size={20} aria-hidden />
+          </button>
+          <a href={GITHUB} target="_blank" rel="noopener noreferrer">
+            <GithubLogoIcon size={24} aria-hidden />
+            <span>GitHub</span>
+            <ArrowSquareOutIcon size={20} aria-hidden />
+          </a>
+          <a href={`${SITE}/privacy`} target="_blank" rel="noopener noreferrer">
+            <ShieldCheckIcon size={24} aria-hidden />
+            <span>{t.info.privacy}</span>
+            <ArrowSquareOutIcon size={20} aria-hidden />
+          </a>
+          <a href={SITE} target="_blank" rel="noopener noreferrer">
+            <GlobeIcon size={24} aria-hidden />
+            <span>{t.info.website}</span>
+            <ArrowSquareOutIcon size={20} aria-hidden />
+          </a>
+        </section>
+      </div>
     </div>
+  );
+}
+
+/** Signing in, what teammates call the person, and signing out. The rest of the account is on the website. */
+function AccountPanel() {
+  const { t } = useLanguage();
+  const { say } = useStore();
+  const { phase, me, team } = useAccount();
+  const [typed, setTyped] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  if (phase === 'off' || phase === 'loading') return null;
+  if (phase === 'out')
+    return (
+      <section className="panel">
+        <h2>{t.signIn.title}</h2>
+        <p className="lead">{t.signIn.lead}</p>
+        <SignInForm />
+      </section>
+    );
+
+  const name = typed ?? team?.name ?? '';
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setProblem(null);
+    try {
+      await rename(name);
+      setTyped(null);
+      say(t.toast.nameSaved);
+    } catch (error) {
+      setProblem(problemOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const leave = async () => {
+    setLeaving(false);
+    await signOut();
+    say(t.toast.signedOut);
+  };
+  return (
+    <section className="panel links">
+      <h2>{t.account.title}</h2>
+      {me?.email && <p className="wrap">{t.account.signedIn(me.email)}</p>}
+      <form onSubmit={(e) => void save(e)} noValidate>
+        <TextField label={t.team.yourName} hint={t.team.yourNameHint} mistake={problem === 'needName' ? t.answers.needName : undefined} name="name" maxLength={60} autoComplete="name" value={name} onChange={setTyped} />
+        {problem && problem !== 'needName' && <Mistake>{t.answers[problem]}</Mistake>}
+        {typed !== null && typed.trim() !== (team?.name ?? '') && (
+          <Button type="submit" disabled={busy} wide>
+            {t.account.save}
+          </Button>
+        )}
+      </form>
+      <a href={`${SITE}/account`} target="_blank" rel="noopener noreferrer">
+        <UserCircleIcon size={24} aria-hidden />
+        <span>{t.account.website}</span>
+        <ArrowSquareOutIcon size={20} aria-hidden />
+      </a>
+      <button type="button" onClick={() => setLeaving(true)}>
+        <SignOutIcon size={24} aria-hidden />
+        <span>{t.account.signOut}</span>
+      </button>
+      {leaving && (
+        <Sheet
+          title={t.account.signOutTitle}
+          onClose={() => setLeaving(false)}
+          actions={
+            <>
+              <Button onClick={() => void leave()} wide>
+                {t.account.signOut}
+              </Button>
+              <Button look="line" onClick={() => setLeaving(false)} wide autoFocus>
+                {t.account.stay}
+              </Button>
+            </>
+          }
+        >
+          <p>{t.account.signOutBody}</p>
+        </Sheet>
+      )}
+    </section>
   );
 }
 

@@ -1,27 +1,34 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { Icon } from '@phosphor-icons/react';
 import { dayIndex, isPast } from '../../data/dhaka';
 import type { PublicEvent } from '../../data/events';
 import type { SavedItem } from '../../data/items';
+import { goingTo } from '../../data/team';
+import { useAccount } from '../account';
 import { UserTitle } from '../components/AskSheet';
 import { Button, DatePill, IconButton, LinkButton, NotchCard, Notice, Sheet, UserText } from '../components/basics';
 import { toneOf } from '../components/DateCard';
 import { PosterTitle } from '../components/PosterTitle';
 import { ReminderHealth, RemindPanel } from '../components/RemindPanel';
-import { isBangla, priceText, useLanguage } from '../i18n';
+import { personName } from '../events';
+import { isBangla, placeText, priceText, useLanguage } from '../i18n';
 import {
   ArrowLeftIcon,
   ArrowSquareOutIcon,
   BellIcon,
   CalendarBlankIcon,
+  CheckCircleIcon,
   ClockIcon,
+  LockSimpleIcon,
   MapPinIcon,
   NoteIcon,
   PencilSimpleIcon,
   TicketIcon,
   TrashIcon,
   UserCircleIcon,
+  UsersIcon,
   WarningCircleIcon,
+  XIcon,
 } from '../icons';
 import { useBack } from '../lib/navigation';
 import { useStore } from '../store';
@@ -29,20 +36,30 @@ import { useStore } from '../store';
 interface Props {
   /** The saved date, if there is one. */
   item: SavedItem | undefined;
-  /** The public event, when opened from Discover. */
+  /** The event in the database, when it is known. */
   event: PublicEvent | undefined;
+  /** Opened from My dates, so the page closes once the date is gone. */
+  own: boolean;
   onBack: () => void;
   onEdit: () => void;
   onSaveEvent: (event: PublicEvent) => Promise<void>;
+  /** Tells the team, and keeps the date and its reminders on this phone in step. */
+  onGoing: (event: PublicEvent, going: boolean) => Promise<void>;
   onGone: (message: string) => void;
 }
 
-export function DetailScreen({ item, event, onBack, onEdit, onSaveEvent, onGone }: Props) {
+export function DetailScreen({ item, event: current, own, onBack, onEdit, onSaveEvent, onGoing, onGone }: Props) {
   const language = useLanguage();
   const { t, f } = language;
   const { now, planned, status, putItem, removeItem, askPermission, offerExact, say } = useStore();
+  const { phase: account, team } = useAccount();
   const [deleting, setDeleting] = useState(false);
+  const [telling, setTelling] = useState(false);
   useBack(true, onBack);
+  // An event can leave the lists while its page is open. The page then keeps what it had.
+  const last = useRef(current);
+  if (current) last.current = current;
+  const event = current ?? last.current;
   const source = item ?? event;
   if (!source) return null;
 
@@ -55,12 +72,27 @@ export function DetailScreen({ item, event, onBack, onEdit, onSaveEvent, onGone 
   const cancelled = source.cancelled === true;
   const tone = item ? toneOf(item) : (event?.category ?? 'other');
   const kind = item && item.kind !== 'event' ? t.kinds[item.kind] : t.categories[event?.category ?? item?.category ?? 'other'];
-  const place = source.place ?? (event?.online ? t.detail.online : undefined);
+  const place = (hosted ? placeText(source.place, language) : source.place) ?? (event?.online ? t.detail.online : undefined);
 
-  let hours = f.time(startsAt);
+  const people = event ? goingTo(team, event.id) : [];
+  const going = people.some((p) => p.me);
+  const left = event?.capacity === undefined ? undefined : Math.max(0, event.capacity - event.going);
+  /** One button on the page is violet: the next thing to do. */
+  const next = Boolean(event) && !past && !cancelled && (account === 'off' ? !item : !going);
+  const tell = async (yes: boolean) => {
+    if (!event) return;
+    setTelling(true);
+    await onGoing(event, yes);
+    setTelling(false);
+  };
+
+  let hours = source.allDay ? t.time.allDay : f.time(startsAt);
   if (source.endsAt) {
-    const sameDay = dayIndex(Date.parse(source.endsAt)) === dayIndex(Date.parse(startsAt));
-    hours = sameDay
+    // An all-day event ends at midnight, which already belongs to the next day.
+    const lastMoment = Date.parse(source.endsAt) - (source.allDay ? 1 : 0);
+    const sameDay = dayIndex(lastMoment) === dayIndex(Date.parse(startsAt));
+    if (source.allDay) hours = sameDay ? hours : `${hours}. ${t.time.untilDay(f.shortDate(lastMoment))}`;
+    else hours = sameDay
       ? t.time.range(hours, f.time(source.endsAt))
       : `${hours}. ${t.time.until(f.shortDate(source.endsAt), f.time(source.endsAt))}`;
   }
@@ -71,8 +103,8 @@ export function DetailScreen({ item, event, onBack, onEdit, onSaveEvent, onGone 
       await removeItem(item.id);
       setDeleting(false);
       const words = hosted ? t.toast.removed : t.toast.deleted;
-      if (event) say(words);
-      else onGone(words);
+      if (own) onGone(words);
+      else say(words);
     } catch {
       setDeleting(false);
       say(t.toast.failed);
@@ -150,7 +182,7 @@ export function DetailScreen({ item, event, onBack, onEdit, onSaveEvent, onGone 
               )}
             </Fact>
           )}
-          {isEvent && !hosted && source.url && (
+          {isEvent && source.url && (
             <Fact icon={ArrowSquareOutIcon} title={t.detail.page}>
               <a href={source.url} target="_blank" rel="noopener noreferrer">
                 {new URL(source.url).hostname.replace(/^www\./, '')}
@@ -158,7 +190,25 @@ export function DetailScreen({ item, event, onBack, onEdit, onSaveEvent, onGone 
             </Fact>
           )}
           {event?.price && (
-            <Fact icon={TicketIcon} title={priceText(event.price, language)} />
+            <Fact icon={TicketIcon} title={priceText(event.price, language)}>
+              {!past && !cancelled && left !== undefined && (left > 0 ? t.detail.left(f.number(left), left) : t.detail.full)}
+            </Fact>
+          )}
+          {event && (people.length > 0 || event.going > 0) && (
+            <Fact icon={UsersIcon} title={t.detail.whoIsGoing}>
+              {people.length > 0 && (
+                <>
+                  <UserText>{f.list(people.map((p) => personName(p, language)))}</UserText>
+                  <br />
+                </>
+              )}
+              {event.going > 0 && t.detail.count(f.number(event.going))}
+            </Fact>
+          )}
+          {event?.teamId && (
+            <Fact icon={LockSimpleIcon} title={t.detail.teamOnly}>
+              {t.detail.teamOnlyBody}
+            </Fact>
           )}
           {event?.host && (
             <Fact icon={UserCircleIcon} title={<UserText>{event.host}</UserText>}>
@@ -184,16 +234,28 @@ export function DetailScreen({ item, event, onBack, onEdit, onSaveEvent, onGone 
             </p>
           </section>
         )}
+        {event?.imageUrl && <Poster key={event.imageUrl} url={event.imageUrl} />}
       </div>
 
       <footer className="act">
         {registerUrl && !past && !cancelled && (
-          <LinkButton href={registerUrl} look={item ? 'main' : 'ink'} icon={ArrowSquareOutIcon} full>
+          <LinkButton href={registerUrl} look={next ? 'ink' : 'main'} icon={ArrowSquareOutIcon} full>
             {t.detail.register}
           </LinkButton>
         )}
+        {event?.hostSees && !past && !cancelled && account !== 'off' && !going && left !== 0 && <p className="act-note">{t.detail.hostSees}</p>}
+        {event && !past && !cancelled && account !== 'off' && !going && (
+          <Button look="main" icon={CheckCircleIcon} onClick={() => void tell(true)} disabled={telling || left === 0} wide>
+            {left === 0 ? t.detail.full : t.detail.imGoing}
+          </Button>
+        )}
+        {event && !past && going && (
+          <Button look="line" icon={XIcon} onClick={() => void tell(false)} disabled={telling} wide>
+            {t.detail.cantGo}
+          </Button>
+        )}
         {!item && event && !past && !cancelled && (
-          <Button look="main" icon={BellIcon} onClick={() => void onSaveEvent(event)} wide>
+          <Button look={account === 'off' ? 'main' : 'line'} icon={BellIcon} onClick={() => void onSaveEvent(event)} wide>
             {t.remind.button}
           </Button>
         )}
@@ -202,13 +264,8 @@ export function DetailScreen({ item, event, onBack, onEdit, onSaveEvent, onGone 
             {t.detail.edit}
           </Button>
         )}
-        {hosted && source.url && (
-          <LinkButton href={source.url} look={item || past || cancelled ? 'ink' : 'line'} icon={ArrowSquareOutIcon} wide={Boolean(item)}>
-            {t.detail.page}
-          </LinkButton>
-        )}
-        {item && (
-          <Button look="line" icon={TrashIcon} onClick={() => setDeleting(true)}>
+        {item && !(going && !past) && (
+          <Button look="line" icon={TrashIcon} onClick={() => setDeleting(true)} wide={hosted}>
             {hosted ? t.detail.remove : t.detail.delete}
           </Button>
         )}
@@ -246,4 +303,11 @@ function Fact({ icon: Glyph, title, children }: { icon: Icon; title: ReactNode; 
       </div>
     </div>
   );
+}
+
+/** The host's own picture. One that does not load leaves no hole. */
+function Poster({ url }: { url: string }) {
+  const [broken, setBroken] = useState(false);
+  if (broken) return null;
+  return <img className="picture" src={url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />;
 }

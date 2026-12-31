@@ -2,7 +2,8 @@
 import { App as NativeApp } from '@capacitor/app';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { eventsConnected, fetchEvents, type PublicEvent } from '../data/events';
+import { backend, connected } from '../data/backend';
+import { fetchById, fetchPublicRows, keepEvents, keptEvents, parseEvents, type PublicEvent } from '../data/events';
 import { loadItems, saveItems, type LoadResult, type SavedItem } from '../data/items';
 import { saveSettings, type Settings } from '../data/settings';
 import { isPast } from '../data/dhaka';
@@ -12,10 +13,13 @@ import { ReminderSyncError } from '../reminders/service';
 import { reminders } from './reminder-service';
 
 export type EventsState = {
+  /** ready: there is a list, though it may be an old one. */
   phase: 'off' | 'idle' | 'loading' | 'ready' | 'failed';
   events: PublicEvent[];
-  nextCursor?: string;
-  loadingMore: boolean;
+  /** When the list was read from the database. */
+  at: number;
+  /** The last try to get a newer list did not work. */
+  stale: boolean;
 };
 
 interface Store {
@@ -43,7 +47,10 @@ interface Store {
   offerExact(status: ReminderStatus | null): boolean;
   closeExactOffer(): void;
   allowExact(): Promise<void>;
-  loadEvents(more?: boolean): Promise<void>;
+  /** Asks for the list again, unless it is younger than this many milliseconds. */
+  loadEvents(fresh?: number): Promise<void>;
+  /** Saved copies of these events take over a new time, a new place, or that it is cancelled. */
+  follow(fresh: PublicEvent[]): Promise<void>;
   say(text: string): void;
 }
 
@@ -71,6 +78,7 @@ function fromEvent(event: PublicEvent, previous?: SavedItem): SavedItem {
     sourceId: event.id,
   };
   if (event.endsAt) item.endsAt = event.endsAt;
+  if (event.allDay) item.allDay = true;
   if (event.place) item.place = event.place;
   if (event.url) item.url = event.url;
   if (event.registerUrl) item.registerUrl = event.registerUrl;
@@ -81,7 +89,7 @@ function fromEvent(event: PublicEvent, previous?: SavedItem): SavedItem {
 
 /** What the host can change. If any of it moved, the saved copy follows, and so do its reminders. */
 const hostPart = (i: SavedItem) =>
-  JSON.stringify([i.title, i.startsAt, i.endsAt, i.place, i.url, i.registerUrl, i.cancelled ?? false, i.category]);
+  JSON.stringify([i.title, i.startsAt, i.endsAt, i.place, i.url, i.registerUrl, i.cancelled ?? false, i.category, i.allDay ?? false]);
 
 export function StoreProvider({ initial, children }: { initial: Settings; children: ReactNode }) {
   const [now, setNow] = useState(() => Date.now());
@@ -95,9 +103,10 @@ export function StoreProvider({ initial, children }: { initial: Settings; childr
   const [exactOffer, setExactOffer] = useState(false);
   const [toast, setToast] = useState<Store['toast']>(null);
   const [events, setEvents] = useState<EventsState>({
-    phase: eventsConnected ? 'idle' : 'off',
+    phase: connected ? 'idle' : 'off',
     events: [],
-    loadingMore: false,
+    at: 0,
+    stale: false,
   });
 
   // Actions read the latest values from here, so none of them can work from an old render.
@@ -201,44 +210,43 @@ export function StoreProvider({ initial, children }: { initial: Settings; childr
     void resync();
   }, [enter, resync]);
 
+  const follow = useCallback(
+    async (events: PublicEvent[]) => {
+      const fresh = new Map(events.map((e) => [eventItemId(e.id), e]));
+      const updated = (i: SavedItem) => {
+        const event = fresh.get(i.id);
+        const next = event && fromEvent(event, i);
+        return next && hostPart(next) !== hostPart(i) ? next : i;
+      };
+      if (live.current.items.some((i) => updated(i) !== i)) await commit((list) => list.map(updated)).catch(() => undefined);
+    },
+    [commit],
+  );
+
+  const reading = useRef(false);
   const loadEvents = useCallback(
-    async (more = false) => {
+    async (fresh = 60_000) => {
       const current = live.current.events;
-      if (current.phase === 'off' || current.phase === 'loading' || current.loadingMore) return;
-      if (more && !current.nextCursor) return;
-      setEvents((e) => (more ? { ...e, loadingMore: true } : { ...e, phase: e.events.length > 0 ? 'ready' : 'loading' }));
+      if (current.phase === 'off' || reading.current) return;
+      if (current.at > 0 && !current.stale && Math.abs(Date.now() - current.at) < fresh) return;
+      reading.current = true;
+      setEvents((e) => ({ ...e, phase: e.at > 0 ? 'ready' : 'loading' }));
       try {
-        const page = await fetchEvents(more ? current.nextCursor : undefined);
-        setEvents((e) => {
-          const known = more ? e.events : [];
-          const ids = new Set(known.map((x) => x.id));
-          const list = [...known, ...page.events.filter((x) => !ids.has(x.id))];
-          const next: EventsState = { phase: 'ready', events: list, loadingMore: false };
-          if (page.nextCursor) next.nextCursor = page.nextCursor;
-          return next;
-        });
-        // A saved event follows its host: new time, new place, or cancelled.
-        const fresh = new Map(page.events.map((x) => [eventItemId(x.id), x]));
-        const moved = live.current.items.some((i) => {
-          const e = fresh.get(i.id);
-          return e && hostPart(fromEvent(e, i)) !== hostPart(i);
-        });
-        if (moved) {
-          await commit((list) =>
-            list.map((i) => {
-              const e = fresh.get(i.id);
-              if (!e) return i;
-              const updated = fromEvent(e, i);
-              return hostPart(updated) === hostPart(i) ? i : updated;
-            }),
-          ).catch(() => undefined);
-        }
+        const at = Date.now();
+        const rows = await fetchPublicRows(await backend(), at);
+        const events = parseEvents(rows);
+        setEvents({ phase: 'ready', events, at, stale: false });
+        void keepEvents(at, rows).catch(() => undefined);
+        const listed = new Set(events.map((e) => e.id));
+        const missing = live.current.items.filter((i) => i.sourceId && !listed.has(i.sourceId) && !isPast(i, at)).map((i) => i.sourceId!);
+        await follow([...events, ...(await fetchById(missing).catch(() => []))]);
       } catch {
-        setEvents((e) => ({ ...e, loadingMore: false, phase: e.events.length > 0 ? 'ready' : 'failed' }));
-        if (more) say(languageFor(live.current.settings.locale).t.discover.failTitle);
+        setEvents((e) => ({ ...e, phase: e.at > 0 ? 'ready' : 'failed', stale: true }));
+      } finally {
+        reading.current = false;
       }
     },
-    [commit, say],
+    [follow],
   );
 
   const change = useCallback(
@@ -292,8 +300,11 @@ export function StoreProvider({ initial, children }: { initial: Settings; childr
 
   // Launch
   useEffect(() => {
-    void reload().then(() => {
-      if (live.current.items.some((i) => i.sourceId && !isPast(i, Date.now()))) void loadEvents();
+    void reload().then(async () => {
+      // The last list is there at once, also without a connection.
+      const kept = connected ? await keptEvents() : null;
+      if (kept) setEvents((e) => (e.at > 0 ? e : { ...e, phase: 'ready', ...kept }));
+      if (live.current.items.some((i) => i.sourceId && !isPast(i, Date.now()))) void loadEvents(0);
     });
     void checkStatus();
   }, [reload, checkStatus, loadEvents]);
@@ -354,12 +365,13 @@ export function StoreProvider({ initial, children }: { initial: Settings; childr
       closeExactOffer,
       allowExact,
       loadEvents,
+      follow,
       say,
     }),
     [
       now, phase, items, damaged, settings, status, planned, syncFailed, events, exactOffer, toast,
       reload, putItem, removeItem, saveEvent, change, resync, checkStatus, askPermission, offerExact, closeExactOffer,
-      allowExact, loadEvents, say,
+      allowExact, loadEvents, follow, say,
     ],
   );
 

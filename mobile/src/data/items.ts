@@ -58,6 +58,7 @@ export function parseItem(raw: unknown): SavedItem | null {
   const sourceId = text(raw.sourceId);
   const registerUrl = text(raw.registerUrl);
   if (endsAt) item.endsAt = endsAt;
+  if (raw.allDay === true) item.allDay = true;
   if (place) item.place = place;
   if (note) item.note = note;
   if (url && /^https?:\/\//i.test(url)) item.url = url;

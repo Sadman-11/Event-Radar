@@ -4,6 +4,7 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 interface EventImport {
   addListener(event: 'shared', run: (data: { text: string }) => void): Promise<PluginListenerHandle>;
   open(options: { url: string }): Promise<{ status: number; html: string }>;
+  share(options: { text: string }): Promise<void>;
 }
 
 const plugin = registerPlugin<EventImport>('EventImport');
@@ -25,4 +26,14 @@ export async function openPage(url: string): Promise<string | null> {
   // In a browser most sites do not allow this, so it only helps while developing.
   const r = await fetch(url, { signal: AbortSignal.timeout(12_000) });
   return r.ok ? r.text() : null;
+}
+
+/** Opens the phone's share menu. In a browser it copies the text, and says so by returning "copied". */
+export async function shareText(text: string): Promise<'shared' | 'copied'> {
+  if (onAndroid()) {
+    await plugin.share({ text });
+    return 'shared';
+  }
+  await navigator.clipboard.writeText(text);
+  return 'copied';
 }

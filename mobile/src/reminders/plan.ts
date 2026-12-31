@@ -1,4 +1,5 @@
 import type { Locale, PlannedReminder, PlannerItem } from '../types';
+import { HOUR } from '../../../shared/time';
 import { MINUTE } from './dhaka';
 import { assignIds, reminderKey } from './ids';
 import { applyQuietHours } from './quiet-hours';
@@ -11,6 +12,9 @@ export interface PlannedNotification extends PlannedReminder {
   title: string;
   body: string;
 }
+
+/** An event without a time counts as 9 in the morning, so nobody is reminded at midnight. The website does the same. */
+const MORNING = 9 * HOUR;
 
 export interface PlanOptions {
   now: number;
@@ -46,11 +50,13 @@ export function planReminders(items: readonly PlannerItem[], options: PlanOption
     }
     if (item.cancelled) continue;
 
+    const allDay = item.allDay === true;
+    const from = startsAt + (allDay ? MORNING : 0);
     const minutes = new Set<number>();
     // Longest offset first: when two land on the same minute, that one is kept.
     for (const offset of validOffsets(item)) {
-      const dueAt = startsAt - offset * MINUTE;
-      const fireAt = chooseTime(dueAt, startsAt, now, (at) => alreadySent(item.id, startsAt, at));
+      const dueAt = from - offset * MINUTE;
+      const fireAt = chooseTime(dueAt, from, now, (at) => alreadySent(item.id, startsAt, at));
       if (fireAt === null || minutes.has(minuteOf(fireAt))) continue;
       minutes.add(minuteOf(fireAt));
       reminders.push({
@@ -60,7 +66,7 @@ export function planReminders(items: readonly PlannerItem[], options: PlanOption
         fireAt: new Date(fireAt).toISOString(),
         movedForQuietHours: fireAt !== dueAt,
         startsAt: new Date(startsAt).toISOString(),
-        ...reminderText({ kind: item.kind, title: item.title, place: item.place, startsAt, fireAt }, locale),
+        ...reminderText({ kind: item.kind, title: item.title, place: item.place, startsAt, fireAt, ...(allDay ? { allDay } : {}) }, locale),
       });
     }
   }

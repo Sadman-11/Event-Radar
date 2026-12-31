@@ -18,7 +18,7 @@ import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The two things a page in a web view cannot do itself: receive shared text, and read another site. */
+/** What a page in a web view cannot do itself: receive shared text, share text, and read another site. */
 @CapacitorPlugin(name = "EventImport")
 public class EventImportPlugin extends Plugin {
 
@@ -67,6 +67,14 @@ public class EventImportPlugin extends Plugin {
         data.put("text", text.substring(0, Math.min(text.length(), MAX_TEXT)));
         // Kept until the page is ready to listen.
         notifyListeners("shared", data, true);
+    }
+
+    /** Opens Android's share menu with this text. */
+    @PluginMethod
+    public void share(PluginCall call) {
+        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, call.getString("text", ""));
+        getActivity().startActivity(Intent.createChooser(send, null));
+        call.resolve();
     }
 
     /** Resolves with the status and the start of the page. Rejects when the site cannot be reached. */

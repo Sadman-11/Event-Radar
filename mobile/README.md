@@ -2,7 +2,10 @@
 
 People keep their exam, quiz and event dates in the app, and the phone reminds
 them on time. Reminders are scheduled on the phone itself, so they work offline.
-There is no server and no account.
+
+It also shows the website's public events, a calendar, and where the person's team is
+going. Those come from the same database as the website. Only the team part needs an
+account. A person's own dates never leave the phone.
 
 A date can also be filled in from a Luma, LinkedIn or Facebook link, or from the text
 of a post. Paste it on "Add a date", or share it to Event Radar from another app.
@@ -14,6 +17,8 @@ the repository root and has its own dependencies.
 | --- | --- |
 | `src/`, `index.html` | The app |
 | `src/import/` | Reads event details from a link or a post |
+| `src/data/` | Saved dates, and everything that comes from the database |
+| `src/reminders/` | Plans the reminders and puts them on the phone |
 | `capacitor.config.ts` | App ID, name, colours, notification icon |
 | `android/` | The Android project |
 | `resources/logo-mark.svg` | Source of every icon |
@@ -21,6 +26,40 @@ the repository root and has its own dependencies.
 | `scripts/build-apk.sh` | Builds the APK |
 
 Run the commands below from this folder.
+
+## Connect it to the website
+
+Make a file `.env.local` in this folder. Git ignores it.
+
+```
+VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+VITE_SUPABASE_KEY=the publishable key, which starts with sb_publishable_
+```
+
+The key is public and ends up in the app. What each person may see is decided by the
+access rules in the database. Never put a secret key here. Without this file the app
+still works, but shows only the person's own dates.
+
+`VITE_SITE_URL` changes the website that "Add an event for the team", invites and the
+account page point to. It is `https://eventradar-bd.vercel.app` when left out.
+
+### Allow the app to sign people in
+
+In Supabase, under Authentication, URL Configuration, add this to **Redirect URLs**:
+
+```
+app.eventradar.mobile://signed-in
+```
+
+Without it, Google and the email link lead to the website instead of back to the app.
+
+If the email templates were changed as in `docs/setup.md`, step 5, mail apps will not open
+the app's link, because they only follow web addresses. Use this in both templates, so the
+app gets Supabase's own link and the website keeps its own:
+
+```html
+<a href="{{ if eq .RedirectTo "app.eventradar.mobile://signed-in" }}{{ .ConfirmationURL }}{{ else }}{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email{{ end }}">Sign in to Event Radar</a>
+```
 
 ## Run it in a browser
 
@@ -30,7 +69,13 @@ corepack pnpm@9 dev
 ```
 
 Open http://localhost:5174. Scheduled reminders need the Android app; a browser
-only shows the screens.
+only shows the screens. To sign in there, add `http://localhost:5174/**` to the redirect
+addresses as well.
+
+`corepack pnpm@9 test` runs the unit tests. `corepack pnpm@9 walk` lets two teammates use
+the screens in Chromium, against a temporary database. It needs `CHROME`, the path to
+Chrome or Chromium, and the website's packages in the folder above. With `SHOTS`, the path
+to a folder, it also takes pictures.
 
 ## Build the APK
 
@@ -81,6 +126,25 @@ missing, set the app's battery use to unrestricted.
 - Dates without a day, such as "tomorrow", are left empty on purpose.
 - Some connections block Luma. The app then asks for the text instead.
 
+## Events, teams and signing in
+
+- **Discover** lists what the website lists: public events of the next 60 days, and the
+  ones of the person's own teams. The last list stays on the phone for when there is no
+  connection, and the page says how old it is.
+- **"I'm going"** tells the team first, and then keeps the date and its reminders on the
+  phone. "Can't go" takes both back. Saving with the bookmark tells nobody.
+- **A saved event follows its host.** A new time or place, or that it is cancelled, reaches
+  the saved copy and its reminders the next time the app gets the list.
+- **Signing in** opens the phone's browser, because Google refuses to do it inside an app's
+  own page. The answer comes back through `app.eventradar.mobile://signed-in` with a code
+  that only works together with a secret this phone made (PKCE). An email link therefore has
+  to be opened on the same phone.
+- **What stays out of backups.** The sign-in and the team's details are in a file of their
+  own, `event_radar_private`, which `res/xml/backup_rules.xml` and
+  `res/xml/data_extraction_rules.xml` leave out. The person's dates are still backed up.
+- **On the website only:** adding an event for a team, renaming a team, removing people, and
+  deleting the account. The app links there.
+
 ## Permissions
 
 | Permission | Why |
@@ -88,7 +152,7 @@ missing, set the app's battery use to unrestricted.
 | `POST_NOTIFICATIONS` | Show reminders on Android 13 and later |
 | `SCHEDULE_EXACT_ALARM` | Deliver a reminder at the exact minute |
 | `RECEIVE_BOOT_COMPLETED` | Put reminders back after the phone restarts |
-| `INTERNET` | Capacitor loads the bundled page through a local web address. Discover loads events, and a pasted or shared link is opened to read its details |
+| `INTERNET` | Capacitor loads the bundled page through a local web address. Events, teams and signing in come from the database, and a pasted or shared link is opened to read its details |
 | `REQUEST_INSTALL_PACKAGES` | Open Android's installer for an update the person asked for |
 
 The first three come from the notifications plugin. It also asks for `WAKE_LOCK`,
@@ -139,5 +203,7 @@ For each update:
 3. Install that APK on a phone and try it.
 4. Publish it as a GitHub release tagged `app-v` plus the version, such as `app-v0.3.0`,
    with the APK attached. The app checks once a day and offers it.
+
+Step 2 stops when `.env.local` does not name the database.
 
 Going on Google Play also needs a developer account and a privacy policy.

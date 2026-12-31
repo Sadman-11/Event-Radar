@@ -17,6 +17,8 @@ export interface PlannerItem {
   /** ISO-8601 in UTC. Always shown in Asia/Dhaka. */
   startsAt: string;
   endsAt?: string;
+  /** `startsAt` is then midnight in Dhaka. Older versions of the app did not have this. */
+  allDay?: boolean;
   /** Room for a private date, venue for a public event. */
   place?: string;
   note?: string;

@@ -400,7 +400,8 @@
 .tabbar {
   --focus: var(--paper);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* As wide as their words need: “আমার তারিখ” is twice as long as “টিম”. */
+  grid-template-columns: repeat(5, auto);
   max-width: 480px;
   min-height: 66px;
   margin: 0 auto;

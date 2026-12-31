@@ -2,19 +2,26 @@ import { App as NativeApp } from '@capacitor/app';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { PublicEvent } from '../data/events';
 import type { SavedItem } from '../data/items';
+import { inviteIn } from '../data/team';
 import { whenShared } from '../native/event-import';
+import { loadTeam, problemOf, startAccount, tellGoing, useAccount } from './account';
 import { AskSheet, ExactSheet } from './components/AskSheet';
+import { SignInSheet } from './components/SignIn';
 import { TabBar, type Tab } from './components/TabBar';
+import { useEvents } from './use-events';
 import { useLanguage } from './i18n';
 import { changeScreen, goBack, useBack } from './lib/navigation';
 import { whenReminderOpened } from './reminder-service';
+import { CalendarScreen } from './screens/CalendarScreen';
 import { DetailScreen } from './screens/DetailScreen';
 import { DiscoverScreen } from './screens/DiscoverScreen';
 import { FormScreen } from './screens/FormScreen';
+import { JoinScreen } from './screens/JoinScreen';
 import { MyDatesScreen } from './screens/MyDatesScreen';
 import { ProblemScreen } from './screens/ProblemScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { InfoScreen } from './screens/InfoScreen';
+import { TeamScreen } from './screens/TeamScreen';
 import { eventItemId, useStore } from './store';
 import { startUpdates } from './updates';
 
@@ -23,6 +30,8 @@ type Layer = { key: number } & (
   | { type: 'event'; event: PublicEvent }
   | { type: 'form'; id?: string; shared?: string }
   | { type: 'info'; page: 'about' | 'terms' }
+  | { type: 'settings' }
+  | { type: 'join'; token?: string }
 );
 
 /** `Omit` on its own would merge the kinds into one. */
@@ -32,11 +41,15 @@ let nextKey = 1;
 
 export function App() {
   const { t } = useLanguage();
-  const { phase, items, status, settings, exactOffer, offerExact, toast, say, saveEvent } = useStore();
+  const { phase, items, status, settings, exactOffer, offerExact, toast, say, saveEvent, removeItem, loadEvents, follow } = useStore();
+  const account = useAccount();
+  const { find } = useEvents();
   const [tab, setTab] = useState<Tab>('mine');
   const [layers, setLayers] = useState<Layer[]>([]);
   const [ask, setAsk] = useState<SavedItem | null>(null);
   const [reveal, setReveal] = useState<{ id: string } | null>(null);
+  /** Somebody tapped "I'm going" while signed out. This is the event to go on with afterwards. */
+  const [signIn, setSignIn] = useState<PublicEvent | null>(null);
 
   const push = (layer: WithoutKey<Layer>, morphId?: string) =>
     changeScreen(
@@ -49,6 +62,9 @@ export function App() {
 
   const openItem = (id: string) => push({ type: 'item', id }, id);
   const openForm = (id?: string) => push(id ? { type: 'form', id } : { type: 'form' });
+  const openEvent = (event: PublicEvent) => push({ type: 'event', event }, eventItemId(event.id));
+  const openSettings = () => push({ type: 'settings' });
+  const openJoin = (token?: string) => push(token ? { type: 'join', token } : { type: 'join' });
 
   useBack(tab !== 'mine', () => setTab('mine'));
   useKeyboardHeight();
@@ -93,8 +109,29 @@ export function App() {
   // Something shared from another app opens a new date with it, on top of whatever is open.
   useEffect(() => {
     if (!ready) return;
-    return whenShared((shared) => setLayers((open) => [...open, { type: 'form', shared, key: nextKey++ }]));
+    return whenShared((shared) => {
+      const token = inviteIn(shared);
+      setLayers((open) => [...open, token ? { type: 'join', token, key: nextKey++ } : { type: 'form', shared, key: nextKey++ }]);
+    });
   }, [ready]);
+
+  // The account starts after the dates, so nothing about it can hold them up.
+  useEffect(() => {
+    if (ready) void startAccount();
+  }, [ready]);
+
+  // Events of the team follow their host as well.
+  const teamEvents = account.team?.events;
+  useEffect(() => {
+    if (ready && teamEvents) void follow(teamEvents);
+  }, [ready, teamEvents, follow]);
+
+  // The browser came back. If Android closed the app meanwhile, show the page where the answer is.
+  const back = account.returning || account.problem === 'link' || account.problem === 'failed';
+  const nothingOpen = layers.length === 0 && !signIn;
+  useEffect(() => {
+    if (back && nothingOpen) setTab('team');
+  }, [back]); // Only when the browser comes back, not when a page closes.
 
   /** After a save: ask about notifications once, and only if this date wants them. */
   const afterSave = useCallback(
@@ -106,13 +143,60 @@ export function App() {
     [status, settings.askedAboutReminders, offerExact, say],
   );
 
-  const keepEvent = async (event: PublicEvent) => {
+  const keepEvent = async (event: PublicEvent, words = t.toast.savedEvent) => {
     try {
-      afterSave(await saveEvent(event), t.toast.savedEvent);
+      afterSave(await saveEvent(event), words);
     } catch {
       say(t.toast.failed);
     }
   };
+
+  const toggleEvent = async (event: PublicEvent) => {
+    const id = eventItemId(event.id);
+    if (!items.some((i) => i.id === id)) return keepEvent(event);
+    try {
+      await removeItem(id);
+      say(t.toast.removed);
+    } catch {
+      say(t.toast.failed);
+    }
+  };
+
+  /** The team hears it first. Only then does this phone keep the date, or let it go. */
+  const goTo = async (event: PublicEvent, going: boolean) => {
+    if (account.phase !== 'in') return setSignIn(event);
+    try {
+      await tellGoing(event.id, going);
+    } catch (error) {
+      const problem = problemOf(error);
+      if (problem === 'signedOut') setSignIn(event);
+      else say(t.answers[problem]);
+      if (problem === 'full' || problem === 'closed') void loadEvents(0);
+      return;
+    }
+    void loadEvents(0);
+    if (going) return keepEvent(event, t.toast.going);
+    try {
+      await removeItem(eventItemId(event.id));
+      say(t.toast.notGoing);
+    } catch {
+      say(t.toast.failed);
+    }
+  };
+
+  const goOn = useRef(goTo);
+  goOn.current = goTo;
+  const phaseBefore = useRef(account.phase);
+  useEffect(() => {
+    const justSignedIn = phaseBefore.current === 'out' && account.phase === 'in';
+    phaseBefore.current = account.phase;
+    if (!justSignedIn) return;
+    if (!signIn) return say(t.signIn.done);
+    setSignIn(null);
+    void goOn.current(signIn, true);
+  }, [account.phase, signIn, say, t]);
+
+  const eventActions = { onOpen: openEvent, onToggle: (event: PublicEvent) => void toggleEvent(event) };
 
   if (phase === 'newer' || phase === 'unreadable') return <ProblemScreen reason={phase} />;
 
@@ -121,18 +205,16 @@ export function App() {
     <div className="app">
       <div className="tabs" inert={covered}>
         <Pane shown={tab === 'mine'}>
-          <MyDatesScreen onOpen={openItem} onAdd={() => openForm()} reveal={reveal} />
+          <MyDatesScreen onOpen={openItem} onAdd={() => openForm()} onSettings={openSettings} reveal={reveal} />
         </Pane>
         <Pane shown={tab === 'discover'}>
-          <DiscoverScreen
-            shown={tab === 'discover'}
-            onOpen={(event) => push({ type: 'event', event }, eventItemId(event.id))}
-            onSave={keepEvent}
-            onMine={() => setTab('mine')}
-          />
+          <DiscoverScreen shown={tab === 'discover'} onMine={() => setTab('mine')} onSettings={openSettings} {...eventActions} />
         </Pane>
-        <Pane shown={tab === 'settings'}>
-          <SettingsScreen onInfo={(page) => push({ type: 'info', page })} />
+        <Pane shown={tab === 'team'}>
+          <TeamScreen shown={tab === 'team'} onDiscover={() => setTab('discover')} onMine={() => setTab('mine')} onJoin={openJoin} onSettings={openSettings} {...eventActions} />
+        </Pane>
+        <Pane shown={tab === 'calendar'}>
+          <CalendarScreen shown={tab === 'calendar'} onOpenItem={openItem} onSettings={openSettings} {...eventActions} />
         </Pane>
         <TabBar tab={tab} onTab={setTab} onAdd={() => openForm()} />
       </div>
@@ -166,15 +248,45 @@ export function App() {
             </Layer>
           );
         }
+        if (layer.type === 'settings') {
+          return (
+            <Layer key={layer.key} top={top}>
+              <SettingsScreen onInfo={(page) => push({ type: 'info', page })} onBack={() => pop()} />
+            </Layer>
+          );
+        }
+        if (layer.type === 'join') {
+          return (
+            <Layer key={layer.key} top={top}>
+              <JoinScreen
+                token={layer.token}
+                onBack={() => pop()}
+                onJoin={openJoin}
+                onTeam={() =>
+                  changeScreen(() => {
+                    setLayers((l) => l.filter((x) => x.type !== 'join'));
+                    setTab('team');
+                    void loadTeam();
+                  })
+                }
+              />
+            </Layer>
+          );
+        }
         const id = layer.type === 'item' ? layer.id : eventItemId(layer.event.id);
+        const item = items.find((x) => x.id === id);
+        // The newest copy, so the page follows what changed since it was opened.
+        const event = layer.type === 'event' ? (find(layer.event.id) ?? layer.event) : find(item?.sourceId);
         return (
           <Layer key={layer.key} top={top}>
             <DetailScreen
-              item={items.find((x) => x.id === id)}
-              event={layer.type === 'event' ? layer.event : undefined}
+              item={item}
+              event={event}
+              own={layer.type === 'item'}
               onBack={() => pop(id)}
               onEdit={() => openForm(id)}
-              onSaveEvent={keepEvent}
+              onSaveEvent={(e) => keepEvent(e)}
+              onGoing={goTo}
               onGone={(words) => {
                 pop();
                 say(words);
@@ -184,6 +296,7 @@ export function App() {
         );
       })}
 
+      {signIn && <SignInSheet onClose={() => setSignIn(null)} />}
       {ask && <AskSheet item={ask} onClose={() => setAsk(null)} />}
       {exactOffer && !ask && <ExactSheet />}
 

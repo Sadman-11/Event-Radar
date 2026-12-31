@@ -1,9 +1,10 @@
 import type { Icon } from '@phosphor-icons/react';
 import { useLanguage } from '../i18n';
-import { CalendarBlankIcon, CompassIcon, GearSixIcon, PlusIcon } from '../icons';
+import { CalendarBlankIcon, MagnifyingGlassIcon, PlusIcon, UserIcon, UsersIcon } from '../icons';
 
-export type Tab = 'mine' | 'discover' | 'settings';
+export type Tab = 'discover' | 'team' | 'calendar' | 'mine';
 
+/** The same five places, in the same order, as the website's menu on a phone. */
 export function TabBar({ tab, onTab, onAdd }: { tab: Tab; onTab: (tab: Tab) => void; onAdd: () => void }) {
   const { t } = useLanguage();
   const item = (id: Tab, Glyph: Icon, label: string) => (
@@ -15,13 +16,14 @@ export function TabBar({ tab, onTab, onAdd }: { tab: Tab; onTab: (tab: Tab) => v
   return (
     <div className="tabdock">
       <nav className="tabbar" aria-label={t.nav.label}>
-        {item('mine', CalendarBlankIcon, t.nav.mine)}
-        {item('discover', CompassIcon, t.nav.discover)}
+        {item('discover', MagnifyingGlassIcon, t.nav.discover)}
+        {item('team', UsersIcon, t.nav.team)}
         <button type="button" className="tab-add" onClick={onAdd}>
           <PlusIcon size={24} aria-hidden />
           <span>{t.nav.add}</span>
         </button>
-        {item('settings', GearSixIcon, t.nav.settings)}
+        {item('calendar', CalendarBlankIcon, t.nav.calendar)}
+        {item('mine', UserIcon, t.nav.mine)}
       </nav>
     </div>
   );

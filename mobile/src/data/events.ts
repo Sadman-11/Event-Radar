@@ -1,45 +1,50 @@
 /**
- * Public events from the Event Radar website: GET {VITE_API_URL}/api/v1/events
- * Response today: { data: Event[], pagination: { has_more, next_cursor } }
- * Everything is checked, because the website changes on its own schedule.
+ * Events from the website's database: the view `event_cards`, one row for each event.
+ * Everything is checked, because the database changes on its own schedule.
  */
-import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { Preferences } from '@capacitor/preferences';
+import { backend, type Database } from './backend';
 import { toCategory, type Category } from './categories';
+import { DAY, HOUR } from './dhaka';
 
 export interface PublicEvent {
   id: string;
+  /** Its page on the website is /e/{slug}. */
+  slug?: string;
   title: string;
   startsAt: string;
   endsAt?: string;
+  allDay?: boolean;
   category: Category;
   place?: string;
   online: boolean;
   description?: string;
   host?: string;
-  /** Undefined when the website does not say. */
+  /** The host has a page on Event Radar, and sees the names of people who say they are going. */
+  hostSees?: boolean;
+  /** Undefined when the database does not say. */
   price?: { free: true } | { free: false; amount: number; currency: string; more: boolean };
   url?: string;
   /** The official sign-up page. */
   registerUrl?: string;
+  imageUrl?: string;
   cancelled: boolean;
+  /** How many people are going, and how many can. */
+  going: number;
+  capacity?: number;
+  /** Set when only this team can see it. */
+  teamId?: string;
 }
 
-export interface EventsPage {
-  events: PublicEvent[];
-  nextCursor?: string;
-}
-
-const TIMEOUT = 12_000;
-const PAGE_SIZE = 30;
-
-const base = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
-
-/** False when this build was made without the website's address. */
-export const eventsConnected = /^https?:\/\//i.test(base);
+/** What the website lists: 60 days ahead, at most 500. */
+const DAYS_AHEAD = 60;
+const LIMIT = 500;
+const SHOWN = ['published', 'cancelled'];
 
 type Raw = Record<string, unknown>;
 const isRecord = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+const count = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined);
 const iso = (v: unknown) => {
   const t = typeof v === 'string' ? Date.parse(v) : NaN;
   return Number.isNaN(t) ? undefined : new Date(t).toISOString();
@@ -49,97 +54,152 @@ const link = (v: unknown) => {
   return s && /^https?:\/\//i.test(s) ? s : undefined;
 };
 
+/** Cities are stored as short names, such as `dhaka` or `coxs-bazar`. */
+const cityName = (v: unknown) => text(v)?.replace(/(^|-)([a-z])/g, (_, dash: string, letter: string) => (dash ? ' ' : '') + letter.toUpperCase());
+
+/** "Palashi, Dhaka". "Old Dhaka" already says which city it is in. */
 function readPlace(raw: Raw): string | undefined {
-  const loc = raw.location;
-  if (typeof loc === 'string') return text(loc);
-  if (!isRecord(loc)) return text(raw.venue) ?? text(raw.city);
-  const parts = [text(loc.venue_name), text(loc.city)].filter((p): p is string => Boolean(p));
-  return parts.length > 0 ? [...new Set(parts)].join(', ') : text(loc.raw_location_string);
+  const parts: string[] = [];
+  for (const part of [text(raw.venue), text(raw.area), cityName(raw.city)])
+    if (part && !parts.some((p) => p.toLowerCase().includes(part.toLowerCase()))) parts.push(part);
+  return parts.length > 0 ? parts.join(', ') : undefined;
 }
 
 function readPrice(raw: Raw): PublicEvent['price'] {
-  if (raw.is_free === true || raw.pricing === 'free') return { free: true };
-  if (typeof raw.price_min_cents === 'number' && raw.price_min_cents > 0) {
-    // Say "from" only when some tickets cost more.
-    const more = typeof raw.price_max_cents === 'number' && raw.price_max_cents > raw.price_min_cents;
-    return { free: false, amount: raw.price_min_cents / 100, currency: text(raw.currency) ?? 'BDT', more };
-  }
-  return undefined;
+  const min = count(raw.price_min);
+  if (min === undefined) return undefined;
+  if (min === 0) return { free: true };
+  // Say "from" only when some tickets cost more.
+  return { free: false, amount: min, currency: 'BDT', more: (count(raw.price_max) ?? 0) > min };
 }
 
 export function parseEvent(raw: unknown): PublicEvent | null {
   if (!isRecord(raw)) return null;
-  const id = typeof raw.id === 'number' ? String(raw.id) : text(raw.id);
+  const id = text(raw.id);
   const title = text(raw.title);
-  const startsAt = iso(raw.start_time_utc) ?? iso(raw.starts_at);
-  if (!id || !title || !startsAt) return null;
-  if (raw.status === 'draft' || raw.status === 'archived') return null;
+  const startsAt = iso(raw.starts_at);
+  if (!id || !title || !startsAt || !SHOWN.includes(String(raw.status))) return null;
 
-  const category = isRecord(raw.category) ? (raw.category.slug ?? raw.category.name) : raw.category;
   const event: PublicEvent = {
     id,
     title,
     startsAt,
-    category: toCategory(category),
-    online: raw.format === 'virtual',
+    category: toCategory(raw.category),
+    online: raw.online === true,
     cancelled: raw.status === 'cancelled',
+    going: count(raw.going) ?? 0,
   };
-  const endsAt = iso(raw.end_time_utc) ?? iso(raw.ends_at);
+  const slug = text(raw.slug);
+  if (slug) event.slug = slug;
+  const endsAt = iso(raw.ends_at);
   if (endsAt && Date.parse(endsAt) > Date.parse(startsAt)) event.endsAt = endsAt;
-  const place = readPlace(raw);
+  if (raw.all_day === true) event.allDay = true;
+  const place = event.online ? undefined : readPlace(raw);
   if (place) event.place = place;
   const description = text(raw.description);
   if (description) event.description = description;
-  const host = isRecord(raw.organizer) ? text(raw.organizer.name) : text(raw.organizer);
+  const host = text(raw.host_name);
   if (host) event.host = host;
+  if (text(raw.host_slug)) event.hostSees = true;
   const price = readPrice(raw);
   if (price) event.price = price;
   const url = link(raw.website_url);
   const registerUrl = link(raw.registration_url);
   if (url && url !== registerUrl) event.url = url;
   if (registerUrl) event.registerUrl = registerUrl;
+  const imageUrl = link(raw.image_url);
+  if (imageUrl?.startsWith('https:')) event.imageUrl = imageUrl;
+  const capacity = count(raw.capacity);
+  if (capacity) event.capacity = capacity;
+  const teamId = text(raw.team_id);
+  if (teamId) event.teamId = teamId;
   return event;
 }
 
-export function parsePage(body: unknown): EventsPage {
-  const list = Array.isArray(body) ? body : isRecord(body) ? (body.data ?? body.events) : undefined;
-  if (!Array.isArray(list)) throw new Error('Unexpected response');
-  const seen = new Set<string>();
-  const events: PublicEvent[] = [];
-  for (const raw of list) {
+export function parseEvents(rows: unknown): PublicEvent[] {
+  if (!Array.isArray(rows)) throw new Error('Unexpected response');
+  const events = new Map<string, PublicEvent>();
+  for (const raw of rows) {
     const event = parseEvent(raw);
-    if (event && !seen.has(event.id)) {
-      seen.add(event.id);
-      events.push(event);
-    }
+    if (event && !events.has(event.id)) events.set(event.id, event);
   }
   // A full list with nothing readable means the format changed. That is an error, not "no events".
-  if (list.length > 0 && events.length === 0) throw new Error('Unexpected events');
-  const pages = isRecord(body) && isRecord(body.pagination) ? body.pagination : {};
-  const nextCursor = pages.has_more === true ? text(pages.next_cursor) : undefined;
-  return nextCursor ? { events, nextCursor } : { events };
+  if (rows.length > 0 && events.size === 0) throw new Error('Unexpected events');
+  return [...events.values()].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
 }
 
-async function getJson(url: string): Promise<unknown> {
-  // On the phone, the request goes through Android itself, so the website needs no CORS setup.
-  if (Capacitor.isNativePlatform()) {
-    const res = await CapacitorHttp.get({
-      url,
-      headers: { Accept: 'application/json' },
-      connectTimeout: TIMEOUT,
-      readTimeout: TIMEOUT,
-    });
-    if (res.status < 200 || res.status >= 300) throw new Error(`Status ${res.status}`);
-    return typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+/** The rows of an answer, or an error the screens can show. */
+export function rowsOf(answer: { data: unknown; error: { message: string } | null }): unknown[] {
+  if (answer.error) throw new Error(answer.error.message);
+  if (!Array.isArray(answer.data)) throw new Error('Unexpected response');
+  return answer.data;
+}
+
+/**
+ * The website's list: public, not over yet, 60 days ahead. A moderator could also read events that
+ * wait for review, so the states are named here. Those do not belong in anybody's list.
+ */
+export async function fetchPublicRows(db: Database, now: number): Promise<unknown[]> {
+  return rowsOf(
+    await db.from('event_cards').select('*').is('team_id', null).in('status', SHOWN)
+      .gte('ends_at', new Date(now).toISOString())
+      .lte('starts_at', new Date(now + DAYS_AHEAD * DAY).toISOString())
+      .order('starts_at').limit(LIMIT),
+  );
+}
+
+/** Everything of the person's own teams that is not over yet. */
+export async function fetchTeamRows(db: Database, now: number): Promise<unknown[]> {
+  return rowsOf(
+    await db.from('event_cards').select('*').not('team_id', 'is', null).in('status', SHOWN)
+      .gte('ends_at', new Date(now).toISOString()).order('starts_at').limit(LIMIT),
+  );
+}
+
+/** All this person may see in a stretch of time, finished events included, for the calendar. */
+export async function fetchBetween(from: number, to: number): Promise<PublicEvent[]> {
+  const db = await backend();
+  return parseEvents(
+    rowsOf(
+      await db.from('event_cards').select('*').in('status', SHOWN)
+        .gte('ends_at', new Date(from).toISOString()).lte('starts_at', new Date(to).toISOString())
+        .order('starts_at').limit(LIMIT),
+    ),
+  );
+}
+
+/** Saved events that the lists above do not reach, such as one that moved to next season. */
+export async function fetchById(ids: string[]): Promise<PublicEvent[]> {
+  if (ids.length === 0) return [];
+  const db = await backend();
+  return parseEvents(rowsOf(await db.from('event_cards').select('*').in('id', ids).limit(LIMIT)));
+}
+
+// The last list, kept on the phone ---------------------------------------------------------------
+
+const KEY = 'er.events';
+/** After this long a list may be missing something, so the page says how old it is. */
+export const OLD = 12 * HOUR;
+
+export interface KeptEvents {
+  /** When the list was read from the database. */
+  at: number;
+  events: PublicEvent[];
+}
+
+/** The rows as they came, so a newer version of the app can read more out of them. */
+export async function keepEvents(at: number, rows: unknown[]): Promise<void> {
+  await Preferences.set({ key: KEY, value: JSON.stringify({ at, rows }) });
+}
+
+export async function keptEvents(): Promise<KeptEvents | null> {
+  try {
+    const { value } = await Preferences.get({ key: KEY });
+    const kept: unknown = value ? JSON.parse(value) : null;
+    if (!isRecord(kept) || typeof kept.at !== 'number') return null;
+    return { at: kept.at, events: parseEvents(kept.rows) };
+  } catch {
+    // It can always be read again.
+    return null;
   }
-  const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT) });
-  if (!res.ok) throw new Error(`Status ${res.status}`);
-  return res.json();
-}
-
-export async function fetchEvents(cursor?: string): Promise<EventsPage> {
-  if (!eventsConnected) throw new Error('Not connected');
-  const query = new URLSearchParams({ limit: String(PAGE_SIZE) });
-  if (cursor) query.set('cursor', cursor);
-  return parsePage(await getJson(`${base}/api/v1/events?${query}`));
 }
