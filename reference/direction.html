@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Event Radar direction board</title>
+<style>
+/* Direction board. The tokens and the .notch recipe are the parts to reuse. All events shown are made up. */
+@font-face{font-family:"Bricolage Grotesque";src:url(../fonts/BricolageGrotesque-var-latin.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Archivo";src:url(../fonts/Archivo-var-latin.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:"Anek Bangla";src:url(../fonts/AnekBangla-var-bengali.woff2) format("woff2");font-weight:100 800;font-display:swap;unicode-range:U+0964-0965,U+0980-09F2,U+09F4-09FE,U+200C-200D}
+@font-face{font-family:"Taka";src:url(../fonts/AnekBangla-taka-only.woff2) format("woff2");font-weight:100 800;font-display:swap;unicode-range:U+09F3}
+:root{
+  --ink:#000;--paper:#fff;--sky:#E8F2FE;--muted:#565B66;--line:#D3DFEE;
+  --violet:#654BFE;--yellow:#FAD606;--green:#1AAA54;--blue:#109BFD;--pink:#F85CAC;--orange:#FF8A3D;--lilac:#B9C0FF;
+  --r-card:28px;--r-panel:36px;--r-field:14px;
+  --display:"Bricolage Grotesque","Anek Bangla","Taka",sans-serif;
+  --text:"Archivo","Anek Bangla","Taka",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{background:#c9ced6;font:400 16px/1.5 var(--text);color:var(--ink);-webkit-font-smoothing:antialiased;padding:40px;display:grid;gap:40px;justify-items:start}
+h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.03em;line-height:.98;text-wrap:balance}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.frame{background:var(--sky);overflow:hidden;position:relative}
+.row{display:flex;gap:40px;align-items:flex-start}
+
+/* Date pill: the only place the hard offset shadow is allowed */
+.pill{display:inline-flex;align-items:center;gap:7px;height:52px;padding:0 18px;border-radius:99px;border:1.5px solid var(--ink);box-shadow:3px 4px 0 var(--ink);background:var(--pc,var(--yellow));color:var(--ink);white-space:nowrap}
+.pill b{font-weight:900;font-stretch:125%;font-size:27px;letter-spacing:-.04em;line-height:1}
+.pill i{font-style:normal;font-weight:800;font-stretch:62%;font-size:27px;line-height:1}
+.pill.sm{height:40px;padding:0 14px;gap:5px;box-shadow:2px 3px 0 var(--ink)}.pill.sm b,.pill.sm i{font-size:20px}
+
+/* Notch: a corner cut out of a flat card, with rounded inner corners. --cut must equal the background behind the card. */
+.notch{position:relative;border-radius:var(--r-card);background:var(--card,var(--yellow))}
+.notch>.cut{--n:26px;position:absolute;top:0;left:0;background:var(--cut,var(--sky));padding:0 14px 14px 0;border-bottom-right-radius:var(--n)}
+.notch>.cut::before,.notch>.cut::after{content:"";position:absolute;width:var(--n);height:var(--n);background:radial-gradient(circle at 100% 100%,transparent calc(var(--n) - .5px),var(--cut,var(--sky)) var(--n))}
+.notch>.cut::before{top:-.5px;left:calc(100% - .5px)}
+.notch>.cut::after{left:-.5px;top:calc(100% - .5px)}
+.notch.right>.cut{left:auto;right:0;padding:0 0 14px 14px;border-radius:0 0 0 var(--n)}
+.notch.right>.cut::before,.notch.right>.cut::after{background:radial-gradient(circle at 0 100%,transparent calc(var(--n) - .5px),var(--cut,var(--sky)) var(--n))}
+.notch.right>.cut::before{left:auto;right:calc(100% - .5px)}
+.notch.right>.cut::after{left:auto;right:-.5px}
+
+/* Logo: the card shape again, with the reminder dot sitting in the notch */
+.logo{display:inline-flex;align-items:center;gap:10px;font:800 23px/1 var(--display);letter-spacing:-.045em}
+.logo svg{width:34px;height:34px;flex:none}
+
+.top{display:flex;align-items:center;gap:28px;padding:20px 40px;background:var(--sky)}
+.top nav{display:flex;gap:26px;font-weight:600;font-size:15px;margin-left:12px}
+.top .end{margin-left:auto;display:flex;gap:18px;align-items:center;font-weight:600;font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:99px;font-weight:700;font-size:15px;background:var(--ink);color:#fff;white-space:nowrap}
+.btn.light{background:#fff;color:#000}.btn.line{background:none;color:#000;border:1.5px solid #000}
+.ico{width:20px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.hero{--card:var(--violet);border-radius:var(--r-panel);margin:4px 40px 0;color:#fff;padding:44px 44px 40px;min-height:330px;display:flex;flex-direction:column;justify-content:flex-end}
+.hero h1{font-size:104px;letter-spacing:-.035em;line-height:.88}
+.week{position:absolute;right:44px;bottom:40px;display:grid;grid-template-columns:repeat(7,58px);gap:8px;align-items:end;text-align:center;font-weight:600;font-size:14px}
+.week div{display:grid;gap:5px}.week s{height:26px;border-radius:9px;background:var(--b)}.week b{font-weight:900;font-stretch:125%;font-size:20px;line-height:1.1;margin-top:5px}
+.hero .search{display:flex;align-items:center;gap:12px;background:#fff;color:var(--muted);height:56px;border-radius:99px;padding:0 8px 0 22px;width:460px;margin-top:30px;font-size:16px}
+.hero .search .btn{height:42px;margin-left:auto}
+.filters{display:flex;gap:10px;padding:24px 40px 20px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:99px;background:#fff;font-weight:600;font-size:15px;white-space:nowrap}
+.chip.on{background:#000;color:#fff}
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;padding:0 40px 56px}
+.ev{display:flex;flex-direction:column;padding:22px 24px 22px;min-height:300px}
+.ev .time{align-self:flex-end;font-weight:600;font-size:15px;text-align:right;line-height:1.25;min-height:58px;font-variant-numeric:tabular-nums}
+.ev h3{font-size:31px;margin-top:22px}
+.ev .where{margin-top:12px;font-weight:500;font-size:15.5px;line-height:1.35}
+.ev .foot{margin-top:auto;padding-top:20px;display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:14.5px}
+.save{width:44px;height:44px;border-radius:99px;background:#fff;display:grid;place-items:center}
+.save.on{background:#000;color:#fff}
+.c5{grid-column:span 5}.c4{grid-column:span 4}.c3{grid-column:span 3}.c7{grid-column:span 7}
+.big h3{font-size:58px;letter-spacing:-.04em;line-height:.92}
+.stub{grid-column:span 7;background:#fff;border-radius:var(--r-card);display:grid;grid-template-columns:200px 1fr;min-height:220px}
+.stub .l{background:var(--sc);border-radius:var(--r-card) 0 0 var(--r-card);display:flex;flex-direction:column;justify-content:flex-end;padding:20px}
+.stub .l b{font-weight:900;font-stretch:125%;font-size:84px;line-height:.78;letter-spacing:-.07em}
+.stub .l i{font-style:normal;font-weight:800;font-stretch:62%;font-size:44px;line-height:1;margin-bottom:6px}
+.stub .r{padding:24px 26px;display:flex;flex-direction:column;border-left:3px dotted var(--ink)}
+.stub h3{font-size:34px}
+footer{background:var(--violet);color:#fff;border-radius:var(--r-panel) var(--r-panel) 0 0;padding:44px 40px 0;overflow:hidden}
+footer .cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:32px;font-size:15px}
+footer .cols b{display:block;margin-bottom:10px}footer .cols a{display:block;padding:5px 0}
+footer .giant{font:800 218px/.72 var(--display);letter-spacing:-.05em;margin:44px 0 -22px -10px;white-space:nowrap}
+
+/* phone */
+.phone{width:390px;height:844px;border-radius:44px;flex:none}
+.phone .top{padding:16px 20px;gap:12px}.phone .logo{font-size:20px}.phone .logo svg{width:30px;height:30px}
+.phone .hero{margin:0 14px;padding:24px 22px 24px;min-height:232px;border-radius:30px}
+.phone .hero h1{font-size:58px}
+.phone .filters{flex-wrap:nowrap;overflow:hidden;padding:16px 14px;gap:8px}
+.phone .list{display:grid;gap:14px;padding:0 14px}
+.phone .ev{min-height:236px;padding:18px 20px}.phone .ev h3{font-size:32px;margin-top:16px}
+.tabbar{position:absolute;left:14px;right:14px;bottom:18px;height:66px;background:#000;color:#fff;border-radius:99px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;font-size:12px;font-weight:600;padding:0 10px}
+.tabbar span{display:grid;justify-items:center;gap:3px;opacity:.72}.tabbar .on{opacity:1}
+.poster{--card:var(--pink);margin:0 14px;border-radius:32px;padding:26px 22px 24px;min-height:330px;display:flex;flex-direction:column;justify-content:flex-end}
+.poster h1{font-size:54px;letter-spacing:-.035em;line-height:.9}
+.info{padding:20px 22px 0;display:grid;gap:14px}
+.info div.l{display:flex;gap:14px;align-items:flex-start;font-size:15.5px;line-height:1.35}
+.info .l b{display:block;font-weight:700}
+.info .ico{margin-top:1px}
+.remind{margin:20px 14px 0;background:#fff;border-radius:26px;padding:18px 20px 8px}
+.remind h3{font-size:22px;margin-bottom:6px}
+.remind label{display:flex;justify-content:space-between;align-items:center;min-height:48px;border-top:3px dotted var(--line);font-weight:600;font-size:15.5px}
+.sw{width:48px;height:28px;border-radius:99px;background:#C4CDDA;position:relative}.sw::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px}.sw.on{background:var(--violet)}.sw.on::after{left:23px}
+.act{position:absolute;left:0;right:0;bottom:0;background:#fff;padding:14px 14px 28px;display:flex;gap:10px;border-radius:28px 28px 0 0}
+.act .btn{height:54px;font-size:16px}.act .btn:first-child{flex:1;background:var(--violet)}
+
+/* admin */
+.admin{width:1280px;height:800px;background:#fff;display:grid;grid-template-columns:232px 400px 1fr}
+.side{background:var(--sky);padding:24px 16px;display:flex;flex-direction:column;gap:4px}
+.side .logo{padding:0 10px 22px}
+.side a{display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;border-radius:14px;font-weight:600;font-size:15px}
+.side a.on{background:#000;color:#fff}.side a em{margin-left:auto;font-style:normal;font-variant-numeric:tabular-nums}
+.queue{border-right:1px solid var(--line);overflow:hidden}
+.queue h2{font-size:30px;padding:24px 22px 16px}
+.q{display:flex;gap:14px;align-items:center;padding:14px 22px;border-top:1px solid var(--line)}
+.q.on{background:var(--sky)}
+.q .d{width:50px;height:54px;border-radius:14px;display:grid;place-content:center;text-align:center;background:var(--qc);flex:none}
+.q .d b{font-weight:900;font-stretch:112%;font-size:20px;line-height:1}.q .d i{font-style:normal;font-weight:800;font-stretch:62%;font-size:15px;line-height:1.05}
+.q strong{display:block;font-size:15.5px;line-height:1.25}.q span{font-size:14px;color:var(--muted)}
+.q .st{margin-left:auto;font-weight:600;font-size:13px;color:#000;background:var(--yellow);border-radius:99px;padding:4px 10px;white-space:nowrap}
+.rev{padding:24px 32px;display:flex;flex-direction:column;min-width:0}
+.rev h2{font-size:40px;letter-spacing:-.045em;margin:18px 0 18px}
+.rev dl{display:grid;grid-template-columns:120px 1fr;font-size:15.5px}
+.rev dt,.rev dd{padding:11px 0;border-top:1px solid var(--line)}.rev dt{color:var(--muted)}.rev dd{font-weight:600;margin:0}
+.dup{background:var(--yellow);border-radius:18px;padding:16px 18px;margin-top:18px;font-size:15px;line-height:1.4;display:flex;gap:16px;align-items:center}
+.rev .bar{margin-top:auto;display:flex;gap:10px}
+kbd{font:700 12px var(--text);background:rgba(255,255,255,.22);border-radius:6px;padding:3px 7px}.line kbd{background:var(--sky)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="mark" viewBox="0 0 64 64"><path fill="currentColor" d="M16 4h12a6 6 0 0 1 6 6v2a18 18 0 0 0 18 18h2a6 6 0 0 1 6 6v8a16 16 0 0 1-16 16H16A16 16 0 0 1 0 44V20A16 16 0 0 1 16 4Z"/><circle cx="51" cy="13" r="12" fill="var(--dot,#FAD606)"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.500"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7Z"/><path d="M10 20.500h4"/></symbol>
+  <symbol id="mk" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4V4Z"/></symbol>
+  <symbol id="look" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10.500h16M8.500 3v4M15.500 3v4"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></symbol>
+</defs></svg>
+
+<section class="frame" id="home" style="width:1280px">
+  <header class="top">
+    <a class="logo"><svg style="color:var(--violet)"><use href="#mark"/></svg>Event Radar</a>
+    <nav><a>Discover</a><a>Calendar</a><a>My dates</a></nav>
+    <div class="end"><a>বাংলা</a><a>Sign in</a><a class="btn">Create event</a></div>
+  </header>
+  <div class="hero notch right"><div class="cut"><span class="pill"><b>1–7</b><i>JAN</i></span></div>
+    <h1>This week<br>in Dhaka</h1>
+    <div class="search"><svg class="ico"><use href="#look"/></svg>Search events, hosts or places<a class="btn">Search</a></div>
+    <div class="week" aria-label="Events per day this week"><div><s style="--b:var(--pink)"></s><span><b>1</b><br>Fri</span></div><div><s style="--b:var(--yellow)"></s><s style="--b:var(--green)"></s><s style="--b:var(--pink)"></s><s style="--b:var(--orange)"></s><span><b>2</b><br>Sat</span></div><div><s style="--b:var(--green)"></s><s style="--b:var(--blue)"></s><span><b>3</b><br>Sun</span></div><div><s style="--b:var(--blue)"></s><span><b>4</b><br>Mon</span></div><div><span><b>5</b><br>Tue</span></div><div><s style="--b:var(--pink)"></s><s style="--b:var(--yellow)"></s><span><b>6</b><br>Wed</span></div><div><s style="--b:var(--orange)"></s><s style="--b:var(--blue)"></s><s style="--b:var(--green)"></s><span><b>7</b><br>Thu</span></div></div>
+  </div>
+  <div class="filters"><a class="chip on">All events</a><a class="chip">Hackathons</a><a class="chip">Meetups</a><a class="chip">Workshops</a><a class="chip">Conferences</a><a class="chip">Campus fests</a><a class="chip">Free entry</a></div>
+  <div class="bento">
+    <article class="ev notch c5 big" style="--card:var(--yellow)"><div class="cut"><span class="pill" style="--pc:var(--pink)"><b>02</b><i>JAN</i></span></div><p class="time">Saturday<br>9:00 AM</p><h3>Intra-campus code sprint</h3><p class="where">Aftabnagar, Dhaka</p><div class="foot"><span>84 going</span><span class="save on"><svg class="ico"><use href="#mk"/></svg></span></div></article>
+    <article class="ev notch c4" style="--card:var(--green)"><div class="cut"><span class="pill" style="--pc:var(--orange)"><b>03</b><i>JAN</i></span></div><p class="time">Sunday<br>5:30 PM</p><h3>Bangla on the web meetup</h3><p class="where">Banani, Dhaka</p><div class="foot"><span>32 going</span><span class="save"><svg class="ico"><use href="#mk"/></svg></span></div></article>
+    <article class="ev notch c3" style="--card:var(--blue)"><div class="cut"><span class="pill"><b>04</b><i>JAN</i></span></div><p class="time">Monday<br>6:00 PM</p><h3>Open source night</h3><p class="where">Online</p><div class="foot"><span>Free</span><span class="save"><svg class="ico"><use href="#mk"/></svg></span></div></article>
+    <article class="stub" style="--sc:var(--orange)"><div class="l"><i>JAN</i><b>07</b></div><div class="r"><h3>Robotics fest at the university field</h3><p class="where" style="margin-top:10px">Khulna, all day</p><div class="foot" style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-weight:600"><span>From ৳200</span><span class="btn line" style="height:44px">Remind me</span></div></div></article>
+    <article class="ev notch c5" style="--card:var(--pink);min-height:220px"><div class="cut"><span class="pill" style="--pc:var(--blue)"><b>06</b><i>JAN</i></span></div><p class="time">Wednesday<br>3:00 PM</p><h3>Photo walk workshop</h3><p class="where">Old Dhaka</p></article>
+  </div>
+  <footer><div class="cols"><div><h2 style="font-size:32px;max-width:9em">Never miss a good thing near you.</h2></div><div><b>Explore</b><a>Discover</a><a>Calendar</a><a>Cities</a></div><div><b>Hosts</b><a>Create event</a><a>Host guide</a></div><div><b>Event Radar</b><a>About</a><a>Privacy</a><a>Terms</a></div></div><div class="giant">Event Radar</div></footer>
+</section>
+
+<div class="row">
+<section class="frame phone" id="phome">
+  <header class="top"><a class="logo"><svg style="color:var(--violet)"><use href="#mark"/></svg>Event Radar</a><div class="end"><a>বাংলা</a><svg class="ico"><use href="#look"/></svg></div></header>
+  <div class="hero notch right"><div class="cut"><span class="pill sm"><b>1–7</b><i>JAN</i></span></div><h1>This week<br>in Dhaka</h1></div>
+  <div class="filters"><a class="chip on">All events</a><a class="chip">Hackathons</a><a class="chip">Meetups</a><a class="chip">Workshops</a></div>
+  <div class="list">
+    <article class="ev notch" style="--card:var(--yellow)"><div class="cut"><span class="pill" style="--pc:var(--pink)"><b>02</b><i>JAN</i></span></div><p class="time">Saturday<br>9:00 AM</p><h3>Intra-campus code sprint</h3><p class="where">Aftabnagar, Dhaka</p><div class="foot"><span>84 going</span><span class="save on"><svg class="ico"><use href="#mk"/></svg></span></div></article>
+    <article class="ev notch" style="--card:var(--green)"><div class="cut"><span class="pill" style="--pc:var(--orange)"><b>03</b><i>JAN</i></span></div><p class="time">Sunday<br>5:30 PM</p><h3>Bangla on the web meetup</h3><p class="where">Banani, Dhaka</p></article>
+  </div>
+  <div class="tabbar"><span class="on"><svg class="ico"><use href="#look"/></svg>Discover</span><span><svg class="ico"><use href="#cal"/></svg>Calendar</span><span><svg class="ico"><use href="#plus"/></svg>Create</span><span><svg class="ico"><use href="#user"/></svg>My dates</span></div>
+</section>
+
+<section class="frame phone" id="pevent">
+  <header class="top"><a class="logo"><svg style="color:var(--violet)"><use href="#mark"/></svg>Event Radar</a></header>
+  <div class="poster notch"><div class="cut"><span class="pill" style="--pc:var(--blue)"><b>06</b><i>JAN</i></span></div><h1>Photo walk workshop</h1></div>
+  <div class="info">
+    <div class="l"><svg class="ico"><use href="#cal"/></svg><span><b>Wednesday 6 January</b>3:00 PM to 6:00 PM</span></div>
+    <div class="l"><svg class="ico"><use href="#pin"/></svg><span><b>Old Dhaka</b>Open in Google Maps</span></div>
+  </div>
+  <div class="remind"><h3>Remind me</h3><label>1 day before<span class="sw on"></span></label><label>2 hours before<span class="sw on"></span></label><label>When it starts<span class="sw"></span></label></div>
+  <div class="act"><a class="btn">I'm going</a><a class="btn line">Share</a></div>
+</section>
+
+<section class="frame phone" id="pbangla">
+  <header class="top"><a class="logo"><svg style="color:var(--violet)"><use href="#mark"/></svg>Event Radar</a><div class="end"><a>English</a></div></header>
+  <div class="hero notch right" style="--card:var(--violet)"><div class="cut"><span class="pill sm"><b style="font-weight:800">১–৭</b><i>জানু</i></span></div><h1 style="font-size:50px;line-height:1.05;letter-spacing:-.02em">ঢাকায়<br>এই সপ্তাহে</h1></div>
+  <div class="filters"><a class="chip on">সব ইভেন্ট</a><a class="chip">হ্যাকাথন</a><a class="chip">মিটআপ</a><a class="chip">ওয়ার্কশপ</a></div>
+  <div class="list">
+    <article class="ev notch" style="--card:var(--orange)"><div class="cut"><span class="pill"><b style="font-weight:800">০২</b><i>জানু</i></span></div><p class="time">শনিবার<br>সকাল ৯টা</p><h3 style="line-height:1.15;letter-spacing:-.01em">আন্তঃক্যাম্পাস কোড স্প্রিন্ট</h3><p class="where">আফতাবনগর, ঢাকা</p><div class="foot"><span>প্রবেশ ৳২০০</span><span class="save"><svg class="ico"><use href="#mk"/></svg></span></div></article>
+  </div>
+</section>
+</div>
+
+<section class="frame admin" id="admin">
+  <aside class="side"><a class="logo"><svg style="color:var(--violet)"><use href="#mark"/></svg>Event Radar</a>
+    <a class="on">Review queue<em>4</em></a><a>Events<em>128</em></a><a>Hosts</a><a>Sources</a><a>Reminders</a><a>History</a></aside>
+  <div class="queue"><h2>Review queue</h2>
+    <div class="q on" style="--qc:var(--pink)"><div class="d"><b>06</b><i>JAN</i></div><div><strong>Photo walk workshop</strong><span>Old Dhaka</span></div><em class="st" style="font-style:normal">Maybe duplicate</em></div>
+    <div class="q" style="--qc:var(--yellow)"><div class="d"><b>09</b><i>JAN</i></div><div><strong>Robo-soccer qualifiers</strong><span>Khulna</span></div></div>
+    <div class="q" style="--qc:var(--blue)"><div class="d"><b>14</b><i>JAN</i></div><div><strong>Cloud study group</strong><span>Online</span></div></div>
+    <div class="q" style="--qc:var(--green)"><div class="d"><b>16</b><i>JAN</i></div><div><strong>Women in computing meetup</strong><span>Sylhet</span></div></div>
+  </div>
+  <div class="rev"><p style="color:var(--muted)">Sent 20 minutes ago by a host</p><h2>Photo walk workshop</h2>
+    <dl><dt>When</dt><dd>Wednesday 6 January, 3:00 PM</dd><dt>Where</dt><dd>Old Dhaka</dd><dt>Entry</dt><dd>৳200</dd><dt>Category</dt><dd>Workshop</dd><dt>Link</dt><dd>example.com/photo-walk</dd></dl>
+    <div class="dup"><span><b>This looks like “Old Dhaka photo walk”.</b><br>Same day, same area, similar title.</span><a class="btn light" style="margin-left:auto">Compare</a></div>
+    <div class="bar"><a class="btn">Approve <kbd>A</kbd></a><a class="btn line">Reject <kbd>X</kbd></a><a class="btn line">Edit <kbd>E</kbd></a></div>
+  </div>
+</section>
+</body></html>

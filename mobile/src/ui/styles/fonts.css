@@ -1,0 +1,28 @@
+/* The Bangla file is only fetched when a Bangla character is on screen. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('../../../../fonts/BricolageGrotesque-var-latin.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Archivo';
+  src: url('../../../../fonts/Archivo-var-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Anek Bangla';
+  src: url('../../../../fonts/AnekBangla-var-bengali.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: block;
+  unicode-range: U+0964-0965, U+0980-09F2, U+09F4-09FE, U+200C-200D;
+}
+@font-face {
+  font-family: 'Taka';
+  src: url('../../../../fonts/AnekBangla-taka-only.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: block;
+  unicode-range: U+09F3;
+}

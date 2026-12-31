@@ -1,81 +1,43 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { EventRepository } from '@/lib/data/event-repository';
-import { getRedisClient } from '@/lib/redis/client';
+import { siteUrl } from '@/lib/site';
+import { publicEvents } from '@/lib/events/source';
+import type { EventView } from '@/lib/events/types';
+import { en } from '@/i18n/en';
 
-export async function GET(request: NextRequest) {
+/** Public events for the Android app. The field names are the ones the app already reads. */
+const toJson = (e: EventView) => ({
+  id: e.id,
+  slug: e.slug,
+  title: e.title,
+  description: e.description,
+  start_time_utc: e.startsAt,
+  end_time_utc: e.endsAt,
+  format: e.online ? 'virtual' : 'in_person',
+  is_free: e.priceMin === 0 && e.priceMax === 0,
+  price_min_cents: e.priceMin * 100,
+  price_max_cents: e.priceMax * 100,
+  currency: 'BDT',
+  status: e.cancelled ? 'cancelled' : 'published',
+  website_url: `${siteUrl()}/e/${e.slug}`,
+  registration_url: e.registrationUrl,
+  category: { slug: e.category, name: en.category[e.category] },
+  location: e.online ? null : { venue_name: e.venue ?? e.area, city: e.city ? en.cities[e.city] : null },
+  organizer: e.host ? { name: e.host.name } : null,
+});
+
+const headers = { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300', 'Access-Control-Allow-Origin': '*' };
+
+export async function GET(request: Request) {
+  const q = new URL(request.url).searchParams;
+  const limit = Math.min(Math.max(Math.trunc(Number(q.get('limit') ?? 30)) || 30, 1), 100);
   try {
-    const { searchParams } = new URL(request.url);
-    const format = searchParams.get('format') || undefined;
-    const category = searchParams.get('category') || undefined;
-    const priority = searchParams.get('priority') || undefined;
-    const isFree = searchParams.get('is_free') === 'true' ? true : undefined;
-    const q = searchParams.get('q') || undefined;
-    const limit = parseInt(searchParams.get('limit') || '50', 10);
-    const cursor = searchParams.get('cursor') || undefined;
-    const showEnded = searchParams.get('show_ended') === 'true';
-
-    // Check Upstash Redis Cache
-    const redis = getRedisClient();
-    const cacheKey = `events:${request.url}`;
-
-    if (redis) {
-      try {
-        const cached = await redis.get(cacheKey);
-        if (cached) {
-          return NextResponse.json(cached, {
-            headers: {
-              'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
-              'X-Cache': 'HIT',
-              'X-Powered-By': 'Upstash Redis',
-            },
-          });
-        }
-      } catch (cacheErr) {
-        // Fallthrough if cache read fails
-        console.warn('Redis cache read error:', cacheErr);
-      }
-    }
-
-    const data = await EventRepository.getEvents({
-      format,
-      category,
-      priority,
-      is_free: isFree,
-      q,
-      limit,
-      cursor,
-      show_ended: showEnded,
-    });
-
-    const responseBody = {
-      data: data.events,
-      pagination: {
-        has_more: data.has_more,
-        next_cursor: data.next_cursor,
-      },
-    };
-
-    // Store in Upstash Redis for 60 seconds
-    if (redis) {
-      try {
-        await redis.set(cacheKey, responseBody, { ex: 60 });
-      } catch (cacheWriteErr) {
-        console.warn('Redis cache write error:', cacheWriteErr);
-      }
-    }
-
-    return NextResponse.json(responseBody, {
-      headers: {
-        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
-        'X-Cache': 'MISS',
-        'X-Powered-By': 'Upstash Redis',
-      },
-    });
-  } catch (err: unknown) {
-    const errorMessage = err instanceof Error ? err.message : 'Internal Server Error';
-    return NextResponse.json(
-      { error: { code: 'INTERNAL_ERROR', message: errorMessage } },
-      { status: 500 }
-    );
+    const events = await publicEvents(new Date());
+    // The cursor is the last event of the page before. If it is gone, start again rather than end early.
+    const start = events.findIndex((e) => e.id === q.get('cursor')) + 1;
+    const page = events.slice(start, start + limit);
+    const more = start + limit < events.length;
+    return Response.json({ data: page.map(toJson), pagination: { has_more: more, next_cursor: more ? page.at(-1)?.id : null } }, { headers });
+  } catch (error) {
+    console.error('events api', error);
+    return Response.json({ error: { code: 'UNAVAILABLE', message: 'Events could not be loaded.' } }, { status: 503 });
   }
 }

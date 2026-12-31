@@ -1,1 +1,25 @@
-import { MetadataRoute } from "next"; import { SEED_EVENTS } from "@/lib/data/seed-events"; export default function sitemap(): MetadataRoute.Sitemap { const baseUrl = "https://eventradar.dev"; const staticRoutes: MetadataRoute.Sitemap = [ { url: baseUrl, lastModified: new Date(), changeFrequency: "daily", priority: 1.0 }, { url: baseUrl + "/submit", lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 }, { url: baseUrl + "/?category=exams", lastModified: new Date(), changeFrequency: "daily", priority: 0.9 }, { url: baseUrl + "/?category=hackathons", lastModified: new Date(), changeFrequency: "daily", priority: 0.9 }, { url: baseUrl + "/?category=meetups", lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 }, { url: baseUrl + "/?category=conferences", lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 } ]; const eventRoutes: MetadataRoute.Sitemap = SEED_EVENTS.map((evt) => ({ url: baseUrl + "/events/" + evt.slug, lastModified: new Date(evt.updated_at || evt.created_at), changeFrequency: "weekly", priority: 0.7 })); return [...staticRoutes, ...eventRoutes]; }
+import type { MetadataRoute } from 'next';
+import { landingPath, PLACES, worthIndexing, type Landing } from '@/lib/events/places';
+import { publicEvents } from '@/lib/events/source';
+import { PUBLIC_CATEGORIES } from '@/lib/events/types';
+import { languages } from '@/lib/seo';
+import { siteUrl } from '@/lib/site';
+
+/** Made when asked for, so an event is in it within a minute of being published. */
+export const dynamic = 'force-dynamic';
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const now = new Date();
+  const events = (await publicEvents(now)).filter((e) => !e.id.startsWith('sample-') && !e.cancelled && new Date(e.endsAt) >= now);
+  const landings = PLACES.flatMap((place): Landing[] => [{ place }, ...PUBLIC_CATEGORIES.map((category) => ({ place, category }))]).filter((l) => worthIndexing(l, events, now));
+  const paths: [path: string, often: 'daily' | 'monthly'][] = [
+    ['/', 'daily'], ['/team', 'monthly'], ['/about', 'monthly'], ['/terms', 'monthly'], ['/privacy', 'monthly'],
+    ...landings.map((l): [string, 'daily'] => [landingPath(l), 'daily']),
+    ...events.map((e): [string, 'daily'] => [`/e/${e.slug}`, 'daily']),
+  ];
+  const full = (path: string) => siteUrl() + path;
+  return paths.flatMap(([path, changeFrequency]) => {
+    const both = Object.fromEntries(Object.entries(languages(path)).map(([lang, p]) => [lang, full(p)]));
+    return [languages(path).en, languages(path).bn].map((p) => ({ url: full(p), changeFrequency, alternates: { languages: both } }));
+  });
+}
