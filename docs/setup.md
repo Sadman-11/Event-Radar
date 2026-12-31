@@ -25,7 +25,7 @@ In Supabase, under Authentication, URL Configuration:
 
 Supabase's own email service only writes to people in your Supabase organisation. For everybody else, do one of these, or both:
 
-- **Google.** Create an OAuth client in Google Cloud and enter it under Authentication, Sign In / Providers, Google. The Google button then appears by itself, within ten minutes.
+- **Google.** In Google Cloud, set up the Google Auth Platform (audience: external) with the site's home, `/privacy` and `/terms` addresses under Branding. Create a client of the type "Web application" with one redirect address, `https://YOUR-PROJECT.supabase.co/auth/v1/callback`. Enter its ID and secret in Supabase under Authentication, Sign In / Providers, Google. Then choose "Publish app" under Audience, or only the testers you list can sign in. The button appears on the site by itself, within ten minutes.
 - **Your own email sender.** Under Authentication, Emails, SMTP Settings, enter a sender. With Gmail that is `smtp.gmail.com`, port 465, your address, and an app password.
 
 Then change the link in the "Magic Link" and "Confirm signup" templates, so it also works when the email is opened in another browser:
@@ -49,7 +49,14 @@ where id = (select id from auth.users where email = 'you@example.com');
 - **Database:** the Supabase project `wdeomhvcaamlxhmxviob`, in Singapore. The site runs in Singapore too (`regions` in `vercel.json`).
 - **Settings on Vercel, production only:** `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`. A change needs a new deploy.
 - **Deploying:** `vercel deploy --prod` from this folder. The project is not connected to GitHub, so a push does not deploy. `.vercelignore` decides what is uploaded; it replaces `.gitignore` there.
+- **Google sign-in:** the Google Cloud project `sanguine-willow-404406`, client "Event Radar website".
 - **Left out of the live site:** `/admin` and `/submit`, which only ever saved to the visitor's own browser, and `/styleguide`, which shows made-up events.
+
+## Being found by search engines
+
+- `/sitemap.xml` lists the pages worth finding, and an event joins it within a minute of being published. City and type pages such as `/dhaka/hackathons` only join, and only allow indexing, while they have a public event of their own. Team events never do.
+- To tell Google about the site, add it in Google Search Console with the "URL prefix" and "HTML tag" options, set the code as `GOOGLE_SITE_VERIFICATION` on Vercel, deploy, verify, and send in `sitemap.xml`. Bing works the same way with `BING_SITE_VERIFICATION`.
+- Share cards are at `/og/{en|bn}/{page}.png`. When their design changes, raise `CARD_VERSION` in `src/lib/seo.ts`, because social sites keep the old picture for weeks. Facebook's Sharing Debugger fetches a page again at once.
 
 ## Who can see what
 

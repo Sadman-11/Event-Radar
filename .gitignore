@@ -46,3 +46,6 @@ pnpm-debug.log*
 
 # Local links into .agents/skills; `npx skills` makes them again
 /.claude/skills/
+
+# Google's downloaded sign-in secret. It belongs in Supabase and a password manager, never here.
+client_secret*.json

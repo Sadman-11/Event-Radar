@@ -2,27 +2,28 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ButtonLink, buttonClass, chipClass } from '@/components/ds/button';
 import { DatePill } from '@/components/ds/date-pill';
-import { EventCard, EventRow, TicketCard } from '@/components/ds/event-card';
+import { EventRow } from '@/components/ds/event-card';
 import { MagnifyingGlassIcon } from '@/components/ds/icons';
 import { NotchCard } from '@/components/ds/notch-card';
 import { WeekChart } from '@/components/ds/week-chart';
+import { EventGrid } from '@/components/event/event-grid';
 import { FilterSheet } from '@/components/site/filters';
+import { JsonLd } from '@/components/site/json-ld';
+import { landingMeta } from '@/components/site/landing';
+import { CityLinks, TypeLinks } from '@/components/site/places';
 import { Shell } from '@/components/site/shell';
 import { bnInCity } from '@/i18n/bn';
 import { fill, getMessages, href, type Locale } from '@/i18n';
-import { placeEvents } from '@/lib/events/layout';
 import { filterQuery, homeData, parseFilters, teamEvents } from '@/lib/events/query';
-import { sampleEventsEnabled } from '@/lib/events/sample';
 import { PUBLIC_CATEGORIES } from '@/lib/events/types';
 import { dayStart, formatDay, formatNumber, isWeekend } from '@/lib/format';
+import { pageMeta, SITE_NAME } from '@/lib/seo';
+import { GITHUB_URL, siteUrl } from '@/lib/site';
 
 type Props = {
   params: Promise<{ locale: Locale }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
-
-const md = { 6: 'md:col-span-6', 12: 'md:col-span-12' } as const;
-const xl = { 3: 'xl:col-span-3', 4: 'xl:col-span-4', 5: 'xl:col-span-5', 7: 'xl:col-span-7' } as const;
 
 function headline(city: string, locale: Locale): [string, string] {
   const t = getMessages(locale);
@@ -31,9 +32,31 @@ function headline(city: string, locale: Locale): [string, string] {
   return ['This week', `in ${name}`];
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return { title: headline('dhaka', locale).join(' '), alternates: { canonical: href(locale, '/'), languages: { en: '/', bn: '/bn' } } };
+  const t = getMessages(locale).seo;
+  const f = parseFilters(await searchParams);
+  // The layout's title template skips a page in its own folder, so this one adds the name itself.
+  const home = { locale, path: '/', title: `${t.home} | ${SITE_NAME}`, absolute: true, description: t.homeBody, card: 'home' };
+  // A search or a single day is only of use to the person who asked for it.
+  if (f.q || f.day || f.range || f.price || f.place) return pageMeta({ ...home, index: false });
+  // A city or a type has a page of its own, and that is the one to find.
+  if (!f.city && !f.category) return pageMeta(home);
+  return landingMeta(locale, { place: f.city === 'all' ? 'bangladesh' : (f.city ?? 'dhaka'), category: f.category });
+}
+
+/** Who runs the site and how to search it. */
+function siteData() {
+  const url = siteUrl();
+  return {
+    '@graph': [
+      {
+        '@type': 'WebSite', '@id': `${url}/#website`, url, name: SITE_NAME, alternateName: ['EventRadar', 'ইভেন্ট রাডার'], inLanguage: ['en', 'bn'], publisher: { '@id': `${url}/#organization` },
+        potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: `${url}/?q={search_term_string}` }, 'query-input': 'required name=search_term_string' },
+      },
+      { '@type': 'Organization', '@id': `${url}/#organization`, name: SITE_NAME, url, logo: `${url}/brand/icon-512.png`, sameAs: [GITHUB_URL] },
+    ],
+  };
 }
 
 export default async function HomePage({ params, searchParams }: Props) {
@@ -42,7 +65,6 @@ export default async function HomePage({ params, searchParams }: Props) {
   const now = new Date();
   const filters = parseFilters(await searchParams);
   const { week, events, otherCities } = await homeData(filters, now);
-  const placed = placeEvents(events);
   const team = (await teamEvents(now)).filter((e) => !e.cancelled).slice(0, 3);
   const filtered = Boolean(filters.category || filters.day || filters.range || filters.price || filters.place || filters.q);
   const weekend = filtered ? [] : week.filter((d) => isWeekend(d.key)).flatMap((d) => d.events);
@@ -64,6 +86,7 @@ export default async function HomePage({ params, searchParams }: Props) {
 
   return (
     <Shell locale={locale} path={filterQuery(filters)} active="discover">
+      {!filtered && !filters.city && <JsonLd data={siteData()} />}
       <div className="mx-auto max-w-[1440px] px-3.5 md:px-10">
         <NotchCard
           as="section"
@@ -132,24 +155,7 @@ export default async function HomePage({ params, searchParams }: Props) {
             <h2 id="list-title" className={filtered ? 'text-[32px] [overflow-wrap:anywhere]' : 'sr-only'}>{listTitle}</h2>
             {filtered && <ButtonLink variant="line" size="sm" href={href(locale, '/')}>{t.home.showAll}</ButtonLink>}
           </div>
-          {placed.length === 0 ? (
-            <div className="grid justify-items-start gap-4 rounded-panel bg-paper px-6 py-10 md:px-11 md:py-14">
-              <h3 className="text-[44px]">{t.empty.title}</h3>
-              <p className="max-w-[32em] text-[18px]">{filtered ? t.empty.filtered : t.empty.none}</p>
-              <ButtonLink variant="brand" href={href(locale, '/create')}>{t.empty.cta}</ButtonLink>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-12 md:gap-4.5">
-              {placed.map(({ event, shape, md: m, xl: x }) =>
-                shape === 'ticket' ? (
-                  <TicketCard key={event.id} event={event} locale={locale} now={now} className={`${md[m]} ${xl[x]}`} />
-                ) : (
-                  <EventCard key={event.id} event={event} locale={locale} now={now} big={shape === 'big'} className={`${md[m]} ${xl[x]}`} />
-                ),
-              )}
-            </div>
-          )}
-          {placed.length > 0 && sampleEventsEnabled() && <p className="mt-4 text-[14px] text-muted">{t.sample}</p>}
+          <EventGrid events={events} locale={locale} now={now} empty={filtered ? t.empty.filtered : t.empty.none} />
         </section>
 
         {weekend.length > 0 && (
@@ -161,19 +167,14 @@ export default async function HomePage({ params, searchParams }: Props) {
           </section>
         )}
 
-        {!filtered && otherCities.length > 0 && (
-          <section aria-labelledby="cities-title" className="mt-12 md:mt-18">
-            <h2 id="cities-title" className="mb-5 text-[32px] md:text-[44px]">{t.home.cities}</h2>
-            <ul className="flex flex-wrap gap-3">
-              {otherCities.map(({ city, count }) => (
-                <li key={city}>
-                  <Link href={href(locale, filterQuery({ city, range: 'month' }))} className="flex min-h-16 items-center gap-3 rounded-full bg-paper px-6 py-4 transition-transform duration-150 active:scale-[0.98]">
-                    <span className="font-display text-[22px] leading-none font-extrabold tracking-[-0.03em]">{t.cities[city]}</span>
-                    <span className="text-muted">{count === 1 ? t.event.countOne : fill(t.event.countMany, { count: formatNumber(count, locale) })}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+        {!filtered && (
+          <section aria-labelledby="browse-title" className="mt-12 md:mt-18">
+            <h2 id="browse-title" className="mb-3 text-[32px] md:text-[44px]">{t.seo.browse}</h2>
+            <p className="mb-6 max-w-[38em] text-[18px]">{t.seo.browseBody}</p>
+            <TypeLinks locale={locale} place="bangladesh" />
+            <div className="mt-4 md:mt-5">
+              <CityLinks locale={locale} counts={Object.fromEntries(otherCities.map((c) => [c.city, c.count]))} />
+            </div>
           </section>
         )}
       </div>

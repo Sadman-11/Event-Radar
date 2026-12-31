@@ -5,8 +5,11 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Event Radar',
     short_name: 'Event Radar',
-    description: 'Find events near you in Bangladesh and get reminded in time.',
+    description: 'See the events you and your teammates are going to, and find public ones across Bangladesh.',
+    id: '/',
     start_url: '/',
+    lang: 'en',
+    categories: ['events', 'education', 'productivity'],
     display: 'standalone',
     background_color: COLORS.sky,
     theme_color: COLORS.sky,

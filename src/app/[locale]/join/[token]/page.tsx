@@ -8,13 +8,19 @@ import { NotchCard } from '@/components/ds/notch-card';
 import { Shell } from '@/components/site/shell';
 import { fill, getMessages, href, type Locale } from '@/i18n';
 import { formatNumber } from '@/lib/format';
+import { cardUrl, SITE_NAME } from '@/lib/seo';
 import { sessionClient } from '@/lib/supabase/server';
 import { getViewer } from '@/lib/viewer';
 
 type Props = { params: Promise<{ locale: Locale; token: string }> };
 
-// The address is the key to the team, so it stays out of search engines and other sites' logs.
-export const metadata: Metadata = { title: 'Event Radar', robots: { index: false }, referrer: 'no-referrer' };
+// The address is the key to the team, so it stays out of search engines and other sites' logs, and out of these tags.
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  const { invited: title, invitedBody: description } = getMessages(locale).seo;
+  const images = [{ url: cardUrl(locale, 'join'), width: 1200, height: 630, alt: title }];
+  return { title, description, robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: { type: 'website', siteName: SITE_NAME, title, description, images }, twitter: { card: 'summary_large_image', title, description, images } };
+}
 
 export default async function JoinPage({ params }: Props) {
   const { locale, token } = await params;

@@ -27,3 +27,8 @@
 /.mcp.json
 /skills-lock.json
 *.tsbuildinfo
+
+/scripts
+
+# Google's downloaded sign-in secret. It belongs in Supabase and a password manager, never here.
+client_secret*.json

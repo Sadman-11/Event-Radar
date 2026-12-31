@@ -1,19 +1,24 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { chipClass } from '@/components/ds/button';
 import { EventCard, placeText, priceText } from '@/components/ds/event-card';
 import { CalendarBlankIcon, LockSimpleIcon, MapPinIcon, SealCheckIcon, TicketIcon, UsersIcon, VideoCameraIcon } from '@/components/ds/icons';
 import { Notice } from '@/components/ds/notice';
 import { EventActions } from '@/components/event/actions';
 import { EventPoster } from '@/components/event/poster';
+import { breadcrumbs, JsonLd } from '@/components/site/json-ld';
 import { Shell } from '@/components/site/shell';
 import { fill, getMessages, href, type Locale } from '@/i18n';
 import { googleCalendarUrl, outlookCalendarUrl, venueText } from '@/lib/calendar/links';
+import { landingPath, landingText, type Landing } from '@/lib/events/places';
 import { getEvent, similarEvents } from '@/lib/events/query';
 import { getTeam } from '@/lib/events/source';
 import { sampleEventsEnabled } from '@/lib/events/sample';
 import { eventState, type EventView } from '@/lib/events/types';
 import { formatDay, formatNumber, formatTime } from '@/lib/format';
+import { pageMeta, shorten, SITE_NAME } from '@/lib/seo';
 import { siteUrl } from '@/lib/site';
 
 type Props = { params: Promise<{ locale: Locale; slug: string }> };
@@ -24,22 +29,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!event) return {};
   const t = getMessages(locale);
   const start = new Date(event.startsAt);
-  const description = `${formatDay(start, locale)}, ${event.allDay ? t.event.allDay : formatTime(start, locale)}. ${placeText(event, t, locale)}.`;
-  return {
-    title: event.title,
-    description,
-    alternates: { canonical: href(locale, `/e/${slug}`), languages: { en: `/e/${slug}`, bn: `/bn/e/${slug}` } },
-    openGraph: { title: event.title, description, url: href(locale, `/e/${slug}`) },
-    robots: event.id.startsWith('sample-') || event.teamOnly ? { index: false } : undefined,
-  };
+  const facts = `${formatDay(start, locale)}, ${event.allDay ? t.event.allDay : formatTime(start, locale)}. ${placeText(event, t, locale)}. ${priceText(event, t, locale)}.`;
+  return pageMeta({ locale, path: `/e/${slug}`, title: event.title, description: shorten(`${facts} ${event.description}`), index: !event.id.startsWith('sample-') && !event.teamOnly });
 }
 
-function structuredData(event: EventView, url: string, city: string | null) {
+function structuredData(event: EventView, url: string, city: string | null, full: boolean) {
+  const offer = { priceCurrency: 'BDT', url: event.registrationUrl ?? url, availability: `https://schema.org/${full ? 'SoldOut' : 'InStock'}` };
   return {
-    '@context': 'https://schema.org',
     '@type': 'Event',
     name: event.title,
-    description: event.description,
+    ...(event.description ? { description: event.description } : {}),
+    image: [event.imageUrl ?? `${url}/opengraph-image`],
+    inLanguage: event.titleLang,
+    isAccessibleForFree: event.priceMax === 0,
     startDate: event.startsAt,
     endDate: event.endsAt,
     url,
@@ -48,9 +50,9 @@ function structuredData(event: EventView, url: string, city: string | null) {
     eventAttendanceMode: `https://schema.org/${event.online ? 'OnlineEventAttendanceMode' : 'OfflineEventAttendanceMode'}`,
     location: event.online
       ? { '@type': 'VirtualLocation', url }
-      : { '@type': 'Place', name: event.venue ?? event.area ?? city, address: { '@type': 'PostalAddress', addressLocality: city, addressCountry: 'BD' } },
+      : { '@type': 'Place', name: event.venue ?? event.area ?? city ?? 'Bangladesh', address: { '@type': 'PostalAddress', ...(event.area ? { streetAddress: event.area } : {}), ...(city ? { addressLocality: city } : {}), addressCountry: 'BD' } },
     ...(event.host ? { organizer: { '@type': 'Organization', name: event.host.name } } : {}),
-    offers: { '@type': 'Offer', price: event.priceMin, priceCurrency: 'BDT', url: event.registrationUrl ?? url },
+    offers: event.priceMax > event.priceMin ? { '@type': 'AggregateOffer', lowPrice: event.priceMin, highPrice: event.priceMax, ...offer } : { '@type': 'Offer', price: event.priceMin, ...offer },
   };
 }
 
@@ -83,10 +85,13 @@ export default async function EventPage({ params }: Props) {
   const team = await getTeam();
   const left = event.capacity === null ? null : event.capacity - event.going;
   const maps = `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: venueText(event, city) })}`;
+  const place = event.city ?? 'bangladesh';
+  const lists: Landing[] = [{ place }, { place, category: event.category }];
+  const steps: [string, string][] = [[SITE_NAME, siteUrl() + href(locale, '/')], ...lists.map((l): [string, string] => [landingText(l, locale).title, siteUrl() + href(locale, landingPath(l))]), [event.title, url]];
 
   return (
     <Shell locale={locale} path={`/e/${slug}`} tabBar={false}>
-      {!event.teamOnly && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(event, url, city)).replace(/</g, '\\u003c') }} />}
+      {!event.teamOnly && <JsonLd data={{ '@graph': [structuredData(event, url, city, state === 'full'), breadcrumbs(steps)] }} />}
       <div className="mx-auto grid max-w-[1440px] gap-x-12 gap-y-6 px-3.5 md:px-10 lg:grid-cols-[minmax(0,7fr)_minmax(340px,5fr)] lg:gap-y-10">
         <EventPoster event={event} locale={locale} />
 
@@ -161,6 +166,9 @@ export default async function EventPage({ params }: Props) {
           {sampleEventsEnabled() && <p className="mt-4 text-[14px] text-muted">{t.sample}</p>}
         </section>
       )}
+      <nav aria-label={t.footer.explore} className="mx-auto mt-6 flex max-w-[1440px] flex-wrap gap-2 px-3.5 md:gap-2.5 md:px-10">
+        {lists.map((l) => <Link key={landingPath(l)} href={href(locale, landingPath(l))} className={chipClass(false)}>{landingText(l, locale).title}</Link>)}
+      </nav>
     </Shell>
   );
 }

@@ -1,13 +1,27 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ButtonLink } from '@/components/ds/button';
+import { landingMeta, LandingPage } from '@/components/site/landing';
 import { Shell } from '@/components/site/shell';
 import { getMessages, href, type Locale } from '@/i18n';
+import { parseLanding } from '@/lib/events/places';
+
+type Props = { params: Promise<{ locale: Locale; rest: string[] }> };
 
 /** Pages the navigation already points to, which later phases build. Each one leaves this list when it exists. */
 const PLANNED: Record<string, 'calendar' | 'me' | 'create' | undefined> = { calendar: 'calendar', me: 'me', create: 'create' };
 
-export default async function RestPage({ params }: { params: Promise<{ locale: Locale; rest: string[] }> }) {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, rest } = await params;
+  const landing = parseLanding(rest);
+  if (!landing) return { title: getMessages(locale).soon.title, robots: { index: false } };
+  return landingMeta(locale, landing);
+}
+
+export default async function RestPage({ params }: Props) {
+  const { locale, rest } = await params;
+  const landing = parseLanding(rest);
+  if (landing) return <LandingPage locale={locale} landing={landing} />;
   const path = rest.join('/');
   if (!(path in PLANNED)) notFound();
   const t = getMessages(locale).soon;

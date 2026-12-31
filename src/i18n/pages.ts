@@ -64,3 +64,36 @@ export const terms: Record<Locale, TextPage> = {
     link: 'গিটহাবে জিজ্ঞাসা করুন',
   },
 };
+
+export const privacy: Record<Locale, TextPage> = {
+  en: {
+    title: 'Privacy',
+    lead: 'Last changed on 31 December 2026. This is what Event Radar keeps about you, and who can see it.',
+    sections: [
+      ['Looking around', 'You can look through public events without an account. There are no ads and no trackers on the site.'],
+      ['When you sign in', 'We keep your email address and your name. If you use Google, it also gives us the address of your profile picture. We never see your Google password, and we cannot open your mail, contacts or calendar.'],
+      ['What you add', 'We keep your teams, the events you say you are going to, and the events you save.'],
+      ['Who can see it', 'Your teammates see your name and the events you are going to. Everyone else sees only how many people are going. Saved events are yours alone. Nobody else sees your email address on the site.'],
+      ['Where it is kept', 'The database is with Supabase in Singapore, and the website runs on Vercel. Like any web host, they keep short technical records of visits. We do not sell your details or give them to anyone else.'],
+      ['On your device', 'The site uses cookies only to keep you signed in, and remembers whether you chose the dark theme. In the Android app, your own dates stay on your phone.'],
+      ['Deleting it', 'You can delete your account on the account page. Your name, email address and saved events are deleted for good, and you leave your teams. Events you added for a team stay with it.'],
+      ['Questions', 'Ask on GitHub. Anyone can read what is written there, so leave out private details.'],
+    ],
+    link: 'Ask on GitHub',
+  },
+  bn: {
+    title: 'গোপনীয়তা',
+    lead: 'সর্বশেষ পরিবর্তন ৩১ ডিসেম্বর ২০২৬। ইভেন্ট রাডার আপনার সম্পর্কে কী রাখে, আর কে তা দেখতে পায়, এখানে লেখা আছে।',
+    sections: [
+      ['শুধু দেখলে', 'অ্যাকাউন্ট ছাড়াই সবার জন্য খোলা ইভেন্ট দেখতে পারেন। সাইটে কোনো বিজ্ঞাপন বা ট্র্যাকার নেই।'],
+      ['সাইন ইন করলে', 'আমরা আপনার ইমেইল ঠিকানা ও নাম রাখি। গুগল দিয়ে সাইন ইন করলে গুগল আপনার প্রোফাইল ছবির ঠিকানাও দেয়। আমরা আপনার গুগল পাসওয়ার্ড দেখতে পাই না, আর আপনার মেইল, কন্টাক্ট বা ক্যালেন্ডার খুলতে পারি না।'],
+      ['আপনি যা যোগ করেন', 'আপনার টিম, যেসব ইভেন্টে যাচ্ছেন বলে জানান, আর যেসব ইভেন্ট সেভ করেন, সেগুলো আমরা রাখি।'],
+      ['কে দেখতে পায়', 'টিমের সবাই আপনার নাম ও আপনি কোন ইভেন্টে যাচ্ছেন তা দেখতে পায়। অন্যরা শুধু কতজন যাচ্ছে সেই সংখ্যা দেখে। সেভ করা ইভেন্ট শুধু আপনিই দেখেন। সাইটে আর কেউ আপনার ইমেইল ঠিকানা দেখতে পায় না।'],
+      ['কোথায় থাকে', 'ডেটাবেস থাকে সিঙ্গাপুরে, সুপাবেসে। ওয়েবসাইট চলে ভার্সেলে। যেকোনো ওয়েব হোস্টের মতো তারাও অল্প সময়ের জন্য ভিজিটের কারিগরি তথ্য রাখে। আমরা আপনার তথ্য বিক্রি করি না, অন্য কাউকে দিইও না।'],
+      ['আপনার ডিভাইসে', 'আপনাকে সাইন ইন রাখতেই শুধু কুকি ব্যবহার হয়, আর গাঢ় থিম বেছেছেন কি না তা মনে রাখা হয়। অ্যান্ড্রয়েড অ্যাপে আপনার নিজের তারিখ আপনার ফোনেই থাকে।'],
+      ['মুছে ফেলা', 'অ্যাকাউন্ট পাতা থেকে অ্যাকাউন্ট মুছতে পারেন। আপনার নাম, ইমেইল ঠিকানা ও সেভ করা ইভেন্ট একেবারে মুছে যাবে, আর আপনি সব টিম থেকে বাদ যাবেন। টিমের জন্য যোগ করা ইভেন্ট টিমেই থাকবে।'],
+      ['প্রশ্ন', 'গিটহাবে জিজ্ঞাসা করুন। সেখানে সবাই পড়তে পারে, তাই ব্যক্তিগত তথ্য লিখবেন না।'],
+    ],
+    link: 'গিটহাবে জিজ্ঞাসা করুন',
+  },
+};

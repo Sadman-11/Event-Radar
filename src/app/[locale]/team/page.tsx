@@ -16,6 +16,7 @@ import { supabaseEnv } from '@/lib/supabase/env';
 import { getViewer } from '@/lib/viewer';
 import { sampleEventsEnabled } from '@/lib/events/sample';
 import { addDays, dayKey, formatNumber } from '@/lib/format';
+import { pageMeta } from '@/lib/seo';
 
 type Props = {
   params: Promise<{ locale: Locale }>;
@@ -24,8 +25,10 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  // Who is going where is the team's own business, so search engines stay out.
-  return { title: getMessages(locale).team.title, robots: { index: false } };
+  const t = getMessages(locale).team;
+  // Visitors get an invitation to start a team, which is worth finding. Who is going where is the team's own business.
+  const visitor = !sampleEventsEnabled() && !(await getViewer());
+  return pageMeta({ locale, path: '/team', title: visitor ? t.outTitle : t.title, description: t.outBody, card: 'team', index: visitor });
 }
 
 export default async function TeamPage({ params, searchParams }: Props) {

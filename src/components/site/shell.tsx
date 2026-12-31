@@ -4,7 +4,7 @@ import { AccountLink } from '@/components/account/account-link';
 import { ButtonLink } from '@/components/ds/button';
 import { CalendarBlankIcon, MagnifyingGlassIcon, PlusIcon, UserIcon, UsersIcon } from '@/components/ds/icons';
 import { Logo } from '@/components/ds/logo';
-import { getMessages, href, type Locale } from '@/i18n';
+import { fill, getMessages, href, type Locale } from '@/i18n';
 import { GITHUB_URL } from '@/lib/site';
 import { ThemeToggle } from './theme-toggle';
 
@@ -100,16 +100,19 @@ function Footer({ locale, path, clear }: { locale: Locale; path: string; clear: 
     <footer className={`on-violet mt-18 overflow-hidden rounded-t-panel bg-violet px-5 pt-10 text-white md:px-10 md:pt-11 ${clear}`}>
       <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-8 md:grid-cols-[2fr_1fr_1fr_1fr]">
         <p className="col-span-2 max-w-[9em] font-display text-[32px] leading-none font-extrabold tracking-[-0.03em] text-balance md:col-span-1">{t.line}</p>
-        {group(t.explore, [['/', m.nav.discover], ['/team', m.nav.team], ['/?range=weekend', m.home.weekend], ['/?city=all', m.filters.allCities]])}
-        {group(t.about, [['/about', t.aboutPage], ['/terms', t.terms], [GITHUB_URL, t.github]])}
+        {group(t.explore, [['/', m.nav.discover], ['/team', m.nav.team], ['/?range=weekend', m.home.weekend], ['/bangladesh', fill(m.places.events, { place: m.places.bangladesh })]])}
+        {group(t.about, [['/about', t.aboutPage], ['/terms', t.terms], ['/privacy', t.privacy], [GITHUB_URL, t.github]])}
         <div>
           <p className="mb-1.5 font-bold">{t.language}</p>
           <LanguageSwitch locale={locale} path={path} className="px-0!" />
         </div>
       </div>
-      <p aria-hidden lang="en" className="mx-auto mt-8 -mb-[0.13em] -ml-[0.03em] max-w-[1400px] font-display text-[16.9vw] leading-[0.8] font-extrabold tracking-[-0.025em] whitespace-nowrap min-[1440px]:text-[248px]">
-        Event Radar
-      </p>
+      {/* As wide as the content above it: 19.63 is 100 divided by the width of these letters in em. */}
+      <div aria-hidden className="@container mx-auto mt-8 max-w-[1360px]">
+        <p lang="en" className="-mb-[0.13em] -ml-[0.031em] font-display text-[19.63cqi] leading-[0.8] font-extrabold tracking-[-0.025em] whitespace-nowrap [font-variation-settings:'opsz'_96]">
+          Event Radar
+        </p>
+      </div>
     </footer>
   );
 }

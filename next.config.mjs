@@ -5,7 +5,7 @@ const nextConfig = {
   agentRules: false,
   devIndicators: false,
   // Fonts for generated share images are read from disk at request time.
-  outputFileTracingIncludes: { '/[locale]/**': ['./fonts/share/*.ttf'] },
+  outputFileTracingIncludes: { '/[locale]/**': ['./fonts/share/*.ttf'], '/og/**': ['./fonts/share/*.ttf'] },
   // The old admin and submit pages keep everything in the visitor's own browser, so on a live
   // site a submission would reach nobody. Closed there until Phases 4 and 6 replace them.
   async redirects() {
