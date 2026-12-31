@@ -38,3 +38,11 @@ pnpm-debug.log*
 *.aab
 *.keystore
 *.jks
+
+# Hosting link and downloaded settings
+/.vercel
+.env*
+!.env.example
+
+# Local links into .agents/skills; `npx skills` makes them again
+/.claude/skills/

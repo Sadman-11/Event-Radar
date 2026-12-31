@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Button, chipClass } from '@/components/ds/button';
 import { DatePill } from '@/components/ds/date-pill';
@@ -166,8 +167,9 @@ function Everything({ locale }: { locale: Locale }) {
   );
 }
 
-/** Every component in every state. Light and dark are both on the page; `/bn/styleguide` shows Bangla. */
+/** Every component in every state. Light and dark are both on the page; `/bn/styleguide` shows Bangla. Its events are made up, so the live site leaves it out. */
 export default async function StyleGuide({ params }: { params: Promise<{ locale: Locale }> }) {
+  if (process.env.VERCEL_ENV === 'production') notFound();
   const { locale } = await params;
   return (
     <Shell locale={locale} path="/styleguide">

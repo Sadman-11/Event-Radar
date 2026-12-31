@@ -88,7 +88,7 @@ export const en = {
   },
   sample: 'Sample events and people, for design review only.',
   notFound: { title: 'This page is not here', body: 'The link may be old, or the event may have been removed.', cta: 'See this week' },
-  soon: { title: 'Not built yet', body: 'This page comes in a later phase of the redesign.', cta: 'Back to this week' },
+  soon: { title: 'Not ready yet', body: 'We are still building this page.', cta: 'Back to this week' },
   cities: {
     dhaka: 'Dhaka', chattogram: 'Chattogram', rajshahi: 'Rajshahi', khulna: 'Khulna', sylhet: 'Sylhet', barishal: 'Barishal',
     rangpur: 'Rangpur', mymensingh: 'Mymensingh', online: 'Online',
