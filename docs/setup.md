@@ -58,9 +58,11 @@ In the review queue on a computer: `A` approve, `X` reject, `E` edit, `M` compar
 
 ## 7. Turn reminders on
 
-Once, in the SQL editor, with the address of the site:
+Once, in the SQL editor, with the address of the site. The first two lines add Supabase's scheduler and web caller, which both clocks need:
 
 ```sql
+create extension if not exists pg_cron with schema pg_catalog;
+create extension if not exists pg_net with schema extensions;
 select private.start_reminders('https://YOUR-SITE');
 ```
 
