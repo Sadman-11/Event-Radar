@@ -40,6 +40,8 @@ interface EventFormProps {
   cities: Record<CityKey, string>;
   /** Where the site's pages start: `` or `/bn`. */
   root: string;
+  /** Where to go after saving, instead of the event's page. */
+  after?: string;
 }
 
 const fillIn = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? '');
@@ -57,7 +59,7 @@ function toCard(d: EventDraft, t: CreateText): EventView {
   };
 }
 
-export function EventForm({ locale, t, start, eventId, teams, trusted, categories, cities, root }: EventFormProps) {
+export function EventForm({ locale, t, start, eventId, teams, trusted, categories, cities, root, after }: EventFormProps) {
   const router = useRouter();
   const [draft, setDraft] = useState(start);
   const [step, setStep] = useState(0);
@@ -149,7 +151,7 @@ export function EventForm({ locale, t, start, eventId, teams, trusted, categorie
       const answer = await saveEvent(draft, eventId ?? null).catch(() => ({ ok: false as const, message: 'failed' as const }));
       if (answer.ok) {
         if (fresh) forget();
-        router.push(`${root}/e/${answer.slug}`);
+        router.push(after ?? `${root}/e/${answer.slug}`);
         return;
       }
       if ('errors' in answer && answer.errors) {

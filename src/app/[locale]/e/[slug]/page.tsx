@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { chipClass } from '@/components/ds/button';
 import { EventCard, placeText, priceText } from '@/components/ds/event-card';
@@ -17,7 +17,7 @@ import { notifyText } from '@/i18n/notify';
 import { googleCalendarUrl, outlookCalendarUrl, venueText } from '@/lib/calendar/links';
 import { landingPath, landingText, type Landing } from '@/lib/events/places';
 import { getEvent, similarEvents } from '@/lib/events/query';
-import { eventAccess, getTeam, myReminders } from '@/lib/events/source';
+import { eventAccess, getTeam, movedTo, myReminders, reviewNote } from '@/lib/events/source';
 import { sampleEventsEnabled } from '@/lib/events/sample';
 import { eventState, type EventView } from '@/lib/events/types';
 import { formatDay, formatNumber, formatTime } from '@/lib/format';
@@ -77,6 +77,10 @@ export default async function EventPage({ params }: Props) {
   const { locale, slug } = await params;
   const now = new Date();
   const event = await getEvent(slug, now);
+  if (!event || event.unlisted === 'rejected') {
+    const moved = await movedTo(slug);
+    if (moved && moved !== slug) permanentRedirect(href(locale, `/e/${moved}`));
+  }
   if (!event) notFound();
 
   const t = getMessages(locale);
@@ -89,6 +93,7 @@ export default async function EventPage({ params }: Props) {
   const similar = await similarEvents(event, now);
   const team = await getTeam();
   const access = await eventAccess(event);
+  const note = await reviewNote(event);
   const own = createText[locale].own;
   const left = event.capacity === null ? null : event.capacity - event.going;
   const maps = `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: venueText(event, city) })}`;
@@ -103,7 +108,7 @@ export default async function EventPage({ params }: Props) {
         <EventPoster event={event} locale={locale} />
 
         <div className="grid content-start gap-6 px-1.5 lg:px-0 lg:pt-2">
-          {event.unlisted && <Notice kind="info" title={own[event.unlisted]}>{own[`${event.unlisted}Body`]}</Notice>}
+          {event.unlisted && <Notice kind="info" title={own[event.unlisted]}>{own[`${event.unlisted}Body`]}{note && <><br /><strong>{fill(own.reason, { reason: note })}</strong></>}</Notice>}
           {state === 'cancelled' && <Notice kind="cancelled" title={e.cancelled}>{e.cancelledHint}</Notice>}
           {state === 'finished' && <Notice kind="info" title={e.finished}>{e.finishedHint}</Notice>}
           {state === 'full' && <Notice kind="info" title={e.full}>{e.fullHint}</Notice>}

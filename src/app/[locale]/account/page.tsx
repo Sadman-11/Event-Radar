@@ -4,6 +4,7 @@ import { deleteAccount, saveName } from '@/app/actions';
 import { ActionForm } from '@/components/account/action-form';
 import { ConfirmAction } from '@/components/account/confirm-action';
 import { SignOut } from '@/components/account/sign-out';
+import { ButtonLink } from '@/components/ds/button';
 import { Field } from '@/components/ds/field';
 import { ReminderSettings } from '@/components/reminders/settings';
 import { Shell } from '@/components/site/shell';
@@ -42,6 +43,7 @@ export default async function AccountPage({ params }: Props) {
         <section className="mt-3.5 grid gap-5 rounded-panel bg-paper p-5 md:p-9">
           {viewer.email && <p className="[overflow-wrap:anywhere]">{fill(t.signedIn, { email: viewer.email })}</p>}
           <div className="flex flex-wrap gap-2.5">
+            {viewer.role !== 'member' && <ButtonLink size="sm" variant="brand" href="/admin">{t.admin}</ButtonLink>}
             <SignOut locale={locale} label={t.signOut} />
             <ConfirmAction action={deleteAccount} label={t.delete} title={t.deleteTitle} body={t.deleteBody} confirm={t.deleteConfirm} closeLabel={m.filters.close} messages={m.answers} hidden={{ locale }} />
           </div>

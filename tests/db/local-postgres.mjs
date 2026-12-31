@@ -89,6 +89,8 @@ export async function startPostgres() {
     try {
       await run('postgres', sql);
     } catch (error) {
+      // Or the test would wait for a database that nobody stops.
+      await server.stop();
       const line = error.position ? sql.slice(0, Number(error.position)).split('\n').length : '?';
       throw new Error(`${file}:${line}: ${error.message}${error.where ? `\n${error.where}` : ''}`);
     }

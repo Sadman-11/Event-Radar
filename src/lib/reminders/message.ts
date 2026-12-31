@@ -1,4 +1,4 @@
-import { getMessages, href, type Locale } from '@/i18n';
+import { fill, getMessages, href, type Locale } from '@/i18n';
 import { notifyText } from '@/i18n/notify';
 import type { ItemKind } from '@shared/types';
 import { changeText, reminderText } from '@shared/reminders/text';
@@ -6,7 +6,7 @@ import { changeText, reminderText } from '@shared/reminders/text';
 /** One row from claim_reminders() in the database. */
 export interface Claimed {
   id: string;
-  kind: 'reminder' | 'moved' | 'cancelled';
+  kind: 'reminder' | 'moved' | 'cancelled' | 'approved' | 'rejected';
   channel: 'push' | 'email';
   offset_minutes: number;
   attempts: number;
@@ -23,6 +23,8 @@ export interface Claimed {
   city: string | null;
   online: boolean;
   date_kind: ItemKind | null;
+  /** Why an event was not accepted. */
+  note: string | null;
 }
 
 export interface Message {
@@ -36,6 +38,7 @@ export function toMessage(row: Claimed, at: number): Message {
   const { locale } = row;
   const startsAt = new Date(row.starts_at).getTime();
   const path = href(locale, row.slug ? `/e/${row.slug}` : '/me');
+  if (row.kind === 'approved' || row.kind === 'rejected') return { title: row.title, body: fill(notifyText[locale].review[row.kind], { reason: row.note ?? '' }), path };
   if (row.kind !== 'reminder') {
     const before = row.previous_starts_at ? new Date(row.previous_starts_at).getTime() : undefined;
     return { ...changeText({ title: row.title, change: row.kind, startsAt, allDay: row.all_day, ...(before && before !== startsAt ? { before } : {}) }, locale), path };

@@ -43,6 +43,17 @@ update public.profiles set role = 'admin'
 where id = (select id from auth.users where email = 'you@example.com');
 ```
 
+From then on, roles are given on the site: your account page, "Admin pages", People.
+
+| | Moderator | Admin |
+| --- | --- | --- |
+| Review, change, feature, cancel, archive and join public events | yes | yes |
+| Sources, history with undo, and whether reminders go out | yes | yes |
+| Everyone's name and email address, and giving roles | no | yes |
+| Teams' events, who is going where, private dates | no | no |
+
+In the review queue on a computer: `A` approve, `X` reject, `E` edit, `M` compare with a likely repeat, `J` and `K` next and previous, `U` undo.
+
 ## 7. Turn reminders on
 
 Once, in the SQL editor, with the address of the site:
@@ -68,7 +79,8 @@ select kind, channel, status, count(*), max(last_error) from public.reminders gr
 - **Settings on Vercel, production only:** `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`. A change needs a new deploy.
 - **Deploying:** `vercel deploy --prod` from this folder. The project is not connected to GitHub, so a push does not deploy. `.vercelignore` decides what is uploaded; it replaces `.gitignore` there.
 - **Google sign-in:** the Google Cloud project `sanguine-willow-404406`, client "Event Radar website".
-- **Left out of the live site:** `/admin` and `/submit`, which only ever saved to the visitor's own browser, and `/styleguide`, which shows made-up events.
+- **Left out of the live site:** `/styleguide`, which shows made-up events.
+- **What the first version left behind:** it kept everything in the browser. `/old-data` offers it as one JSON file. Open it in the browser, and at the address, where the old version was used, such as `http://localhost:3000/old-data`.
 
 ## Being found by search engines
 

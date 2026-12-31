@@ -17,6 +17,7 @@ What that changes:
 - **Phase 4 (pages, done)** lets any teammate add an event, usually one that somebody else runs, with a link to its own page. An event for a team is on at once; one for everyone waits for review. It starts from a pasted link or post, as the app already does: `shared/import` reads a Luma or other event page, a public LinkedIn post, or pasted text in English or Bangla, and the person checks it before saving. On the website the server opens the link, so a site that is blocked on someone's own connection still works. Facebook often shows a sign-in page instead of the event; then the text has to be pasted.
 - **Registration** at an official page, such as a hackathon's own site, is a separate link with its own "Register" button. "I'm going" does not register anybody there.
 - **Phase 5 (reminders, done).** The database plans every message, so the plan is right even when the site is down, and hands each one to one sender only. Quiet hours follow the same rule as the app, and a test compares the two. Whoever moves or cancels an event is not told about it; everyone else going is, once.
+- **Phase 6 (admin, done).** Moderators only deal with public events. The history, the review queue and the reminder numbers never show a team's events, who is going, or private dates. There is no page for hosts, because verified hosts are not built.
 - **Later, and only if wanted:** public host pages, following hosts, follower counts, guest list export and verified hosts. These serve public organisers. Ask before building them.
 
 ## Where the app stands today

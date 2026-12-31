@@ -71,7 +71,7 @@ export const en = {
     rename: 'Rename', another: 'Start another team',
   },
   account: {
-    title: 'Your account', signedIn: 'Signed in as {email}', save: 'Save name', signOut: 'Sign out', delete: 'Delete account', deleteTitle: 'Delete your account?',
+    title: 'Your account', signedIn: 'Signed in as {email}', save: 'Save name', signOut: 'Sign out', admin: 'Admin pages', delete: 'Delete account', deleteTitle: 'Delete your account?',
     deleteBody: 'Your name, private dates and saved events are deleted for good, and you leave your teams. Events you added for a team stay with it.', deleteConfirm: 'Delete my account',
   },
   answers: {

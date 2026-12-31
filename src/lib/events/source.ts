@@ -6,7 +6,7 @@ import { sampleEvents, sampleEventsEnabled, sampleTeam } from './sample';
 import { CITIES, PUBLIC_CATEGORIES, type CityKey, type EventView, type PublicCategory, type Teammate } from './types';
 
 /** One row of the `event_cards` view. */
-interface Row {
+export interface EventRow {
   id: string; slug: string; title: string; description: string; category: string | null;
   starts_at: string; ends_at: string; all_day: boolean; online: boolean;
   city: string | null; area: string | null; venue: string | null; price_min: number; price_max: number;
@@ -22,7 +22,9 @@ const DAYS_AHEAD = 60;
 const oneOf = <T extends string>(value: string | null, allowed: readonly T[]): T | null =>
   value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : null;
 
-function toView(row: Row): EventView {
+export const rowsToEvents = (rows: EventRow[]) => rows.map(toView);
+
+function toView(row: EventRow): EventView {
   return {
     id: row.id,
     slug: row.slug,
@@ -55,9 +57,9 @@ function toView(row: Row): EventView {
   };
 }
 
-function rows(answer: { data: unknown; error: { message: string } | null }): Row[] {
+function rows(answer: { data: unknown; error: { message: string } | null }): EventRow[] {
   if (answer.error) throw new Error(answer.error.message);
-  return (answer.data ?? []) as Row[];
+  return (answer.data ?? []) as EventRow[];
 }
 
 /** The same for everyone and shared for a minute, so the times are rounded to keep one address per hour. */
@@ -167,6 +169,19 @@ export const myEventIds = cache(async (): Promise<{ going: string[]; saved: stri
     added: ((added.data ?? []) as { event_id: string }[]).map((r) => r.event_id),
   };
 });
+
+/** Where an event went when it was joined with another. */
+export async function movedTo(slug: string): Promise<string | null> {
+  const answer = await publicClient()?.from('event_slug_redirects').select('new_slug').eq('old_slug', slug).limit(1);
+  return (answer?.data?.[0]?.new_slug as string | undefined) ?? null;
+}
+
+/** Why an event was not accepted. Only its sender and moderators get an answer. */
+export async function reviewNote(event: EventView): Promise<string | null> {
+  const db = event.unlisted === 'rejected' && (await getViewer()) ? await sessionClient() : null;
+  const answer = await db?.rpc('review_note', { event: event.id });
+  return typeof answer?.data === 'string' ? answer.data : null;
+}
 
 /** Minutes before the start that the viewer chose for an event, or null when they are not going. */
 export async function myReminders(event: EventView): Promise<number[] | null> {
