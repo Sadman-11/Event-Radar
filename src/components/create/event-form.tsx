@@ -23,7 +23,7 @@ const FIELDS: Record<Step, (keyof EventDraft)[]> = {
   basics: ['title', 'category', 'audience'],
   when: ['date', 'time', 'endDate', 'endTime'],
   where: ['city', 'area', 'venue'],
-  details: ['host', 'priceMin', 'priceMax', 'registrationUrl', 'websiteUrl', 'capacity', 'description', 'imageUrl'],
+  details: ['host', 'priceMin', 'priceMax', 'registrationUrl', 'closeDate', 'closeTime', 'websiteUrl', 'capacity', 'description', 'imageUrl'],
   review: [],
 };
 const KEPT = 'er_event_draft';
@@ -43,6 +43,8 @@ interface EventFormProps {
   cities: Record<CityKey, string>;
   /** Where the site's pages start: `` or `/bn`. */
   root: string;
+  /** Google's Gemini helps to read what is pasted, and people should know that. */
+  gemini?: boolean;
   /** Where to go after saving, instead of the event's page. */
   after?: string;
 }
@@ -57,7 +59,7 @@ function toCard(d: EventDraft, t: CreateText, cities: Record<string, string>): E
   return {
     id: 'sample-preview', slug: 'preview', title: d.title.trim() || t.name, titleLang: /[\u0980-\u09ff]/.test(d.title || t.name) ? 'bn' : 'en', description: '',
     category: d.category || 'meetups', startsAt: times.start, endsAt: times.end, allDay: d.allDay, online: d.online, city: d.city || null, ...(d.city && cities[d.city] ? { cityName: { en: cities[d.city]!, bn: cities[d.city]! } } : {}), area: row.area, venue: row.venue,
-    priceMin: (row.price_min_cents ?? 0) / 100, priceMax: Math.max(row.price_max_cents ?? 0, row.price_min_cents ?? 0) / 100, ...(d.feeUnknown ? { feeUnknown: true } : {}), websiteUrl: null, registrationUrl: null, going: 0, team: [], saved: false,
+    priceMin: (row.price_min_cents ?? 0) / 100, priceMax: Math.max(row.price_max_cents ?? 0, row.price_min_cents ?? 0) / 100, ...(d.feeUnknown ? { feeUnknown: true } : {}), websiteUrl: null, registrationUrl: null, registerBy: null, going: 0, team: [], saved: false,
     teamOnly: d.audience !== 'public' && !d.audience.startsWith('host:'), capacity: null, host: null, cancelled: false, previousStartsAt: null, featured: false, imageUrl: null, unlisted: null,
   };
 }
@@ -65,7 +67,7 @@ function toCard(d: EventDraft, t: CreateText, cities: Record<string, string>): E
 /** One list for everybody without a host. A new one on every draw would restore the draft again and again. */
 const NO_HOSTS: NonNullable<EventFormProps['hosts']> = [];
 
-export function EventForm({ locale, t, start, eventId, teams, hosts = NO_HOSTS, trusted, categories, cities, root, after }: EventFormProps) {
+export function EventForm({ locale, t, start, eventId, teams, hosts = NO_HOSTS, trusted, categories, cities, root, gemini, after }: EventFormProps) {
   const router = useRouter();
   const [draft, setDraft] = useState(start);
   const [step, setStep] = useState(0);
@@ -224,7 +226,7 @@ export function EventForm({ locale, t, start, eventId, teams, hosts = NO_HOSTS, 
       >
         {fresh && step === 0 && (
           <section className="grid gap-4 rounded-panel bg-paper p-5 md:p-8">
-            <Field id="ev-paste" label={t.paste.label} hint={t.paste.hint}>
+            <Field id="ev-paste" label={t.paste.label} hint={gemini ? `${t.paste.hint} ${t.paste.gemini}` : t.paste.hint}>
               <TextArea id="ev-paste" value={paste} onChange={(e) => setPaste(e.target.value)} aria-describedby="ev-paste-hint" maxLength={20_000} className="max-h-60" />
             </Field>
             <Button variant="primary" size="lg" onClick={paste.trim() && !reading ? fillFrom : undefined} aria-disabled={!paste.trim() || reading} className="aria-disabled:bg-track aria-disabled:text-ink">
@@ -305,6 +307,10 @@ export function EventForm({ locale, t, start, eventId, teams, hosts = NO_HOSTS, 
           {now === 'details' && (
             <>
               <Field {...input('registrationUrl')} label={t.register} hint={t.registerHint} type="url" inputMode="url" autoComplete="off" />
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field {...input('closeDate')} label={t.closeDate} hint={t.closeHint} type="date" max={draft.endDate || draft.date || undefined} />
+                <Field {...input('closeTime')} label={t.closeTime} hint={t.closeTimeHint} type="time" />
+              </div>
               <Field {...input('websiteUrl')} label={t.page} type="url" inputMode="url" autoComplete="off" />
               {!draft.audience.startsWith('host:') && <Field {...input('host')} label={t.host} hint={t.hostHint} maxLength={120} autoComplete="off" />}
               <Pills legend={t.price} name="ev-paid" value={draft.feeUnknown ? 'unknown' : draft.paid ? 'paid' : 'free'} options={[['free', t.free], ['paid', t.paid], ['unknown', t.feeUnknown]]} onChange={(v) => change({ paid: v === 'paid', feeUnknown: v === 'unknown' })} />

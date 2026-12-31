@@ -15,6 +15,7 @@ export interface EventRow {
   team_id: string | null; host_slug: string | null; host_name: string | null; host_verified: boolean;
   /** Only filled for a city that a moderator added. */
   city_name_en?: string | null; city_name_bn?: string | null;
+  register_by: string | null;
 }
 
 const HOUR = 3_600_000;
@@ -45,6 +46,7 @@ function toView(row: EventRow, unknown: Set<string>): EventView {
     ...(unknown.has(row.id) ? { feeUnknown: true } : {}),
     websiteUrl: row.website_url,
     registrationUrl: row.registration_url,
+    registerBy: row.register_by && new Date(row.register_by).toISOString(),
     going: row.going,
     team: [],
     saved: false,
@@ -88,10 +90,15 @@ export async function publicEvents(now: Date): Promise<EventView[]> {
   const hour = Math.floor(now.getTime() / HOUR) * HOUR;
   const db = publicClient();
   if (!db) return [];
-  return readCards(db, db.from('event_cards').select('*').is('team_id', null)
-    .gte('ends_at', new Date(hour).toISOString())
-    .lte('starts_at', new Date(hour + DAYS_AHEAD * 24 * HOUR).toISOString())
-    .order('starts_at').limit(500));
+  const today = new Date(hour).toISOString();
+  const last = new Date(hour + DAYS_AHEAD * 24 * HOUR).toISOString();
+  const cards = () => db.from('event_cards').select('*').is('team_id', null);
+  const both = Promise.all([
+    cards().gte('ends_at', today).lte('starts_at', last).order('starts_at').limit(500),
+    // An event in four months may well close next week. When this fails, the others still show.
+    cards().gt('starts_at', last).gte('register_by', today).lte('register_by', last).order('starts_at').limit(500),
+  ]).then(([near, far]) => ({ error: near.error, data: near.error ? null : [...(near.data ?? []), ...(far.data ?? [])] }));
+  return readCards(db, both);
 }
 
 /** Public events that touch this stretch of time, finished ones included. */

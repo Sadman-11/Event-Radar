@@ -10,6 +10,7 @@ export const en = {
     weekChart: 'Events per day', dayLabel: '{day}, {count}',
     nextUp: 'Next seven days', onDay: '{day}', results: 'Results for “{q}”',
     weekend: 'This weekend', cities: 'Other cities', later: 'Later on', laterBody: 'What comes after that, up to 60 days ahead.', laterMore: 'See the rest in the calendar',
+    deadlines: 'Next deadlines', noDeadline: 'No deadline given', noDeadlineBody: 'Nobody has said yet when registration closes. Look at the event’s own page.', closed: 'Registration closed', noneOpen: 'None of these events has a deadline ahead.',
     clear: 'Clear', showAll: 'Show all events',
   },
   categories: {
@@ -23,13 +24,13 @@ export const en = {
     open: 'Filters', title: 'Filters', date: 'Date', city: 'City', price: 'Price', place: 'Where',
     any: 'Any', week: 'Next seven days', today: 'Today', weekend: 'This weekend', month: 'Next 30 days',
     allCities: 'All cities', free: 'Free', paid: 'Paid', online: 'Online', inPerson: 'In person',
-    apply: 'Show events', reset: 'Reset', close: 'Close',
+    apply: 'Show events', reset: 'Reset', close: 'Close', sort: 'Sort by', byDate: 'Event date', byDeadline: 'Registration deadline',
   },
   event: {
     countOne: '1 event', countMany: '{count} events', cancelledShort: 'Cancelled', whatsapp: 'WhatsApp', facebook: 'Facebook', messenger: 'Messenger',
     teamOnly: 'Your team only', teamOnlyHint: 'Nobody outside your team can open this page.', placeSoon: 'Place to be announced', eventPage: 'Event page', goingFailed: 'That did not work. Please try again.', closed: 'This event is no longer open.',
     free: 'Free', from: 'From {price}', price: '{price}', online: 'Online', going: '{count} going', beFirst: 'Be the first to go',
-    save: 'Save {title}', saved: 'Saved. Remove {title}', allDay: 'All day', timeRange: '{start} to {end}', untilDay: 'All day, until {day}', until: '{start}, until {day}, {end}', feeUnknown: 'Fee not known yet', feeHint: 'Look at the event’s own page.',
+    save: 'Save {title}', saved: 'Saved. Remove {title}', allDay: 'All day', timeRange: '{start} to {end}', untilDay: 'All day, until {day}', until: '{start}, until {day}, {end}', registerToday: 'Register today, by {time}', registerTomorrow: 'Register by tomorrow, {time}', registerBy: 'Register by {day}', registerClosed: 'Registration closed on {day}', registerClosedHint: 'Look at the event’s own page. Some hosts give more time.', feeUnknown: 'Fee not known yet', feeHint: 'Look at the event’s own page.',
     openMaps: 'Open in Google Maps', onlineLink: 'The host shares the link with people who are going',
     hostedBy: 'Hosted by {host}', verified: 'Verified host', about: 'About this event', whoIsGoing: 'Who is going',
     similar: 'You may also like', entry: 'Entry', payNote: 'You pay on the host’s own page.', register: 'Register', registerHint: 'Opens {site}',

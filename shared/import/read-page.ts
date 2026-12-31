@@ -130,6 +130,40 @@ const SITE = /\s*[·|–—-]\s*(?:luma|facebook|linkedin|eventbrite|meetup)\s*$
 /** What sites answer when they want a sign-in, or think we are a robot. */
 const WALL = /^(?:log ?in(?:to)?|sign ?(?:in|up)|join|facebook|linkedin|luma|error|just a moment|attention required|security check|access denied|page (?:not found|isn.t available))\b/i;
 
+const UNSEEN = /^(?:script|style|noscript|svg|template)$/;
+const NEW_LINE = /^(?:br|p|div|li|h\d|tr|section|article)$/;
+
+/** What a person would read on the page, with the addresses behind its links, for a reader that wants the whole text. */
+export function pageText(html: string, max = 24_000): string {
+  const start = html.slice(0, 800_000);
+  let out = '';
+  let skip = '';
+  let link = '';
+  let at = 0;
+  // One pass over the tags, so a broken page cannot make this slow.
+  for (const m of start.matchAll(/<(\/?)([a-z][a-z0-9]*)\b([^<>]*)>/gi)) {
+    const name = m[2]!.toLowerCase();
+    if (!skip) out += start.slice(at, m.index);
+    at = m.index + m[0].length;
+    if (skip) {
+      if (m[1] && name === skip) skip = '';
+      continue;
+    }
+    if (!m[1] && UNSEEN.test(name) && !m[3]!.endsWith('/')) skip = name;
+    if (NEW_LINE.test(name)) out += '\n';
+    if (name === 'a') {
+      if (m[1] && link) out += ` (${link}) `;
+      link = m[1] ? '' : (m[3]!.match(/\bhref\s*=\s*["'](https?:[^"']+)["']/i)?.[1] ?? '');
+    }
+    if (out.length > max * 3) break;
+  }
+  if (!skip) out += start.slice(at);
+  const body = decode(out).replace(/[^\S\n]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+  const data = linkedData(html);
+  return [meta(html, 'og:title'), meta(html, 'og:description') ?? meta(html, 'description'), data.length > 0 ? JSON.stringify(data).slice(0, 6000) : '', body]
+    .filter(Boolean).join('\n').slice(0, max);
+}
+
 export interface PageResult {
   found: Found;
   /** True when the page describes the event itself, so its details beat anything guessed from text. */

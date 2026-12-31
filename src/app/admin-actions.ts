@@ -57,7 +57,7 @@ export async function changeEvent(_: ActionState, form: FormData): Promise<Actio
   return { ok: true, message: 'done' };
 }
 
-const PARTS = ['title', 'when', 'place', 'price', 'host', 'website', 'register', 'poster', 'about'] as const;
+const PARTS = ['title', 'when', 'place', 'price', 'host', 'website', 'register', 'closes', 'poster', 'about'] as const;
 
 /** Joins two entries for one event. For each part, the form says whose version stays. */
 export async function mergeEvents(_: ActionState, form: FormData): Promise<ActionState> {
@@ -76,6 +76,7 @@ export async function mergeEvents(_: ActionState, form: FormData): Promise<Actio
     ...(take.has('host') ? { host_name: other.host?.name } : {}),
     ...(take.has('website') ? { website_url: other.websiteUrl } : {}),
     ...(take.has('register') ? { registration_url: other.registrationUrl } : {}),
+    ...(take.has('closes') ? { register_by: other.registerBy } : {}),
     ...(take.has('poster') ? { banner_image_url: other.imageUrl } : {}),
     ...(take.has('about') ? { description: other.description } : {}),
   };

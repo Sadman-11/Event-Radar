@@ -21,6 +21,8 @@ export interface Found {
   url?: string;
   /** The official sign-up page, when the post names one. */
   registerUrl?: string;
+  /** When registration closes: ISO time in UTC, the last minute of the day when the post names no time. */
+  registerBy?: string;
   cancelled?: boolean;
   /** Only when the page names them itself. */
   host?: string;
@@ -162,6 +164,10 @@ function findTime(text: string): FoundTime | null {
 }
 
 const DEADLINE = rx('deadline|last date|closes|early bird|\\bregist(?:er|ration)|\\bapply|\\bappl(?:y|ication)|submission|শেষ তারিখ|শেষ সময়|শেষ দিন|রেজিস্ট্রেশন|নিবন্ধন|আবেদন');
+/** Only words that clearly end the time to register. */
+const CLOSES = rx('regist(?:er|ration)[^.]{0,40}\\b(?:by|before|until|till|clos(?:es?|ing)|ends?|deadline)\\b|(?:last (?:date|day)|deadline|clos(?:es?|ing))[^.]{0,30}(?:regist|\\bapply|\\bapplication)|^[^\\p{L}]*deadline\\s*[:\\-–—]|\\bapply (?:by|before)\\b|(?:রেজিস্ট্রেশন|নিবন্ধন|আবেদন)[^।]{0,30}শেষ|শেষ[^।]{0,20}(?:রেজিস্ট্রেশন|নিবন্ধন|আবেদন)');
+/** Dates that stand next to the same words and mean something else. */
+const NOT_CLOSING = rx('early bird|submission|submit|abstract|payment|\\bopens\\b|\\bstarts?\\b|\\bfrom\\b|শুরু');
 const SAYS_DATE = rx('^[^\\p{L}]*(?:event\\s+|main\\s+)?(?:date|dates|when|day|date\\s*(?:&|and)\\s*time|তারিখ|কবে)(?:\\s*(?:&|and|ও)\\s*(?:time|সময়))?\\s*[:\\-–—]');
 const SAYS_TIME = rx('^[^\\p{L}]*(?:time|starts?(?:\\s+at)?|doors(?:\\s+open)?|reporting\\s+time|সময়|শুরু)\\s*[:\\-–—]');
 const SAYS_PLACE = rx('^[^\\p{L}]*(?:venue|location|place|where|address|ভেন্যু|স্থান|ঠিকানা|জায়গা)\\s*[:\\-–—]\\s*(.*)$');
@@ -247,6 +253,19 @@ function findRegister(lines: string[]): string | undefined {
   return form;
 }
 
+/** Empty when a line has two dates, because the first may be the day registration opens. */
+function findClosing(parts: string[], since: number): string | undefined {
+  for (const part of parts) {
+    if (!CLOSES.test(part) || NOT_CLOSING.test(part)) continue;
+    const hit = findDate(part, since);
+    if (!hit) continue;
+    const rest = part.replace(hit.text, ' ');
+    if (findDate(rest, since)) continue;
+    return fromInputs(hit.date, findTime(rest)?.time ?? '23:59') ?? undefined;
+  }
+  return undefined;
+}
+
 /** Puts an end time on the start's day, or on the next day when it is past midnight. */
 export function endFor(date: string, time: string, end: string): string | undefined {
   const start = fromInputs(date, time);
@@ -294,5 +313,8 @@ export function readText(text: string, now: number, since = now): Found {
   if (place) found.place = place;
   const registerUrl = findRegister(lines);
   if (registerUrl) found.registerUrl = registerUrl;
+  const registerBy = findClosing(parts, since);
+  // After the event it was read wrongly.
+  if (registerBy && !(best && toInputs(registerBy).date > best.date)) found.registerBy = registerBy;
   return found;
 }

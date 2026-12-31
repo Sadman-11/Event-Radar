@@ -133,7 +133,8 @@ missing, set the app's battery use to unrestricted.
   time. Everything else for admins is on the website.
 - **Discover** lists what the website lists: public events of the next 60 days, and the
   ones of the person's own teams. The last list stays on the phone for when there is no
-  connection, and the page says how old it is.
+  connection, and the page says how old it is. It can be sorted by event date or by registration
+  deadline; that order is in `shared/closing.ts`, which the website uses too.
 - **"I'm going"** tells the team first, and then keeps the date and its reminders on the
   phone. "Can't go" takes both back. Saving with the bookmark tells nobody.
 - **A saved event follows its host.** A new time or place, or that it is cancelled, reaches

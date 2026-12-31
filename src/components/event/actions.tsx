@@ -29,6 +29,8 @@ interface EventActionsProps {
   title: string;
   url: string;
   registerUrl: string | null;
+  /** The last day to register is over. The link stays, because some hosts give more time. */
+  registerClosed: boolean;
   /** The event's own page somewhere else. */
   pageUrl: string | null;
   links: { google: string; outlook: string; ics: string };
@@ -46,7 +48,7 @@ interface EventActionsProps {
 const row = 'tear-x flex min-h-13 w-full items-center font-semibold';
 
 /** RSVP, reminders, calendar and share. On phones the main button stays in a bar at the bottom. */
-export function EventActions({ eventId, t, teamText, team, teamGoing, closeLabel, state, title, url, registerUrl, pageUrl, links, moreHref, reminders: chosen, notify, accountHref, emailOn, hostNote }: EventActionsProps) {
+export function EventActions({ eventId, t, teamText, team, teamGoing, closeLabel, state, title, url, registerUrl, registerClosed, pageUrl, links, moreHref, reminders: chosen, notify, accountHref, emailOn, hostNote }: EventActionsProps) {
   const [going, setGoing] = useState(() => team.some((p) => p.me && teamGoing.includes(p.id)));
   const [reminders, setReminders] = useState(chosen ?? DEFAULT_REMINDERS);
   const [deviceOn, setDeviceOn] = useState(true);
@@ -108,7 +110,7 @@ export function EventActions({ eventId, t, teamText, team, teamGoing, closeLabel
     <div className="grid gap-4">
       {live && registerUrl && (
         <div>
-          <a href={registerUrl} target="_blank" rel="noreferrer" className={buttonClass({ size: 'lg' }, 'w-full')}>
+          <a href={registerUrl} target="_blank" rel="noreferrer" className={buttonClass({ size: 'lg', ...(registerClosed ? { variant: 'line' } : {}) }, 'w-full')}>
             {t.register}
             <ArrowSquareOutIcon size={20} weight="bold" aria-hidden />
           </a>

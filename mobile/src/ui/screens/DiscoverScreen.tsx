@@ -1,5 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { byClosing } from '../../../../shared/closing';
 import { CATEGORIES, type Category } from '../../data/categories';
+import { DAY } from '../../data/dhaka';
+import { DAYS_AHEAD } from '../../data/events';
 import { loadTeam, useAccount } from '../account';
 import { Button, Notice } from '../components/basics';
 import { EventGroup, type EventActions } from '../components/EventCard';
@@ -29,6 +32,7 @@ export function DiscoverScreen({ shown, onMine, onSettings, onReview, ...actions
   const { phase: account } = useAccount();
   const { all } = useEvents();
   const [filter, setFilter] = useState<Category | 'all'>('all');
+  const [sort, setSort] = useState<'date' | 'deadline'>('date');
   const [room, setRoom] = useState(STEP);
 
   // Fetch when the page is opened, not at launch.
@@ -43,8 +47,13 @@ export function DiscoverScreen({ shown, onMine, onSettings, onReview, ...actions
   const list = all.filter((e) => !eventIsPast(e, now));
   const kinds = ([...CATEGORIES, 'other'] as Category[]).filter((c) => list.some((e) => e.category === c));
   const active = filter !== 'all' && kinds.includes(filter) ? filter : 'all';
-  const wanted = active === 'all' ? list : list.filter((e) => e.category === active);
-  const { soon, later } = splitWeek(wanted.slice(0, room), now);
+  const chosen = active === 'all' ? list : list.filter((e) => e.category === active);
+  const closing = byClosing(chosen.filter((e) => !e.cancelled), now);
+  // An event further away is only in the list because its registration closes sooner.
+  const near = chosen.filter((e) => e.teamId || Date.parse(e.startsAt) <= now + DAYS_AHEAD * DAY);
+  const wanted = sort === 'date' ? near : [...closing.open, ...closing.unknown, ...closing.closed];
+  const drawn = wanted.slice(0, room);
+  const { soon, later } = splitWeek(drawn, now);
 
   let body: ReactNode;
   if (events.phase === 'off') {
@@ -86,8 +95,22 @@ export function DiscoverScreen({ shown, onMine, onSettings, onReview, ...actions
             ))}
           </div>
         )}
-        <EventGroup title={t.discover.soon} events={soon} first={wanted[0]} {...actions} />
-        <EventGroup title={t.discover.later} events={later} first={wanted[0]} {...actions} />
+        <div className="segments" role="group" aria-label={t.discover.sort}>
+          <button type="button" aria-pressed={sort === 'date'} onClick={() => setSort('date')}>{t.discover.byDate}</button>
+          <button type="button" aria-pressed={sort === 'deadline'} onClick={() => setSort('deadline')}>{t.discover.byDeadline}</button>
+        </div>
+        {sort === 'date' ? (
+          <>
+            <EventGroup title={t.discover.soon} events={soon} first={wanted[0]} {...actions} />
+            <EventGroup title={t.discover.later} events={later} first={wanted[0]} {...actions} />
+          </>
+        ) : (
+          <>
+            <EventGroup title={t.discover.deadlines} events={closing.open.filter((e) => drawn.includes(e))} first={wanted[0]} deadline {...actions} />
+            <EventGroup title={t.discover.noDeadline} events={closing.unknown.filter((e) => drawn.includes(e))} {...actions} />
+            <EventGroup title={t.discover.closed} events={closing.closed.filter((e) => drawn.includes(e))} deadline {...actions} />
+          </>
+        )}
         {wanted.length > room && (
           <div className="more">
             <Button look="line" onClick={() => setRoom(room + STEP)} wide>

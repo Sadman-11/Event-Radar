@@ -3,7 +3,7 @@ import { ViewTransition } from 'react';
 import { bnAreas } from '@/lib/events/areas';
 import { fill, getMessages, href, type Locale, type Messages } from '@/i18n';
 import { cityName, eventState, type EventView } from '@/lib/events/types';
-import { formatNumber, formatTaka, formatTime, formatWeekday, pillParts } from '@/lib/format';
+import { addDays, dayKey, formatNumber, formatShortDay, formatTaka, formatTime, formatWeekday, pillParts } from '@/lib/format';
 import { DatePill } from './date-pill';
 import { NotchCard } from './notch-card';
 import { PeopleDots, PeopleNames } from './people';
@@ -32,10 +32,24 @@ export function priceText(event: EventView, t: Messages, locale: Locale): string
   return event.priceMax > event.priceMin ? fill(t.event.from, { price }) : price;
 }
 
-function footText(event: EventView, t: Messages, locale: Locale, now: Date): string[] {
+/** "Register by 15 January", or null when nobody has said. */
+export function deadlineText(event: EventView, t: Messages, locale: Locale, now: Date): string | null {
+  if (!event.registerBy) return null;
+  const at = new Date(event.registerBy);
+  const day = dayKey(at);
+  const today = dayKey(now);
+  if (at <= now) return fill(t.event.registerClosed, { day: formatShortDay(at, locale) });
+  if (day === today) return fill(t.event.registerToday, { time: formatTime(at, locale) });
+  if (day === addDays(today, 1)) return fill(t.event.registerTomorrow, { time: formatTime(at, locale) });
+  return fill(t.event.registerBy, { day: formatShortDay(at, locale) });
+}
+
+function footText(event: EventView, t: Messages, locale: Locale, now: Date, deadline = false): string[] {
   const state = eventState(event, now);
   if (state === 'cancelled') return [t.event.cancelledShort];
   if (state === 'full') return [t.event.fullButton];
+  const last = deadline ? deadlineText(event, t, locale, now) : null;
+  if (last) return [last, priceText(event, t, locale)];
   const out = [priceText(event, t, locale)];
   if (event.teamOnly) return [...out, t.event.teamOnly];
   if (event.going > 0) out.push(fill(t.event.going, { count: formatNumber(event.going, locale) }));
@@ -52,6 +66,8 @@ interface CardProps {
   className?: string;
   /** Off in the style guide, where the same event is drawn many times. */
   morph?: boolean;
+  /** Says when registration closes, for a list in that order. */
+  deadline?: boolean;
 }
 
 function Title({ event, locale, big, className = '' }: { event: EventView; locale: Locale; big?: boolean; className?: string }) {
@@ -73,7 +89,7 @@ function Morph({ event, on, children }: { event: EventView; on: boolean; childre
   );
 }
 
-export function EventCard({ event, locale, now, big = false, cut, className = '', morph = true }: CardProps) {
+export function EventCard({ event, locale, now, big = false, cut, className = '', morph = true, deadline }: CardProps) {
   const t = getMessages(locale);
   const start = new Date(event.startsAt);
   const cancelled = event.cancelled;
@@ -91,7 +107,7 @@ export function EventCard({ event, locale, now, big = false, cut, className = ''
           <PeopleDots people={event.team} t={t.team} locale={locale} onCard />
           <div className="mt-auto flex items-end justify-between gap-4 pt-5">
             <p className="flex flex-wrap gap-x-5 gap-y-1 pb-2.5 text-[16px] leading-tight font-semibold">
-              {footText(event, t, locale, now).map((s) => <span key={s}>{s}</span>)}
+              {footText(event, t, locale, now, deadline).map((s) => <span key={s}>{s}</span>)}
             </p>
             <SaveButton eventId={event.id} initial={event.saved} saveLabel={fill(t.event.save, { title: event.title })} savedLabel={fill(t.event.saved, { title: event.title })} />
           </div>
@@ -102,7 +118,7 @@ export function EventCard({ event, locale, now, big = false, cut, className = ''
 }
 
 /** The ticket: a coloured stub with the date set large, a dotted tear line, and the details. */
-export function TicketCard({ event, locale, now, className = '', morph = true }: CardProps) {
+export function TicketCard({ event, locale, now, className = '', morph = true, deadline }: CardProps) {
   const t = getMessages(locale);
   const start = new Date(event.startsAt);
   const { day, month } = pillParts(start, locale);
@@ -123,7 +139,7 @@ export function TicketCard({ event, locale, now, className = '', morph = true }:
           <div className="pt-3"><PeopleDots people={event.team} t={t.team} locale={locale} /></div>
           <div className="mt-auto flex items-end justify-between gap-3 pt-4">
             <p className="flex flex-wrap gap-x-5 gap-y-1 pb-2.5 leading-tight font-semibold">
-              {footText(event, t, locale, now).map((s) => <span key={s}>{s}</span>)}
+              {footText(event, t, locale, now, deadline).map((s) => <span key={s}>{s}</span>)}
             </p>
             <SaveButton eventId={event.id} initial={event.saved} onPaper saveLabel={fill(t.event.save, { title: event.title })} savedLabel={fill(t.event.saved, { title: event.title })} />
           </div>

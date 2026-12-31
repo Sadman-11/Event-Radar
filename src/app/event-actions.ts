@@ -7,15 +7,16 @@ import sharp from 'sharp';
 import { z } from 'zod';
 import type { ActionState } from '@/app/actions';
 import { href, isLocale, type Locale } from '@/i18n';
-import { checkDraft, draftFromFound, draftRow, makeSlug, type DraftErrors, type EventDraft } from '@/lib/events/draft';
+import { checkDraft, draftRow, makeSlug, type DraftErrors, type EventDraft } from '@/lib/events/draft';
 import { cityList } from '@/lib/events/cities';
 import { PUBLIC_CATEGORIES } from '@/lib/events/types';
 import { myHosts } from '@/lib/hosts-data';
+import { fillFrom } from '@/lib/import/fill';
+import { model } from '@/lib/import/gemini';
 import { openLink } from '@/lib/import/open-link';
 import { supabaseEnv } from '@/lib/supabase/env';
 import { EVENTS_TAG, sessionClient } from '@/lib/supabase/server';
 import { getViewer, safePath } from '@/lib/viewer';
-import { importEvent } from '@shared/import';
 
 type Trouble = 'signIn' | 'tooMany' | 'failed';
 const trouble = (error: { code?: string | undefined; status?: number | undefined }): Trouble => (error.code === 'PT429' || error.status === 429 ? 'tooMany' : 'failed');
@@ -33,9 +34,8 @@ export async function readLink(input: string): Promise<ReadAnswer> {
   if (!db || !(await getViewer())) return { ok: false, message: 'signIn' };
   const { error } = await db.rpc('use_tool', { tool: 'read link' });
   if (error) return { ok: false, message: trouble(error) };
-  const answer = await importEvent(text.data, Date.now(), openLink);
-  if (!answer.ok) return { ok: false, message: answer.reason };
-  return { ok: true, draft: draftFromFound(answer.found), missing: answer.missing, cancelled: answer.found.cancelled === true };
+  const answer = await fillFrom(text.data, Date.now(), { open: openLink, ask: model() });
+  return answer.ok ? answer : { ok: false, message: answer.reason };
 }
 
 const text = (max: number) => z.string().max(max);
@@ -43,7 +43,7 @@ const draftShape = z.object({
   title: text(400), category: z.enum(['', ...PUBLIC_CATEGORIES]), audience: z.union([z.literal('public'), uuid, z.string().regex(/^host:[0-9a-f-]{36}$/)]),
   date: text(10), time: text(8), endDate: text(10), endTime: text(8), allDay: z.boolean(), online: z.boolean(),
   city: text(40), area: text(400), venue: text(400), host: text(400), paid: z.boolean(), feeUnknown: z.boolean().default(false), priceMin: text(20), priceMax: text(20),
-  websiteUrl: text(2100), registrationUrl: text(2100), capacity: text(20), description: text(20_000), imageUrl: text(500),
+  websiteUrl: text(2100), registrationUrl: text(2100), closeDate: text(10).default(''), closeTime: text(8).default(''), capacity: text(20), description: text(20_000), imageUrl: text(500),
 });
 
 const posterBase = () => `${supabaseEnv()?.url}/storage/v1/object/public/posters/`;

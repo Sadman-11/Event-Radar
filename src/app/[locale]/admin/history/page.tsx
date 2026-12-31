@@ -15,14 +15,14 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 const NAMES: Record<string, string> = {
   title: 'Name', description: 'About', start_time_utc: 'Starts', end_time_utc: 'Ends', all_day: 'All day', format: 'Online or in person', pricing: 'Free or paid', price_min_cents: 'Price', price_max_cents: 'Highest price',
-  website_url: 'Page', registration_url: 'Register', banner_image_url: 'Poster', status: 'State', is_featured: 'Featured', category_id: 'Type', host_name: 'Run by', city: 'City', area: 'Area', venue: 'Place', capacity: 'Places',
+  website_url: 'Page', registration_url: 'Register', register_by: 'Registration closes', banner_image_url: 'Poster', status: 'State', is_featured: 'Featured', category_id: 'Type', host_name: 'Run by', city: 'City', area: 'Area', venue: 'Place', capacity: 'Places',
   review_note: 'Reason', merged_into: 'Joined with another',
 };
 const STATES: Record<string, string> = { draft: 'draft', pending: 'waiting for review', published: 'on the site', cancelled: 'cancelled', archived: 'archived' };
 
 function say(key: string, value: unknown): string {
   if (value === null || value === '') return 'nothing';
-  if (key.endsWith('_utc')) return `${formatDay(new Date(String(value)), 'en')}, ${formatTime(new Date(String(value)), 'en')}`;
+  if (key.endsWith('_utc') || key === 'register_by') return `${formatDay(new Date(String(value)), 'en')}, ${formatTime(new Date(String(value)), 'en')}`;
   if (key.endsWith('_cents')) return formatTaka(Number(value) / 100, 'en');
   if (key === 'status') return STATES[String(value)] ?? String(value);
   if (typeof value === 'boolean') return value ? 'yes' : 'no';

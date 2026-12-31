@@ -1,7 +1,7 @@
 import type { PublicEvent } from '../../data/events';
 import { goingTo } from '../../data/team';
 import { useAccount } from '../account';
-import { goingText } from '../events';
+import { deadlineText, goingText } from '../events';
 import { placeText, priceText, useLanguage } from '../i18n';
 import { BookmarkSimpleIcon } from '../icons';
 import { eventItemId, useStore } from '../store';
@@ -14,14 +14,21 @@ export interface EventActions {
   onToggle: (event: PublicEvent) => void;
 }
 
-export function EventCard({ event, size = 'md', onOpen, onToggle }: EventActions & { event: PublicEvent; size?: 'lg' | 'md' }) {
+interface CardProps extends EventActions {
+  event: PublicEvent;
+  size?: 'lg' | 'md';
+  /** Says when registration closes, for a list in that order. */
+  deadline?: boolean | undefined;
+}
+
+export function EventCard({ event, size = 'md', deadline, onOpen, onToggle }: CardProps) {
   const language = useLanguage();
   const { t } = language;
-  const { items } = useStore();
+  const { items, now } = useStore();
   const { team } = useAccount();
   const id = eventItemId(event.id);
   const saved = items.some((i) => i.id === id);
-  const foot = event.cancelled ? t.mine.cancelled : event.teamId ? t.detail.teamOnly : event.feeUnknown ? t.detail.feeUnknown : event.price ? priceText(event.price, language) : t.categories[event.category];
+  const foot = event.cancelled ? t.mine.cancelled : deadline && event.registerBy ? deadlineText(event, now, language) : event.teamId ? t.detail.teamOnly : event.feeUnknown ? t.detail.feeUnknown : event.price ? priceText(event.price, language) : t.categories[event.category];
   return (
     <DateCard
       id={id}
@@ -44,7 +51,7 @@ export function EventCard({ event, size = 'md', onOpen, onToggle }: EventActions
 }
 
 /** A heading and its cards. */
-export function EventGroup({ title, events, first, ...actions }: EventActions & { title: string; events: PublicEvent[]; /** This one is drawn large. */ first?: PublicEvent | undefined }) {
+export function EventGroup({ title, events, first, deadline, ...actions }: EventActions & { title: string; events: PublicEvent[]; deadline?: boolean; /** This one is drawn large. */ first?: PublicEvent | undefined }) {
   if (events.length === 0) return null;
   return (
     <section className="group">
@@ -52,7 +59,7 @@ export function EventGroup({ title, events, first, ...actions }: EventActions & 
       <ul className="cards">
         {events.map((event) => (
           <li key={event.id}>
-            <EventCard event={event} size={event === first ? 'lg' : 'md'} {...actions} />
+            <EventCard event={event} size={event === first ? 'lg' : 'md'} deadline={deadline} {...actions} />
           </li>
         ))}
       </ul>

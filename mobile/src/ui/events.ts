@@ -3,6 +3,16 @@ import type { PublicEvent } from '../data/events';
 import { goingTo, type Person, type TeamData } from '../data/team';
 import type { Language } from './i18n';
 
+/** "Register by 15 January", or undefined when nobody has said. */
+export function deadlineText(e: PublicEvent, now: number, { t, f }: Language): string | undefined {
+  if (!e.registerBy) return undefined;
+  const at = Date.parse(e.registerBy);
+  const days = dayIndex(at) - dayIndex(now);
+  if (at <= now) return t.detail.registerClosed(f.shortDate(at));
+  if (days === 0) return t.detail.registerToday(f.time(at));
+  return days === 1 ? t.detail.registerTomorrow(f.time(at)) : t.detail.registerBy(f.shortDate(at));
+}
+
 export const eventIsPast = (e: PublicEvent, now: number) => isPast({ kind: 'event', startsAt: e.startsAt, ...(e.endsAt ? { endsAt: e.endsAt } : {}) }, now);
 
 /** Today and the six days after it, then the rest. */
